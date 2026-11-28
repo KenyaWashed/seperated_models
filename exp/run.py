@@ -79,6 +79,19 @@ if __name__ == "__main__":
             if meth.startswith("heal_lr"):  # e.g. heal_lr16
                 params = add_lowrank(big, int(meth[7:]))
                 res[meth + "_trainable"] = sum(q.numel() for q in params)
+            if meth.startswith("heal_dlr"):  # trainable block-diag experts + rank-r dense connectors
+                masks = {}
+                for b in big.blocks:
+                    for n in ("qkv", "o", "fc", "pr"):
+                        w = getattr(b, n).weight
+                        masks[w] = 1 - offdiag_mask(w, a.K, 3 if n == "qkv" else 1)
+                add_lowrank(big, int(meth[8:]))
+                for w in masks: w.requires_grad_(True)
+                big.emb.weight.requires_grad_(True); big.pos.requires_grad_(True)
+                def hook():
+                    for w, M in masks.items():
+                        if w.grad is not None: w.grad.mul_(M)
+                params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
         elif meth.startswith("dense"):
