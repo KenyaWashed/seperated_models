@@ -65,12 +65,13 @@ if __name__ == "__main__":
             big = merge_width(S); res["params_big"] = big.nparams()
             res[meth + "_init"] = evaluate(big, vb)
             hook, params = None, None
-            if meth in ("heal_cross",):  # freeze experts: only off-diagonal blocks (+norms, head) learn
+            if meth in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn
                 masks = {}
                 for b in big.blocks:
                     for lin, ch in ((b.qkv, 3), (b.o, 1), (b.fc, 4 if False else 1), (b.pr, 1)):
-                        masks[lin.weight] = offdiag_mask(lin.weight, a.K, 3 if lin is b.qkv else 1)
-                big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+                        M = offdiag_mask(lin.weight, a.K, 3 if lin is b.qkv else 1)
+                        masks[lin.weight] = M if meth == "heal_cross" else 1 - M
+                if meth == "heal_cross": big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
                 def hook():
                     for w, M in masks.items():
                         if w.grad is not None: w.grad.mul_(M)
@@ -81,14 +82,17 @@ if __name__ == "__main__":
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
         elif meth.startswith("dense"):
-            G = a.K if meth == "dense_G" else 1
+            base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
+            G = a.K if base == "dense_G" else 1
             d = a.d if G > 1 else a.d * a.K
             h = a.h if G > 1 else a.h * a.K
             steps = a.H
-            if meth == "dense_flop":  # same total FLOPs as K*T small steps + H heal steps
+            lr_ = float(opt_[2:]) if opt_.startswith("lr") else a.lr
+            if base == "dense_long": steps = int(a.H * float(opt_[1:]))
+            if base == "dense_flop":  # same total FLOPs as K*T small steps + H heal steps
                 steps = int(a.H + a.K * a.T * c_s / c_b)
             m = GPT(G=G, d=d, L=a.L, h=h, T=a.seq)
-            res[meth] = train(m, D, steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 5), log=log)
+            res[meth] = train(m, D, steps, bs=a.bs, lr=lr_, vb=vb, eval_every=max(1, steps // 5), log=log)
         log(f"{meth}: {res[meth] if not isinstance(res[meth], list) else res[meth][-1]} ({time.time()-t:.0f}s)")
         save()
     save()
