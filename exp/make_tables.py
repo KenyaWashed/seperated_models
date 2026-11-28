@@ -33,17 +33,30 @@ if r:
 %s\bottomrule\end{tabular}\end{table}
 """ % (r["params_small"] / 1e6, r.get("params_big", 0) / 1e6, rows))
 
-extra = []
-for name, label in (("s3_long", "long healing $H{=}2400$"), ("s3_iid", "iid shards"), ("s3_seed1", "seed 1")):
+SET = [("s1_domain", "$K{=}4$, $T{=}1.5$k, $H{=}600$, domain", 4, 1500, 600),
+       ("s3_seed1", "same, seed 1", 4, 1500, 600),
+       ("s3_iid", "same, iid shards", 4, 1500, 600),
+       ("s4_K8", "$K{=}8$ ($d{=}32$), $H{=}600$", 8, 1500, 600),
+       ("s4_T6000", "$K{=}4$, $T{=}6$k, $H{=}600$", 4, 6000, 600),
+       ("s3_long", "$K{=}4$, $T{=}1.5$k, $H{=}2.4$k", 4, 1500, 2400),
+       ("s6_T6000_long", "$K{=}4$, $T{=}6$k, $H{=}2.4$k", 4, 6000, 2400)]
+g = lambda r, k: f"{fin(r[k]):.3f}" if k in r else "--"
+rows = []
+for name, lab, K, T, H in SET:
     r = R.get(name)
     if not r: continue
-    for k in ("ens", "heal_diag", "heal_full", "heal_cross", "dense_flop"):
-        if k in r: extra.append(f"{label} & {k.replace('_', '-')} & {fin(r[k]):.3f} \\\\\n")
-if extra:
-    out.append(r"""\begin{table}[t]\centering\small
-\caption{Stage 3: longer healing, iid vs.\ domain shards, and seed replication.}\label{tab:s3}
-\begin{tabular}{llc}\toprule Setting & Method & bpb \\\midrule
+    par_ = {"s3_long": "s1_domain", "s6_T6000_long": "s4_T6000"}.get(name)
+    if par_ and par_ in R: r = {"ens": R[par_]["ens"], **r}
+    flop = H + K * T / K**2; par = K * T / K**2 / flop * 100
+    vals = [g(r, k) for k in ("ens", "heal_diag", "heal_cross", "heal_full", "dense_flop")]
+    # bold the best
+    nums = [float(v) if v != "--" else 9 for v in vals]; b = nums.index(min(nums))
+    vals[b] = "\\textbf{" + vals[b] + "}"
+    rows.append(f"{lab} & {flop:.0f} ({par:.0f}\\%) & " + " & ".join(vals) + " \\\\\n")
+out.append(r"""\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Summary over settings (val bpb). FLOPs in units of one merged/dense step; in parentheses, the share spent in the parallel, communication-free phase A. Dense-FLOP is a dense model of the merged size trained from scratch with the same total FLOPs.}\label{tab:s3}
+\begin{tabular}{lcccccc}\toprule Setting & FLOPs (par.) & Ensemble & Heal-diag & \E{}-cross & \E{}-full & Dense-FLOP \\\midrule
 %s\bottomrule\end{tabular}\end{table}
-""" % "".join(extra))
+""" % "".join(rows))
 open("paper/results_tables.tex", "w").write("\n".join(out))
 print("\n".join(out))

@@ -1,0 +1,11 @@
+=== Sat Nov 28 20:38:22 2026 args {'name': 's6_T6000_long', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 2400, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'heal_full,dense_flop', 'seed': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 480 train 1.442 val 1.8618 (122s)
+  step 960 train 1.471 val 1.7572 (240s)
+  step 1440 train 1.423 val 1.6762 (359s)
+  step 1920 train 1.083 val 1.6176 (482s)
+  step 2400 train 1.252 val 1.5919 (602s)
+heal_full: (2400, 1.5918962650128288) (606s)
+  step 780 train 2.047 val 2.3569 (195s)
+  step 1560 train 1.747 val 1.9869 (388s)
+  step 2340 train 1.629 val 1.7868 (586s)
