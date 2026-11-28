@@ -1,1 +1,22 @@
 === Sat Nov 28 22:17:09 2026 args {'name': 's10_T12000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 12000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop,grow1', 'seed': 0, 'seed_steps': 0}
+phase A done 1304s
+smalls [2.256322277609262, 2.1652909948615684, 2.2150411271382766, 2.162430550748643]
+ens: 1.7761771859932787 (3s)
+  step 120 train 1.619 val 1.8005 (29s)
+  step 240 train 1.327 val 1.7545 (56s)
+  step 360 train 1.366 val 1.6968 (84s)
+  step 480 train 1.216 val 1.6623 (112s)
+  step 600 train 1.297 val 1.6434 (143s)
+heal_cross: (600, 1.6433857409626607) (146s)
+  step 120 train 1.352 val 1.7366 (29s)
+  step 240 train 1.588 val 1.7170 (60s)
+  step 360 train 1.418 val 1.6974 (90s)
+  step 480 train 1.377 val 1.6730 (119s)
+  step 600 train 1.319 val 1.6667 (149s)
+heal_diag: (600, 1.6667220238625724) (151s)
+  step 720 train 1.895 val 2.3852 (162s)
+  step 1440 train 1.851 val 2.0113 (326s)
+  step 2160 train 1.528 val 1.8151 (503s)
+  step 2880 train 1.618 val 1.7025 (681s)
+  step 3600 train 1.366 val 1.6643 (865s)
+dense_flop: (3600, 1.6643226681029877) (865s)
