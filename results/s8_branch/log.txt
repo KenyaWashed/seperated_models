@@ -1,0 +1,1 @@
+=== Sat Nov 28 21:13:15 2026 args {'name': 's8_branch', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'random', 'methods': 'ens,heal_cross,heal_full,heal_diag', 'seed': 0, 'seed_steps': 1500}
