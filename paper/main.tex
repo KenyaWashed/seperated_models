@@ -85,7 +85,7 @@ After the exact merge into a 3.3M-parameter model, 600 healing steps reach 1.923
 The grouped architecture trained from scratch (Dense-G, 2.328) matches the standard dense model (2.341). The gain therefore comes from the composition, not from the group-wise normalization.
 
 \paragraph{The connectors matter.}
-\emph{Heal-diag} trains the same merged model for the same number of steps but keeps all cross-group blocks at zero, so it is a jointly fine-tuned ensemble. It reaches 2.020, recovering only $\approx$54\% of the gain from ensemble to \E{}.
+\emph{Heal-diag} trains the same merged model for the same number of steps but keeps all cross-group blocks at zero, so it is a jointly fine-tuned ensemble. It reaches 2.020, recovering $\approx$70\% of the gain from ensemble to \E{}.
 The remaining 0.10 bpb comes from the zero-initialized connectors through which the experts read each other's features.
 Low-rank connectors on frozen experts reach 2.018 ($r{=}32$, 0.59M trainable parameters) without materializing the $K^2$ dense blocks.
 
