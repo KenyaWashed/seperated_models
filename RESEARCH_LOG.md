@@ -40,3 +40,14 @@ Stage 3 tests long healing (H=2400, equal FLOPs to dense 3000-ish).
 Finding: advantage persists at long horizon (-0.046 bpb vs equal-FLOP dense; beats dense with +8% FLOPs).
 Full healing overtakes cross-only at long horizon (frozen experts become a bottleneck).
 Note: big models show train/val gap (1.46 vs 1.73) -> data-limited regime (10MB corpus).
+
+## Stage 3b — iid shards & seed replication (H=600)
+iid: smalls 2.39 (better than domain 2.56), ens 2.207, heal_cross 1.936, heal_full 1.933, heal_diag 2.046.
+seed1 (domain): ens 2.244, heal_cross 1.921, heal_diag 2.010, dense_flop 2.125. Orderings replicate.
+
+## Stage 4 — scaling phase A
+T=6000 (4x longer small training, still parallel): smalls 2.24, ens 1.855, heal_cross 1.704, heal_full 1.711
+  -> total ~2100 dense-step FLOPs (1500 on parallel workers) beats dense 2775-step equal-FLOP (1.726).
+K=8, d=32 (merged width 256): smalls ~3.0, ens 2.680, heal_cross **2.031**, heal_diag 2.265, dense_flop(787) 2.211.
+  -> connectors worth 0.23 bpb with K=8 (vs 0.10 with K=4).
+Next: stage 5 heal_dlr (cheap inference), stage 6 equal-FLOP dense for T=6000 + long heal.
