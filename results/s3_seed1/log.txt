@@ -1,0 +1,22 @@
+=== Sat Nov 28 19:23:56 2026 args {'name': 's3_seed1', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop', 'seed': 1}
+phase A done 175s
+smalls [2.5918026719356875, 2.578894433816609, 2.530096196848651, 2.5469227844953974]
+ens: 2.2435711972365424 (4s)
+  step 120 train 2.124 val 2.2276 (33s)
+  step 240 train 2.126 val 2.1258 (68s)
+  step 360 train 1.660 val 2.0313 (101s)
+  step 480 train 1.597 val 1.9516 (135s)
+  step 600 train 1.715 val 1.9207 (168s)
+heal_cross: (600, 1.920653401763002) (171s)
+  step 120 train 1.889 val 2.2114 (33s)
+  step 240 train 2.061 val 2.1521 (66s)
+  step 360 train 1.860 val 2.0922 (102s)
+  step 480 train 1.756 val 2.0384 (135s)
+  step 600 train 1.703 val 2.0098 (168s)
+heal_diag: (600, 2.0097903128097068) (170s)
+  step 195 train 3.024 val 3.1269 (50s)
+  step 390 train 2.480 val 2.6859 (101s)
+  step 585 train 2.219 val 2.4214 (153s)
+  step 780 train 2.190 val 2.2199 (210s)
+  step 975 train 1.934 val 2.1249 (262s)
+dense_flop: (975, 2.124888205650579) (262s)

@@ -14,7 +14,8 @@ Can a large language model be assembled from small models trained \emph{complete
 \emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
 We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
 \E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
-%RESULTS-ABSTRACT
+On byte-level language modeling with four independently trained experts, \E{} beats a dense model of the same size at equal total FLOPs (1.680 vs.\ 1.726 bits/byte), and also beats a dense model trained with 8\% more FLOPs. 13.5\% of \E{}'s compute runs on parallel, communication-free workers.
+A control that fine-tunes the experts jointly without cross connections is 0.10 bpb worse (2.020 vs.\ 1.923), which shows that the learned inter-model connections, not merely extra training, drive the improvement.
 \end{abstract}
 
 \section{Introduction}
@@ -75,13 +76,34 @@ and \textbf{Ensemble}, logit and probability averaging.
 
 \input{results_tables}
 
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{fig_long.pdf}
+\caption{Validation bpb vs.\ total training FLOPs (long regime, $H{=}2400$). \E{} starts \emph{exactly} at the ensemble after the merge and then overtakes dense training at equal FLOPs. The dense curve shows intermediate checkpoints of a single cosine run; the separate equal-FLOP run is shown dashed.}\label{fig:long}\end{figure}
+
+\paragraph{Main result (Table~\ref{tab:main}, Fig.~\ref{fig:long}).}
+Four 0.24M-parameter experts each reach about 2.56 bpb, and their logit ensemble reaches 2.25.
+After the exact merge into a 3.3M-parameter model, 600 healing steps reach 1.923 bpb (cross-only) and 1.930 (full). A dense model with the same total FLOPs reaches 2.104, so \E{} improves on it by 0.18 bpb. Tuning the dense learning rate does not close the gap ($10^{-3}$: 2.139; $6\times10^{-3}$: 2.325).
+The grouped architecture trained from scratch (Dense-G, 2.328) matches the standard dense model (2.341). The gain therefore comes from the composition, not from the group-wise normalization.
+
+\paragraph{The connectors matter.}
+\emph{Heal-diag} trains the same merged model for the same number of steps but keeps all cross-group blocks at zero, so it is a jointly fine-tuned ensemble. It reaches 2.020, recovering only $\approx$54\% of the gain from ensemble to \E{}.
+The remaining 0.10 bpb comes from the zero-initialized connectors through which the experts read each other's features.
+Low-rank connectors on frozen experts reach 2.018 ($r{=}32$, 0.59M trainable parameters) without materializing the $K^2$ dense blocks.
+
+\paragraph{Long horizon (Table~\ref{tab:s3}).}
+With $H{=}2400$ the advantage persists. Full healing reaches 1.680 vs.\ 1.726 for dense at equal FLOPs, and vs.\ 1.696 for dense trained 3000 steps.
+Cross-only healing (1.705) falls behind full healing at long horizons, which suggests that the frozen experts eventually become a bottleneck.
+
+\paragraph{Shards and seeds.}
+With iid shards the experts are individually better (2.39 vs.\ 2.56) but less complementary (ensemble 2.207), and \E{} ends at a similar 1.936.
+A second seed reproduces every ordering (cross 1.921, diag 2.010, dense-FLOP 2.125).
+
 \section{Related Work}
 Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
 
 \section{Limitations}
 Our experiments are at a very small scale (sub-10M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
 The merged model has $K^2\times$ per-layer parameters, so inference is more expensive than for any single expert.
-%LIMITATIONS
+Our dense baselines are compared at equal FLOPs, but \E{}'s phase A is cheaper in \emph{memory} and needs no communication, which is the practical advantage on free platforms. A full accounting should also weigh the merged model's $K^2$ parameter growth.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

@@ -1,0 +1,1 @@
+=== Sat Nov 28 19:37:07 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_full', 'seed': 0}
