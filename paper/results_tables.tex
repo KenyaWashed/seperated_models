@@ -1,0 +1,19 @@
+\begin{table}[t]\centering\small
+\caption{Stage 1--2 (domain shards, $K{=}4$, $d{=}64$, $L{=}4$, $T{=}1500$, $H{=}600$). Validation bits/byte (lower is better). Small: 0.24M params; merged/dense: 3.31M params.}\label{tab:main}
+\begin{tabular}{llc}\toprule Method & Budget / note & bpb \\\midrule
+Small model (mean of $K$) & $T$ small steps & 2.562 \\
+Logit ensemble & phase A only & 2.246 \\
+Probability ensemble & phase A only & 2.266 \\
+Dense (width $Kd$), $H$ steps & equal phase-B time & 2.341 \\
+Dense-G (grouped arch.), $H$ steps & arch. control & 2.328 \\
+Dense, equal total FLOPs & lr $3\!\times\!10^{-3}$ & 2.104 \\
+Dense, equal total FLOPs & lr $10^{-3}$ & 2.139 \\
+Dense, equal total FLOPs & lr $6\!\times\!10^{-3}$ & 2.325 \\
+Dense, $5H$ steps & $\approx3\times$ E2D FLOPs & 1.696 \\
+\midrule
+\E{} heal-diag (no cross links) & control & 2.020 \\
+\E{} low-rank connectors $r{=}8$ & 0.20M trainable & 2.081 \\
+\E{} low-rank connectors $r{=}32$ & 0.59M trainable & 2.018 \\
+\E{} full healing & all params & 1.930 \\
+\E{} cross-only healing & experts frozen & 1.923 \\
+\bottomrule\end{tabular}\end{table}
