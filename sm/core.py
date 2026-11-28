@@ -166,7 +166,8 @@ def merge_width(smalls):
     G*d whose output equals the logit-average of the smalls. Returns (model, mask) where mask
     marks the block-diagonal ("expert") parameters for each weight."""
     c = smalls[0].cfg; G, d, L = len(smalls), c["d"], c["L"]
-    big = GPT(G=G, d=d, L=L, h=c["h"], V=c["V"], T=c["T"])
+    g0 = c["G"]; de = g0 * d  # inputs may themselves be grouped (hierarchical merge)
+    big = GPT(G=G * g0, d=d, L=L, h=c["h"], V=c["V"], T=c["T"])
     cat = lambda ts: torch.cat(ts, -1)
     big.emb.weight.copy_(cat([m.emb.weight for m in smalls]))
     big.pos.copy_(cat([m.pos for m in smalls]))
@@ -175,10 +176,10 @@ def merge_width(smalls):
     for l in range(L):
         B = big.blocks[l]; S = [m.blocks[l] for m in smalls]
         B.n1.w.copy_(cat([s.n1.w for s in S])); B.n2.w.copy_(cat([s.n2.w for s in S]))
-        B.qkv.weight.copy_(_bd([s.qkv.weight for s in S], d, d, chunks=3))
-        B.o.weight.copy_(_bd([s.o.weight for s in S], d, d))
-        B.fc.weight.copy_(_bd([s.fc.weight for s in S], d, 4 * d))
-        B.pr.weight.copy_(_bd([s.pr.weight for s in S], 4 * d, d))
+        B.qkv.weight.copy_(_bd([s.qkv.weight for s in S], de, de, chunks=3))
+        B.o.weight.copy_(_bd([s.o.weight for s in S], de, de))
+        B.fc.weight.copy_(_bd([s.fc.weight for s in S], de, 4 * de))
+        B.pr.weight.copy_(_bd([s.pr.weight for s in S], 4 * de, de))
     return big
 
 

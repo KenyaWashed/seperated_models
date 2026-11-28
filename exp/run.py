@@ -16,6 +16,7 @@ p.add_argument("--H", type=int, default=500); p.add_argument("--lr", type=float,
 p.add_argument("--hlr", type=float, default=1e-3); p.add_argument("--shard", default="domain")
 p.add_argument("--methods", default="ens,heal_full,heal_cross,dense_H,dense_flop,dense_G")
 p.add_argument("--seed", type=int, default=0)
+p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, default=300)
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
@@ -100,6 +101,15 @@ if __name__ == "__main__":
                 params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
+        elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
+            assert a.K == 4
+            pairs = []
+            for i in range(0, a.K, 2):
+                pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
+                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log)
+                res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
+            big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
+            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log)
         elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
             sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
             if os.path.exists(sp): m1.load_state_dict(torch.load(sp))
