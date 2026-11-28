@@ -67,3 +67,11 @@ BUT grow1 needs 4x more *sequential* phase-A time. At EQUAL WALL-CLOCK (4 worker
 E2D = 1.704 vs grow1(6000) = 1.867. Honest framing: E2D turns *parallel* free compute into quality;
 dense/growth wins when compute is sequential. Next (stage 8): Branch-E2D hybrid (shared seed T0 then
 K parallel branches) and grow1 at T=24000 (equal FLOPs to s4_T6000).
+
+## Stage 8
+Branch-E2D (seed 1500 on all data, then 4 iid branches x1500): smalls 2.14, ens 2.003, cross 1.875, full 1.881, diag 1.918.
+  (FLOPs 7500 small-steps, wall 3000) -> branches correlated; not clearly better than grow1 (1.867).
+grow1 @ T=6000 scale (single small 24000 steps = 1.750; healed 1.743) vs E2D s4_T6000 cross 1.704.
+=> CROSSOVER: at T=1500 growth-from-one wins at equal FLOPs; at T=6000 E2D wins at equal FLOPs AND 4x less
+wall-clock. Explanation: small model saturates (capacity-bound) -> extra sequential compute has diminishing
+returns, while independent experts add complementary capacity. Stage 9: T=3000 point for the crossover curve.
