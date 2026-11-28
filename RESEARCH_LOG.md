@@ -51,3 +51,9 @@ T=6000 (4x longer small training, still parallel): smalls 2.24, ens 1.855, heal_
 K=8, d=32 (merged width 256): smalls ~3.0, ens 2.680, heal_cross **2.031**, heal_diag 2.265, dense_flop(787) 2.211.
   -> connectors worth 0.23 bpb with K=8 (vs 0.10 with K=4).
 Next: stage 5 heal_dlr (cheap inference), stage 6 equal-FLOP dense for T=6000 + long heal.
+
+## Stage 5 — cheap-inference connectors (heal_dlr: trainable block-diag experts + rank-r dense connectors)
+H=600: dlr8 2.006, dlr32 1.980 (full 1.930, diag 2.020). H=2400: dlr32 1.792 (full 1.680, dense-FLOP 1.726).
+Negative: low-rank cross capacity is insufficient; full-rank cross blocks are needed. E2D is thus best
+seen as a cheaper/parallel way to *train* a dense model of the merged size.
+Next: stage 7 ablation grow1 (Net2Net-like growth from ONE small trained K*T steps) -> is diversity needed?

@@ -94,6 +94,20 @@ if __name__ == "__main__":
                 params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
+        elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
+            sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+            if os.path.exists(sp): m1.load_state_dict(torch.load(sp))
+            else:
+                torch.manual_seed(a.seed + 99); m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+                train(m1, Data(seq=a.seq, seed=99), a.K * a.T, bs=a.bs, lr=a.lr); torch.save(m1.state_dict(), sp)
+            res["single_long"] = evaluate(m1, vb)
+            big = merge_width([m1] * a.K)
+            with torch.no_grad():  # break symmetry: tiny noise on cross blocks
+                for b in big.blocks:
+                    for n in ("qkv", "o", "fc", "pr"):
+                        w = getattr(b, n).weight; w.add_(1e-3 * torch.randn_like(w) * offdiag_mask(w, a.K, 3 if n == "qkv" else 1))
+            res[meth + "_init"] = evaluate(big, vb)
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
         elif meth.startswith("dense"):
             base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
             G = a.K if base == "dense_G" else 1
