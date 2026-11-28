@@ -1,2 +1,14 @@
 === Sat Nov 28 18:34:10 2026 args {'name': 's3_long', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 2400, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'heal_cross,heal_full,dense_flop', 'seed': 0}
 smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
+  step 480 train 1.712 val 2.0709 (142s)
+  step 960 train 1.659 val 1.9221 (290s)
+  step 1440 train 1.588 val 1.8214 (437s)
+  step 1920 train 1.190 val 1.7410 (582s)
+  step 2400 train 1.409 val 1.7045 (727s)
+heal_cross: (2400, 1.704529345497198) (731s)
+  step 480 train 2.002 val 2.1171 (158s)
+  step 960 train 1.680 val 1.9437 (309s)
+  step 1440 train 1.469 val 1.8127 (461s)
+  step 1920 train 1.274 val 1.7164 (606s)
+  step 2400 train 1.421 val 1.6801 (750s)
+heal_full: (2400, 1.6801242334178366) (753s)
