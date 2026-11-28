@@ -1,0 +1,1 @@
+=== Sat Nov 28 19:11:41 2026 args {'name': 's3_iid', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'random', 'methods': 'ens,heal_cross,heal_diag,heal_full', 'seed': 0}

@@ -29,3 +29,14 @@ fine-tuning of experts on all data? (heal_diag control); (c) cheap low-rank conn
 Findings: (1) cross connections give ~0.1 bpb on top of joint fine-tuning -> composition, not just
 more training; (2) dense lr already tuned; (3) the "big model" trained 3x longer still wins ->
 Stage 3 tests long healing (H=2400, equal FLOPs to dense 3000-ish).
+
+## Stage 3a (s3_long) — long healing H=2400 (same smalls)
+| method | total FLOPs (big-step eq.) | bpb |
+|---|---|---|
+| dense equal-FLOP (2775 steps) | 2775 | 1.726 |
+| dense 3000 steps (stage 2) | 3000 | 1.696 |
+| E2D heal_cross | 2775 (375 of it on parallel workers) | 1.705 |
+| E2D heal_full | 2775 | **1.680** |
+Finding: advantage persists at long horizon (-0.046 bpb vs equal-FLOP dense; beats dense with +8% FLOPs).
+Full healing overtakes cross-only at long horizon (frozen experts become a bottleneck).
+Note: big models show train/val gap (1.46 vs 1.73) -> data-limited regime (10MB corpus).
