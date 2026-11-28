@@ -82,37 +82,38 @@ if __name__ == "__main__":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
         elif meth.startswith("heal"):
+            mb, _, hopt = meth.partition("@"); hl_ = float(hopt[3:]) if hopt.startswith("hlr") else a.hlr
             big = merge_width(S); res["params_big"] = big.nparams()
             res[meth + "_init"] = evaluate(big, vb)
             hook, params = None, None
-            if meth in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn
+            if mb in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn
                 masks = {}
                 for b in big.blocks:
                     for lin, ch in ((b.qkv, 3), (b.o, 1), (b.fc, 4 if False else 1), (b.pr, 1)):
                         M = offdiag_mask(lin.weight, a.K, 3 if lin is b.qkv else 1)
-                        masks[lin.weight] = M if meth == "heal_cross" else 1 - M
-                if meth == "heal_cross": big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+                        masks[lin.weight] = M if mb == "heal_cross" else 1 - M
+                if mb == "heal_cross": big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
                 def hook():
                     for w, M in masks.items():
                         if w.grad is not None: w.grad.mul_(M)
                 params = [q for q in big.parameters() if q.requires_grad]
-            if meth.startswith("heal_lr"):  # e.g. heal_lr16
-                params = add_lowrank(big, int(meth[7:]))
+            if mb.startswith("heal_lr"):  # e.g. heal_lr16
+                params = add_lowrank(big, int(mb[7:]))
                 res[meth + "_trainable"] = sum(q.numel() for q in params)
-            if meth.startswith("heal_dlr"):  # trainable block-diag experts + rank-r dense connectors
+            if mb.startswith("heal_dlr"):  # trainable block-diag experts + rank-r dense connectors
                 masks = {}
                 for b in big.blocks:
                     for n in ("qkv", "o", "fc", "pr"):
                         w = getattr(b, n).weight
                         masks[w] = 1 - offdiag_mask(w, a.K, 3 if n == "qkv" else 1)
-                add_lowrank(big, int(meth[8:]))
+                add_lowrank(big, int(mb[8:]))
                 for w in masks: w.requires_grad_(True)
                 big.emb.weight.requires_grad_(True); big.pos.requires_grad_(True)
                 def hook():
                     for w, M in masks.items():
                         if w.grad is not None: w.grad.mul_(M)
                 params = [q for q in big.parameters() if q.requires_grad]
-            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=hl_, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
         elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
             assert a.K == 4

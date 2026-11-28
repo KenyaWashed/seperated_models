@@ -87,3 +87,7 @@ Stage 11: hierarchical E2D (pairs -> width128 heal 600, then -> width256 heal 30
 T1500: pairs 2.068/2.060 -> merged init 1.987 -> spike to 2.221 -> 1.941 (flat full 1.930, cross 1.923)
 T6000: pairs 1.823/1.802 -> init 1.728 -> 1.721 (flat cross 1.704). Slightly worse; loss spike after 2nd merge
 (full-param healing at lr 1e-3 disrupts trained model). Stage 12: hierc = cross-only at both levels.
+
+## Stage 12 — hierc (cross-only at both levels): T1500 1.955, T6000 1.717 -> not better than hier/flat.
+Conclusion: hierarchical E2D = wall-clock/memory trade-off (-25% seq time, pair heal at 1/4 memory) costing 0.01-0.03 bpb.
+Stage 13: healing-LR sweep (3e-4 / 1e-3 / 3e-3) for flat heal_cross & heal_full.
