@@ -33,6 +33,19 @@ def worker(k):
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
+def cross_only(big, G):
+    """Freeze everything except cross-group blocks (at granularity G), norms and head."""
+    masks = {}
+    for b in big.blocks:
+        for n in ("qkv", "o", "fc", "pr"):
+            w = getattr(b, n).weight; masks[w] = offdiag_mask(w, G, 3 if n == "qkv" else 1)
+    big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+    def hook():
+        for w, M in masks.items():
+            if w.grad is not None: w.grad.mul_(M)
+    return hook, [q for q in big.parameters() if q.requires_grad]
+
+
 def load_smalls():
     ms = []
     for k in range(a.K):
@@ -106,10 +119,12 @@ if __name__ == "__main__":
             pairs = []
             for i in range(0, a.K, 2):
                 pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
-                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log)
+                hk, ps_ = cross_only(pm, 2) if meth == "hierc" else (None, None)
+                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log, grad_hook=hk, params=ps_)
                 res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
             big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
-            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log)
+            hk, ps_ = cross_only(big, 2) if meth == "hierc" else (None, None)
+            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log, grad_hook=hk, params=ps_)
         elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
             sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
             if os.path.exists(sp): m1.load_state_dict(torch.load(sp))

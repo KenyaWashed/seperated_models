@@ -82,3 +82,8 @@ T=12000: 1.643 / 1.700 / 1.664. E2D > dense-FLOP everywhere; E2D > grow1 for T>=
 Single small saturates (1.904 @6k, 1.803 @12k, 1.750 @24k, 1.699 @48k). Healing duplicated copies stops helping.
 Domain experts plateau ~2.2 (shard-limited). Dense-FLOP gap narrows at T=12k (fixed H=600) -> future: scale H with T.
 Stage 11: hierarchical E2D (pairs -> width128 heal 600, then -> width256 heal 300; same FLOPs as flat H=600).
+
+## Stage 11 — hierarchical E2D (full heal both levels; equal FLOPs to flat H=600, 25% less seq. time)
+T1500: pairs 2.068/2.060 -> merged init 1.987 -> spike to 2.221 -> 1.941 (flat full 1.930, cross 1.923)
+T6000: pairs 1.823/1.802 -> init 1.728 -> 1.721 (flat cross 1.704). Slightly worse; loss spike after 2nd merge
+(full-param healing at lr 1e-3 disrupts trained model). Stage 12: hierc = cross-only at both levels.
