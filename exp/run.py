@@ -16,6 +16,7 @@ p.add_argument("--H", type=int, default=500); p.add_argument("--lr", type=float,
 p.add_argument("--hlr", type=float, default=1e-3); p.add_argument("--shard", default="domain")
 p.add_argument("--methods", default="ens,heal_full,heal_cross,dense_H,dense_flop,dense_G")
 p.add_argument("--seed", type=int, default=0)
+p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
 logf = open(f"{OUT}/log.txt", "a")
@@ -26,7 +27,8 @@ def worker(k):
     torch.set_num_threads(1); torch.manual_seed(1000 * a.seed + k)
     D = Data(seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k)
     m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
-    train(m, D, a.T, bs=a.bs, lr=a.lr)
+    if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
+    train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
@@ -42,6 +44,10 @@ if __name__ == "__main__":
     log(f"=== {time.ctime()} args {vars(a)}")
     if not all(os.path.exists(f"{OUT}/small{k}.pt") for k in range(a.K)):
         t = time.time()
+        if a.seed_steps and not os.path.exists(f"{OUT}/seed.pt"):
+            torch.set_num_threads(4); torch.manual_seed(a.seed + 77)
+            sm_ = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); train(sm_, Data(seq=a.seq, seed=77), a.seed_steps, bs=a.bs, lr=a.lr)
+            torch.save(sm_.state_dict(), f"{OUT}/seed.pt"); log(f"seed model trained {time.time()-t:.0f}s")
         ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
         [q.start() for q in ps]; [q.join() for q in ps]
         log(f"phase A done {time.time()-t:.0f}s")

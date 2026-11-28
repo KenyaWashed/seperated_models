@@ -57,3 +57,13 @@ H=600: dlr8 2.006, dlr32 1.980 (full 1.930, diag 2.020). H=2400: dlr32 1.792 (fu
 Negative: low-rank cross capacity is insufficient; full-rank cross blocks are needed. E2D is thus best
 seen as a cheaper/parallel way to *train* a dense model of the merged size.
 Next: stage 7 ablation grow1 (Net2Net-like growth from ONE small trained K*T steps) -> is diversity needed?
+
+## Stage 6 — T=6000 long heal: E2D-full 1.592 vs dense equal-FLOP (3900 steps) 1.637. T6000,H600: dense-FLOP(2100) 1.819.
+
+## Stage 7 — KEY ABLATION grow1 (Net2Net-style growth from ONE small trained K*T=6000 steps, all data)
+single small (6000 steps) 1.904 (!) ; grow1 merged 1.906 at init -> healed 1.867 (H=600).
+vs E2D (4 workers x 1500) 1.923. => at EQUAL FLOPs, single-model growth beats independent experts.
+BUT grow1 needs 4x more *sequential* phase-A time. At EQUAL WALL-CLOCK (4 workers x 6000 steps, s4_T6000)
+E2D = 1.704 vs grow1(6000) = 1.867. Honest framing: E2D turns *parallel* free compute into quality;
+dense/growth wins when compute is sequential. Next (stage 8): Branch-E2D hybrid (shared seed T0 then
+K parallel branches) and grow1 at T=24000 (equal FLOPs to s4_T6000).
