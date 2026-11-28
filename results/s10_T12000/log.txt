@@ -1,0 +1,1 @@
+=== Sat Nov 28 22:17:09 2026 args {'name': 's10_T12000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 12000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop,grow1', 'seed': 0, 'seed_steps': 0}

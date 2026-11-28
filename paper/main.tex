@@ -14,8 +14,10 @@ Can a large language model be assembled from small models trained \emph{complete
 \emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
 We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
 \E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
-On byte-level language modeling with four independently trained experts, \E{} beats a dense model of the same size at equal total FLOPs (1.680 vs.\ 1.726 bits/byte), and also beats a dense model trained with 8\% more FLOPs. 13.5\% of \E{}'s compute runs on parallel, communication-free workers.
-A control that fine-tunes the experts jointly without cross connections is 0.10 bpb worse (2.020 vs.\ 1.923), which shows that the learned inter-model connections, not merely extra training, drive the improvement.
+On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 7 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), and 14--71\% of its compute runs on parallel, communication-free workers.
+A control that fine-tunes the experts jointly without cross connections is 0.03--0.23 bpb worse, so the learned inter-model connections, not merely extra training, drive the gain.
+We also report a \emph{crossover}. When per-worker budgets are small, growing a single small model trained $K\times$ longer (sequentially) is better. Once small models approach their capacity limit, independent experts win even at equal FLOPs, while using $K\times$ less wall-clock.
+Low-rank connectors, a cheaper alternative, are not sufficient.
 \end{abstract}
 
 \section{Introduction}
@@ -32,7 +34,9 @@ MoT is closest to our goal, but its scaffold is itself a pretrained model of the
 \begin{enumerate}
 \item \E{}, an exact, function-preserving construction that grows $K$ independently trained small Transformers into one dense Transformer of $K\times$ width (and $K^2\times$ per-layer parameters), initialized at their logit ensemble (\S\ref{sec:method}).
 \item Healing strategies: full healing, and \emph{cross-only} healing in which the original experts are frozen and only the new inter-model connections are trained.
-\item A controlled study, at equal wall-clock and equal FLOPs, against dense training, ensembles, and architecture controls (\S\ref{sec:exp}).
+\item A controlled study, at equal wall-clock and equal FLOPs, against dense training, ensembles, architecture controls and a Net2Net-style \emph{grow-from-one} baseline (\S\ref{sec:exp}).
+\item An empirical \emph{crossover law}: the benefit of composing independent experts over sequentially training one model grows with the per-worker budget, i.e.\ precisely when small models saturate (\S\ref{sec:cross}).
+\item Negative results: low-rank cross connectors and shared-seed branching do not beat full-rank \E{}.
 \end{enumerate}
 
 \section{Method}\label{sec:method}
@@ -96,6 +100,26 @@ Cross-only healing (1.705) falls behind full healing at long horizons, which sug
 \paragraph{Shards and seeds.}
 With iid shards the experts are individually better (2.39 vs.\ 2.56) but less complementary (ensemble 2.207), and \E{} ends at a similar 1.936.
 A second seed reproduces every ordering (cross 1.921, diag 2.010, dense-FLOP 2.125).
+
+\subsection{When are independent experts better than one longer-trained model?}\label{sec:cross}
+A strong alternative to \E{} is Net2Net-style growth~\cite{chen2016net2net}. One small model is trained for $KT$ steps on all data, \emph{sequentially}, so it uses the same FLOPs as $K$ workers but takes $K\times$ longer. It is then duplicated $K$ times (with $10^{-3}$ noise on cross blocks to break symmetry) and healed identically (\emph{grow-from-one}).
+Figure~\ref{fig:cross} and Table~\ref{tab:crossnum} show a clear crossover.
+At $T{=}1500$, grow-from-one wins (1.867 vs.\ 1.923): the single small model is still far from saturated, and training it $4\times$ longer improves it from 2.56 to 1.90 bpb.
+At $T{=}3000$ the two methods tie (1.793 vs.\ 1.798).
+At $T{=}6000$, \E{} wins (1.704 vs.\ 1.743) even at equal FLOPs, because the single small model saturates (6k$\to$24k steps only improves it from 1.90 to 1.75), while independent experts keep adding complementary capacity.
+This is exactly the regime of free platforms, where each worker can train a small model to near saturation within one session.
+
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{fig_cross.pdf}
+\caption{Crossover ($K{=}4$, $H{=}600$, domain shards). \E{} beats dense training at equal FLOPs at every budget, and overtakes grow-from-one (which needs $4\times$ more sequential time) once small models approach saturation.}\label{fig:cross}\end{figure}
+
+\input{cross_table}
+
+\subsection{Negative results}
+\textbf{Low-rank connectors.}
+Keeping experts trainable but restricting cross connections to rank 32 (\emph{heal-dlr32}) gives 1.980 at $H{=}600$ (full: 1.930) and 1.792 at $H{=}2400$ (full: 1.680; dense-FLOP: 1.726).
+The cross-model pathways therefore need full rank, and \E{} is best viewed as a cheaper, parallel way to \emph{train} a dense model of the merged size, not as a cheap-inference ensemble.
+\textbf{Shared-seed branching.}
+Training a shared seed for 1500 steps before branching into 4 iid workers (as in BTM/BTX) yields stronger but more correlated experts (ensemble 2.003). The result (1.875) does not beat grow-from-one at lower FLOPs.
 
 \section{Related Work}
 Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
