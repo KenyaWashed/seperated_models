@@ -18,3 +18,14 @@ Finding: E2D beats equal-FLOP dense by 0.18 bpb; freezing experts loses nothing.
 Concerns -> Stage 2: (a) dense lr untuned; (b) is gain from cross-connections or just joint
 fine-tuning of experts on all data? (heal_diag control); (c) cheap low-rank connectors;
 (d) dense trained much longer (target "big model"); (e) iid vs domain shards; (f) seeds.
+
+## Stage 2 (same smalls) — controls
+| method | bpb |
+|---|---|
+| heal_diag (joint fine-tune of experts, cross blocks stay 0) | 2.020 |
+| heal_lr8 / heal_lr32 (frozen experts + low-rank dense connectors) | 2.081 / 2.018 |
+| dense equal-FLOP lr1e-3 / 3e-3 / 6e-3 | 2.139 / 2.104 / 2.325 |
+| dense 5H=3000 steps (~3x E2D FLOPs) | **1.696** |
+Findings: (1) cross connections give ~0.1 bpb on top of joint fine-tuning -> composition, not just
+more training; (2) dense lr already tuned; (3) the "big model" trained 3x longer still wins ->
+Stage 3 tests long healing (H=2400, equal FLOPs to dense 3000-ish).
