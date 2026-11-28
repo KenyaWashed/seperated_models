@@ -1,0 +1,88 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\usepackage[numbers]{natbib}
+\newcommand{\E}{\textsc{E2D}}
+\title{Ensemble-to-Dense: Growing a Large Language Model from Independently Trained Small Models without a Scaffold}
+\author{Anonymous}
+\date{Draft --- \today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a large language model be assembled from small models trained \emph{completely independently}, for example one per free, memory-limited GPU session, without communication and without a pretrained scaffold?
+\emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
+We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
+\E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
+%RESULTS-ABSTRACT
+\end{abstract}
+
+\section{Introduction}
+Training large models needs large, synchronized accelerators. Free platforms such as Kaggle and Colab instead offer many \emph{small, short, isolated} sessions (e.g.\ 16\,GB GPUs and 9--12\,h sessions).
+This motivates a research question: \emph{how can we turn many cheap, independent small-model training runs into one model that matches a dense model trained centrally?}
+
+Existing answers fall into three families.
+(i) \textbf{Modular/ensemble} approaches (BTM~\cite{li2022btm}, SmallTalk~\cite{filippova2024smalltalk}, HDEE~\cite{hdee2025}) keep the experts separate and route or ensemble at inference time; the experts never exchange internal features.
+(ii) \textbf{Upcycling to MoE} (BTX~\cite{sukhbaatar2024btx}) requires a common seed model and merges only feed-forward experts.
+(iii) \textbf{Scaffolded block training} (MoT~\cite{sabry2026mot}) trains layer blocks of the target model separately inside a frozen pretrained scaffold and reassembles them.
+MoT is closest to our goal, but its scaffold is itself a pretrained model of the target architecture (a chicken-and-egg cost), and blocks trained against a frozen context are never jointly adapted.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \E{}, an exact, function-preserving construction that grows $K$ independently trained small Transformers into one dense Transformer of $K\times$ width (and $K^2\times$ per-layer parameters), initialized at their logit ensemble (\S\ref{sec:method}).
+\item Healing strategies: full healing, and \emph{cross-only} healing in which the original experts are frozen and only the new inter-model connections are trained.
+\item A controlled study, at equal wall-clock and equal FLOPs, against dense training, ensembles, and architecture controls (\S\ref{sec:exp}).
+\end{enumerate}
+
+\section{Method}\label{sec:method}
+\paragraph{Grouped Transformer.}
+A GroupedGPT with $G$ groups of width $d$ has hidden size $D=Gd$.
+All projections are full $D\times D$ (or $D\times 4D$) matrices.
+RMSNorm is applied \emph{per group} (statistics over each $d$-slice), and each attention head lies inside a single group.
+With $G=1$ this is a standard pre-norm GPT.
+
+\paragraph{Exact merge.}
+Given small models $f_1,\dots,f_K$ with identical configuration, we build the merged model as follows.
+Embeddings and positional embeddings are concatenated along the feature axis.
+Each linear map becomes block-diagonal, $W=\mathrm{diag}(W_1,\dots,W_K)$; fused QKV projections are laid out chunk-wise so that head $j$ of group $k$ is head $j$ of model $k$.
+The per-group norm weights are concatenated, and the LM head is $[U_1,\dots,U_K]/K$.
+Because group-wise RMSNorm, group-aligned attention and block-diagonal maps never mix groups, the residual stream of group $k$ evolves exactly as in $f_k$. Hence
+\begin{equation}
+\mathrm{logits}_{\text{merged}}(x)=\tfrac1K\textstyle\sum_k \mathrm{logits}_{f_k}(x)
+\end{equation}
+holds exactly at initialization (we measure a max error of $6\times10^{-7}$ in float32).
+
+\paragraph{Healing.}
+The off-diagonal blocks, which are zero at the merge, are the new \emph{inter-model connectors}. We study the following variants.
+\textbf{Full healing} trains all parameters.
+\textbf{Cross-only healing} masks gradients so that only off-diagonal blocks, norms and the head are trained; the experts' own weights stay frozen.
+This makes the merge a \emph{learned connection} between frozen small models, in the spirit of CALM~\cite{bansal2024calm}, but dense rather than cross-attention based.
+
+\paragraph{Relation to growth operators.}
+Net2Net~\cite{chen2016net2net} and LiGO~\cite{wang2023ligo} grow \emph{one} model. \E{} grows from \emph{many independently trained} models, so the extra width carries different, complementary features instead of duplicated ones.
+
+\section{Experiments}\label{sec:exp}
+%EXPERIMENTS
+\paragraph{Setup.}
+To make every result reproducible offline on CPU, we train byte-level LMs on a 10.4\,MB code corpus (the CPython~3.13 standard library), with a file-level train/validation split. We report validation bits per byte (bpb; lower is better).
+Phase A: $K$ workers train small GPTs ($d{=}64$, $L{=}4$, 2 heads per group) for $T$ steps on disjoint shards, either \emph{domain} shards (contiguous groups of top-level packages) or iid file shards.
+Phase B: the models are composed and healed for $H$ steps.
+Baselines:
+\textbf{Dense-H}, a dense model of the merged size trained from scratch for $H$ steps (equal phase-B wall-clock);
+\textbf{Dense-FLOP}, the same model trained with the total FLOPs of phases A and B;
+\textbf{Dense-G}, the grouped architecture trained from scratch (architecture control);
+and \textbf{Ensemble}, logit and probability averaging.
+
+\input{results_tables}
+
+\section{Related Work}
+Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
+
+\section{Limitations}
+Our experiments are at a very small scale (sub-10M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
+The merged model has $K^2\times$ per-layer parameters, so inference is more expensive than for any single expert.
+%LIMITATIONS
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

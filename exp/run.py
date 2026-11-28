@@ -1,0 +1,94 @@
+"""Stage experiments. Usage: python exp/run.py --name s1 [--K 4 --d 64 --L 4 --T 1500 --H 500 ...]
+Phase A (parallel, independent "Kaggle workers"): train K small GPTs on disjoint shards.
+Phase B: compose them with several methods and heal; compare with dense baselines.
+"""
+import argparse, json, os, sys, time, math, copy
+import torch, torch.multiprocessing as mp
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from sm.core import *
+
+p = argparse.ArgumentParser()
+p.add_argument("--name", default="s1"); p.add_argument("--K", type=int, default=4)
+p.add_argument("--d", type=int, default=64); p.add_argument("--L", type=int, default=4)
+p.add_argument("--h", type=int, default=2); p.add_argument("--seq", type=int, default=128)
+p.add_argument("--bs", type=int, default=32); p.add_argument("--T", type=int, default=1500)
+p.add_argument("--H", type=int, default=500); p.add_argument("--lr", type=float, default=3e-3)
+p.add_argument("--hlr", type=float, default=1e-3); p.add_argument("--shard", default="domain")
+p.add_argument("--methods", default="ens,heal_full,heal_cross,dense_H,dense_flop,dense_G")
+p.add_argument("--seed", type=int, default=0)
+a = p.parse_args()
+OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
+logf = open(f"{OUT}/log.txt", "a")
+def log(s): print(s); logf.write(s + "\n"); logf.flush()
+
+
+def worker(k):
+    torch.set_num_threads(1); torch.manual_seed(1000 * a.seed + k)
+    D = Data(seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k)
+    m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+    train(m, D, a.T, bs=a.bs, lr=a.lr)
+    torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def load_smalls():
+    ms = []
+    for k in range(a.K):
+        m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); m.load_state_dict(torch.load(f"{OUT}/small{k}.pt")); ms.append(m)
+    return ms
+
+
+if __name__ == "__main__":
+    build_corpus()
+    log(f"=== {time.ctime()} args {vars(a)}")
+    if not all(os.path.exists(f"{OUT}/small{k}.pt") for k in range(a.K)):
+        t = time.time()
+        ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
+        [q.start() for q in ps]; [q.join() for q in ps]
+        log(f"phase A done {time.time()-t:.0f}s")
+    torch.set_num_threads(4)
+    D = Data(seq=a.seq, seed=a.seed + 7); vb = D.val_batches(bs=32, n=30)
+    res = json.load(open(f"{OUT}/res.json")) if os.path.exists(f"{OUT}/res.json") else {}
+    def save(): json.dump(res, open(f"{OUT}/res.json", "w"), indent=1)
+    S = load_smalls()
+    ps_small = S[0].nparams()
+    res["small_each"] = [evaluate(m, vb) for m in S]; res["params_small"] = ps_small
+    log(f"smalls {res['small_each']}")
+    c_s = 12 * a.L * a.d ** 2; c_b = 12 * a.L * (a.K * a.d) ** 2  # approx per-token FLOP ratio
+    ev = max(1, a.H // 5)
+    for meth in a.methods.split(","):
+        if meth in res: continue
+        t = time.time(); torch.manual_seed(a.seed)
+        if meth == "ens":
+            res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
+            res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
+        elif meth.startswith("heal"):
+            big = merge_width(S); res["params_big"] = big.nparams()
+            res[meth + "_init"] = evaluate(big, vb)
+            hook, params = None, None
+            if meth in ("heal_cross",):  # freeze experts: only off-diagonal blocks (+norms, head) learn
+                masks = {}
+                for b in big.blocks:
+                    for lin, ch in ((b.qkv, 3), (b.o, 1), (b.fc, 4 if False else 1), (b.pr, 1)):
+                        masks[lin.weight] = offdiag_mask(lin.weight, a.K, 3 if lin is b.qkv else 1)
+                big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+                def hook():
+                    for w, M in masks.items():
+                        if w.grad is not None: w.grad.mul_(M)
+                params = [q for q in big.parameters() if q.requires_grad]
+            if meth.startswith("heal_lr"):  # e.g. heal_lr16
+                params = add_lowrank(big, int(meth[7:]))
+                res[meth + "_trainable"] = sum(q.numel() for q in params)
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=params, log=log)
+        elif meth.startswith("dense"):
+            G = a.K if meth == "dense_G" else 1
+            d = a.d if G > 1 else a.d * a.K
+            h = a.h if G > 1 else a.h * a.K
+            steps = a.H
+            if meth == "dense_flop":  # same total FLOPs as K*T small steps + H heal steps
+                steps = int(a.H + a.K * a.T * c_s / c_b)
+            m = GPT(G=G, d=d, L=a.L, h=h, T=a.seq)
+            res[meth] = train(m, D, steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 5), log=log)
+        log(f"{meth}: {res[meth] if not isinstance(res[meth], list) else res[meth][-1]} ({time.time()-t:.0f}s)")
+        save()
+    save()
