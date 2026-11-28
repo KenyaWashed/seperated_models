@@ -75,3 +75,10 @@ grow1 @ T=6000 scale (single small 24000 steps = 1.750; healed 1.743) vs E2D s4_
 => CROSSOVER: at T=1500 growth-from-one wins at equal FLOPs; at T=6000 E2D wins at equal FLOPs AND 4x less
 wall-clock. Explanation: small model saturates (capacity-bound) -> extra sequential compute has diminishing
 returns, while independent experts add complementary capacity. Stage 9: T=3000 point for the crossover curve.
+
+## Stage 9/10 — crossover curve (K=4, H=600; E2D-cross / grow1 / dense-FLOP)
+T=1500: 1.923 / 1.867 / 2.104 ; T=3000: 1.798 / 1.793 / 1.978 ; T=6000: 1.704 / 1.743 / 1.819 ;
+T=12000: 1.643 / 1.700 / 1.664. E2D > dense-FLOP everywhere; E2D > grow1 for T>=3000, gap widening.
+Single small saturates (1.904 @6k, 1.803 @12k, 1.750 @24k, 1.699 @48k). Healing duplicated copies stops helping.
+Domain experts plateau ~2.2 (shard-limited). Dense-FLOP gap narrows at T=12k (fixed H=600) -> future: scale H with T.
+Stage 11: hierarchical E2D (pairs -> width128 heal 600, then -> width256 heal 300; same FLOPs as flat H=600).

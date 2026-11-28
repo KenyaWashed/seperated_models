@@ -107,6 +107,7 @@ Figure~\ref{fig:cross} and Table~\ref{tab:crossnum} show a clear crossover.
 At $T{=}1500$, grow-from-one wins (1.867 vs.\ 1.923): the single small model is still far from saturated, and training it $4\times$ longer improves it from 2.56 to 1.90 bpb.
 At $T{=}3000$ the two methods tie (1.793 vs.\ 1.798).
 At $T{=}6000$, \E{} wins (1.704 vs.\ 1.743) even at equal FLOPs, because the single small model saturates (6k$\to$24k steps only improves it from 1.90 to 1.75), while independent experts keep adding complementary capacity.
+At $T{=}12000$ the gap widens further (1.643 vs.\ 1.700): the single model plateaus (1.699), and healing its duplicated copies no longer helps (1.700), whereas \E{} still gains 0.13 bpb over the ensemble.
 This is exactly the regime of free platforms, where each worker can train a small model to near saturation within one session.
 
 \begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{fig_cross.pdf}
