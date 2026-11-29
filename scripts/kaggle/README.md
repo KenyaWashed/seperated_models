@@ -31,3 +31,12 @@ the secret `HF_TOKEN` (a HuggingFace *write* token) to `e2d-heal` if you want th
 
 Smoke test without a GPU (minutes, on WikiText-2): `E2D_DATASET="Salesforce/wikitext:wikitext-2-raw-v1"` with
 `--preset tiny`; see `scripts/gpu/*.py`.
+
+## Known issue: GPU notebooks pushed through the API can stay "queued"
+Observed (Nov 2026): a CPU notebook pushed through the API runs at once, but GPU *batch* runs pushed through the API
+stayed `queued` for hours, while the same notebook run by hand starts at once. Only 2 batch GPU sessions are allowed
+per account ("Maximum batch GPU session count of 2 reached"), and queued versions hold those slots.
+Workaround: open the notebook on kaggle.com > Edit > Accelerator "GPU T4 x2", Internet "On" > Save Version >
+"Save & Run All". Cancel stale queued versions first (Versions tab). Status, outputs and the next notebooks can still
+be driven by the API (`kaggle kernels status/output`).
+Note: Kaggle CLI 2.x talks to api.kaggle.com; CLI 1.6.17 (www.kaggle.com/api/v1) works with a KGAT bearer token.
