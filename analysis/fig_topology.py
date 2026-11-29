@@ -2,12 +2,14 @@
 import json, os
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 fin = lambda v: v[-1][1] if isinstance(v, list) else v
-RUNS = [("s4_K8", "$K{=}8$ ($d{=}32$, $T{=}1.5$k)"), ("s4_T6000", "$K{=}4$ ($d{=}64$, $T{=}6$k)")]
+RUNS = [("s4_K8", "$K{=}8$ ($d{=}32$, $T{=}1.5$k)"), ("s3_seed1", "$K{=}4$ ($d{=}64$, $T{=}1.5$k, seed 1)"), ("s4_T6000", "$K{=}4$ ($d{=}64$, $T{=}6$k)")]
 NAMES = {"topo_none": "none (norms+head only)", "topo_chain": "chain $i\\leftarrow i{-}1$", "topo_star": "star",
-         "topo_ring": "ring", "topo_rand": "random (\\#edges = ring)", "topo_hypercube": "hypercube",
+         "topo_ring": "ring", "topo_rand": "random (\\#edges = ring)", "topo_rand1": "random, graph 2", "topo_rand2": "random, graph 3", "topo_hypercube": "hypercube",
          "topo_all": "all-to-all", "topo_all@L0-2": "all-to-all, layers 1--2 only", "topo_all@L2-4": "all-to-all, layers 3--4 only",
-         "topo_learn@1e-3": "learned (top-$m$ edges, $m$ = ring)", "route": "token router (BTX-style)", "stack": "serial stack"}
-rows, fig, axs = [], *plt.subplots(1, 2, figsize=(9, 3.4))
+         "topo_ring@L0-2": "ring, layers 1--2 only", "topo_ring@L2-4": "ring, layers 3--4 only",
+         "topo_ringperm1": "ring over permuted experts (1)", "topo_ringperm2": "ring over permuted experts (2)", "topo_ringperm3": "ring over permuted experts (3)",
+         "topo_learnL@1e-3": "learned per layer (top-$m$ each)", "topo_learn@1e-3": "learned (top-$m$ edges, $m$ = ring)", "route": "token router (BTX-style)", "stack": "serial stack"}
+rows, fig, axs = [], *plt.subplots(1, 3, figsize=(12, 3.4))
 for ax, (run, lab) in zip(axs, RUNS):
     if not os.path.exists(f"results/{run}/res.json"): continue
     r = json.load(open(f"results/{run}/res.json")); rows.append(f"\\multicolumn{{4}}{{l}}{{\\emph{{{lab}}}: ensemble {r['ens']:.3f}, heal-diag {fin(r['heal_diag']) if 'heal_diag' in r else float('nan'):.3f}}} \\\\")

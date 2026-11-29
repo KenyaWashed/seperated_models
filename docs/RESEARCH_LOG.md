@@ -163,3 +163,7 @@ K=4: learned top-8 edges **1.709** (ring 1.718, all 1.706: 96% of the gain with 
 => (4) learned wiring >= best hand-designed wiring at equal budget; learned graphs form hubs around specialised experts.
    (5) The "simple joining" of prior work (token routing between experts) barely beats healing norms/head only,
        and a serial arrangement is worst: layer-wise PARALLEL cross-connections are what make composition work.
+## Stage 26 — robustness. seed-1 (K=4,T=1.5k): none 2.131 chain 2.005 ring 1.948 all 1.921 | bottom 1.963 top 1.995 |
+learned-8 1.949 | route 2.130 | stack 2.348 (ens 2.244). K=8 random-16 graphs: 2.169/2.173/2.151 vs ring 2.144.
+Ring only in layers: K=8 bottom 2.208 / top 2.278; K=4,T=6k top 1.719 (= full ring 1.718) / bottom 1.741.
+=> all Stage-24/25 conclusions replicate; placement depth is set by expert maturity and composes with sparsity.

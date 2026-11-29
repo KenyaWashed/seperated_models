@@ -134,3 +134,6 @@ topo_ring@L0-2: (600, 2.2078693474077067) (427s)
   step 480 train 1.873 val 2.2848 (131s)
   step 600 train 2.144 val 2.2780 (163s)
 topo_ring@L2-4: (600, 2.2779815777452534) (163s)
+=== Sun Nov 29 13:13:50 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_ringperm1,topo_ringperm2,topo_ringperm3,topo_learnL@1e-3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
+  step 120 train 2.371 val 2.4380 (33s)
