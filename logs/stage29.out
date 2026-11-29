@@ -1,3 +1,6 @@
 === Sun Nov 29 14:29:24 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_reg1,topo_reg2,topo_reg3,topo_reg4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
 smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
   step 120 train 2.382 val 2.4411 (349s)
+  step 240 train 2.000 val 2.3373 (710s)
+  step 360 train 1.918 val 2.2468 (1051s)
+  step 480 train 1.801 val 2.1806 (1418s)
