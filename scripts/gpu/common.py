@@ -12,7 +12,8 @@ PRESETS = {
     "gpt2m": dict(K=4, d=256, L=24, h=4, T=1024),  # merged 1024 x 24 layers, 16 heads = GPT-2 medium (350M) shape
     "tiny":  dict(K=2, d=32, L=2, h=1, T=64),       # CPU smoke test
 }
-DATASET = ("HuggingFaceFW/fineweb-edu", "sample-10BT")
+# override for quick tests, e.g. E2D_DATASET="Salesforce/wikitext:wikitext-103-raw-v1"
+DATASET = tuple(os.environ.get("E2D_DATASET", "HuggingFaceFW/fineweb-edu:sample-10BT").split(":"))
 
 
 def tokenizer():
@@ -28,11 +29,12 @@ def batches(bs, T, rank=0, world=1, seed=0, state=None):
     tok = tokenizer(); eot = tok.eos_token_id
     ds = load_dataset(DATASET[0], name=DATASET[1], split="train", streaming=True)
     if world > 1: ds = split_dataset_by_node(ds, rank=rank, world_size=world)
-    ds = ds.shuffle(seed=seed, buffer_size=10_000)
+    ds = ds.shuffle(seed=seed, buffer_size=int(os.environ.get("E2D_SHUFFLE", 1000)))
     if state is not None: ds.load_state_dict(state)
     buf, need = [], bs * (T + 1)
     while True:
         for ex in ds:
+            if not ex["text"].strip(): continue
             buf.extend(tok(ex["text"])["input_ids"]); buf.append(eot)
             while len(buf) >= need:
                 t = torch.tensor(buf[:need]).view(bs, T + 1); buf = buf[need:]

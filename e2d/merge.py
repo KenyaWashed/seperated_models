@@ -97,8 +97,8 @@ def topology(name, G, seed=0):
         while b < G:
             for i in range(G): e(i, i ^ b)
             b *= 2
-    elif name == "rand":
-        n = sum(map(sum, topology("ring", G))); r = random.Random(seed)
+    elif name.startswith("rand"):  # rand, rand1, rand2, ... (suffix = graph seed)
+        n = sum(map(sum, topology("ring", G))); r = random.Random(seed + (int(name[4:]) * 1000 if name[4:] else 0))
         pairs = [(i, j) for i in range(G) for j in range(G) if i != j]
         for i, j in r.sample(pairs, n): e(i, j)
     elif name != "none": raise ValueError(name)
