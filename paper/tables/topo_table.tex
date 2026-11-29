@@ -9,12 +9,23 @@ ring & 16 & 0.79M & 2.144 \\
 random (\#edges = ring) & 16 & 0.79M & 2.169 \\
 random, graph 2 & 16 & 0.79M & 2.173 \\
 random, graph 3 & 16 & 0.79M & 2.151 \\
-hypercube & 24 & 1.18M & 2.102 \\
+hypercube (3-regular) & 24 & 1.18M & 2.102 \\
+directed cycle (1-regular) & 8 & 0.39M & 2.235 \\
+circulant $\pm1,\pm2$ (4-regular) & 32 & 1.57M & 2.072 \\
+circulant $\pm1..\pm3$ (6-regular) & 48 & 2.36M & 2.034 \\
+random 2-regular (1) & 16 & 0.79M & 2.153 \\
+random 2-regular (2) & 16 & 0.79M & 2.150 \\
+random 2-regular (3) & 16 & 0.79M & 2.144 \\
+random 2-regular (4) & 16 & 0.79M & 2.158 \\
 all-to-all & 56 & 2.75M & 2.032 \\
 all-to-all, layers 1--2 only & 56 & 1.38M & 2.087 \\
 all-to-all, layers 3--4 only & 56 & 1.38M & 2.134 \\
 ring, layers 1--2 only & 16 & 0.39M & 2.208 \\
 ring, layers 3--4 only & 16 & 0.39M & 2.278 \\
+ring over permuted experts (1) & 16 & 0.79M & 2.153 \\
+ring over permuted experts (2) & 16 & 0.79M & 2.150 \\
+ring over permuted experts (3) & 16 & 0.79M & 2.139 \\
+learned per layer (top-$m$ each) & -- & 0.79M & 2.140 \\
 learned (top-$m$ edges, $m$ = ring) & -- & 0.79M & 2.147 \\
 token router (BTX-style) & -- & 0.00M & 2.481 \\
 serial stack & -- & 0.02M & 2.793 \\
@@ -40,6 +51,9 @@ all-to-all, layers 1--2 only & 12 & 1.18M & 1.737 \\
 all-to-all, layers 3--4 only & 12 & 1.18M & 1.710 \\
 ring, layers 1--2 only & 8 & 0.79M & 1.741 \\
 ring, layers 3--4 only & 8 & 0.79M & 1.719 \\
+ring over permuted experts (1) & 8 & 1.57M & 1.710 \\
+ring over permuted experts (2) & 8 & 1.57M & 1.707 \\
+learned per layer (top-$m$ each) & -- & 1.57M & 1.716 \\
 learned (top-$m$ edges, $m$ = ring) & -- & 1.57M & 1.709 \\
 token router (BTX-style) & -- & 0.00M & 1.772 \\
 serial stack & -- & 0.03M & 2.016 \\

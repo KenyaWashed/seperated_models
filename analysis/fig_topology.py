@@ -4,7 +4,9 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 fin = lambda v: v[-1][1] if isinstance(v, list) else v
 RUNS = [("s4_K8", "$K{=}8$ ($d{=}32$, $T{=}1.5$k)"), ("s3_seed1", "$K{=}4$ ($d{=}64$, $T{=}1.5$k, seed 1)"), ("s4_T6000", "$K{=}4$ ($d{=}64$, $T{=}6$k)")]
 NAMES = {"topo_none": "none (norms+head only)", "topo_chain": "chain $i\\leftarrow i{-}1$", "topo_star": "star",
-         "topo_ring": "ring", "topo_rand": "random (\\#edges = ring)", "topo_rand1": "random, graph 2", "topo_rand2": "random, graph 3", "topo_hypercube": "hypercube",
+         "topo_ring": "ring", "topo_rand": "random (\\#edges = ring)", "topo_rand1": "random, graph 2", "topo_rand2": "random, graph 3", "topo_hypercube": "hypercube (3-regular)", "topo_cycle": "directed cycle (1-regular)",
+         "topo_circ2": "circulant $\\pm1,\\pm2$ (4-regular)", "topo_circ3": "circulant $\\pm1..\\pm3$ (6-regular)",
+         "topo_reg1": "random 2-regular (1)", "topo_reg2": "random 2-regular (2)", "topo_reg3": "random 2-regular (3)", "topo_reg4": "random 2-regular (4)",
          "topo_all": "all-to-all", "topo_all@L0-2": "all-to-all, layers 1--2 only", "topo_all@L2-4": "all-to-all, layers 3--4 only",
          "topo_ring@L0-2": "ring, layers 1--2 only", "topo_ring@L2-4": "ring, layers 3--4 only",
          "topo_ringperm1": "ring over permuted experts (1)", "topo_ringperm2": "ring over permuted experts (2)", "topo_ringperm3": "ring over permuted experts (3)",

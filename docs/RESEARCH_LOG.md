@@ -179,3 +179,6 @@ Kaggle smoke kernel still "queued" ~1.5 h (GPU+internet on Kaggle need a phone-v
 ## Stage 29 — degree-balance hypothesis CONFIRMED. random 2-regular digraphs: 2.153/2.150/2.144/2.158.
 Regular 16-edge graphs (ring, 3 permuted rings, 4 random 2-regular) 2.149+-0.006 vs irregular random 2.164+-0.011.
 => the structural factor is DEGREE BALANCE (every expert reads and is read), not the ring shape or domain order.
+## Stage 30 — degree law on regular graphs (K=8): d0 2.452 | d1 cycle 2.235 | d2 ring 2.144 | d3 hypercube 2.102 |
+d4 circ2 2.072 | d6 circ3 2.034 | d7 all 2.032 -> each doubling of degree closes ~half the remaining gap; d~K/2 = all-to-all.
+cycle (8 edges, regular) 2.235 beats chain (7, irregular) 2.251.
