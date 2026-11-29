@@ -13,6 +13,9 @@ p.add_argument("--experts", default="experts/expert*.pt"); p.add_argument("--mod
 p.add_argument("--preset", default="gpt2s"); p.add_argument("--tokens", type=float, default=5e8)
 p.add_argument("--bs", type=int, default=8); p.add_argument("--accum", type=int, default=8)
 p.add_argument("--lr", type=float, default=None); p.add_argument("--out", default="merged")
+p.add_argument("--max_hours", type=float, default=None)
+p.add_argument("--match_experts", default=None, help="dense mode: set --tokens to the equal-FLOP budget of these experts + --heal_tokens")
+p.add_argument("--heal_tokens", type=float, default=4e8)
 a = p.parse_args()
 
 ddp = "LOCAL_RANK" in os.environ
@@ -30,6 +33,11 @@ if a.mode == "dense":
     P = PRESETS[a.preset]; torch.manual_seed(0)
     model = GPT(G=1, d=P["K"] * P["d"], L=P["L"], h=P["K"] * P["h"], V=V, T=P["T"]); hook = None
     lr = a.lr or 6e-4
+    if a.match_experts:  # equal total FLOPs: experts' (measured) tokens + heal tokens, converted to dense tokens
+        E = [torch.load(f, map_location="cpu") for f in sorted(glob.glob(a.match_experts))]
+        fA = sum(e["tokens"] * flops_per_token(e["cfg"]) for e in E)
+        a.tokens = (fA + a.heal_tokens * flops_per_token(model.cfg)) / flops_per_token(model.cfg)
+        log(f"dense equal-FLOP budget: {a.tokens:.3e} tokens")
 else:
     E = [torch.load(f, map_location="cpu") for f in sorted(glob.glob(a.experts))]
     smalls = []
@@ -48,10 +56,10 @@ net = torch.nn.parallel.DistributedDataParallel(model, device_ids=[int(os.enviro
 steps = int(a.tokens // (a.bs * a.accum * model.cfg["T"] * world))
 log(f"mode {a.mode}: {steps} steps x {a.bs*a.accum*world} seqs, lr {lr}")
 data = lambda st: batches(a.bs, model.cfg["T"], rank=rank, world=world, seed=4242 + rank, state=st)
-hist = train(model, data, steps, lr, f"{a.out}/{a.mode}.ckpt", dev, accum=a.accum, warm=200 if a.mode != "dense" else 700,
-             grad_hook=hook, vt=vt, eval_every=max(1, min(500, steps // 10)), log=log, net=net, main=rank == 0)
+hist, done = train(model, data, steps, lr, f"{a.out}/{a.mode}.ckpt", dev, accum=a.accum, warm=200 if a.mode != "dense" else 700,
+             grad_hook=hook, vt=vt, eval_every=max(1, min(500, steps // 10)), log=log, net=net, main=rank == 0, max_hours=a.max_hours)
 if rank == 0:
     torch.save({"cfg": model.cfg, "state": {n: t.cpu() for n, t in model.state_dict().items()}, "hist": hist,
-                "mode": a.mode, "tokens": a.tokens}, f"{a.out}/{a.mode}.pt")
+                "mode": a.mode, "tokens": done * a.bs * a.accum * model.cfg["T"] * world}, f"{a.out}/{a.mode}.pt")
     log("done")
 if ddp: dist.destroy_process_group()

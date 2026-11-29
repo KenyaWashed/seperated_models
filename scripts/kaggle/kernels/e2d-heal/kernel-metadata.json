@@ -1,0 +1,18 @@
+{
+ "id": "YOUR_KAGGLE_USERNAME/e2d-heal",
+ "title": "e2d-heal",
+ "code_file": "run.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": [],
+ "kernel_sources": [
+  "YOUR_KAGGLE_USERNAME/e2d-experts-01",
+  "YOUR_KAGGLE_USERNAME/e2d-experts-23"
+ ],
+ "model_sources": []
+}

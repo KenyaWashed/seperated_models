@@ -73,7 +73,7 @@ def flops_per_token(cfg):
 
 
 def train(model, data, steps, lr, ckpt, dev, accum=1, warm=500, wd=0.1, grad_hook=None, params=None,
-          vt=None, eval_every=1000, log=print, net=None, main=True, min_lr_frac=0.1):
+          vt=None, eval_every=1000, log=print, net=None, main=True, min_lr_frac=0.1, max_hours=None):
     """Resumable AdamW + cosine loop. `ckpt` is rewritten every `eval_every` steps so a killed
     Kaggle/Colab session can resume exactly (model, optimizer, scaler, data position)."""
     amp, dt = amp_ctx(dev)
@@ -99,6 +99,9 @@ def train(model, data, steps, lr, ckpt, dev, accum=1, warm=500, wd=0.1, grad_hoo
         if grad_hook: grad_hook()
         scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0)
         scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True); step += 1
+        if max_hours and step == 30:  # fit the run into the session limit (Kaggle: 12 h) using measured speed
+            per = (time.time() - t0) / 30; fit = int(max_hours * 3600 / per)
+            if fit < steps: log(f"time budget: {per:.2f}s/step -> capping {steps} -> {fit} steps"); steps = fit
         if step % 50 == 0: log(f"step {step}/{steps} loss {loss.item()*accum:.4f} lr {lr*f:.2e} {time.time()-t0:.0f}s")
         if step % eval_every == 0 or step == steps:
             if vt is not None:
@@ -106,7 +109,7 @@ def train(model, data, steps, lr, ckpt, dev, accum=1, warm=500, wd=0.1, grad_hoo
             if ckpt and main:
                 torch.save({"cfg": model.cfg, "state": model.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(),
                             "step": step, "hist": hist, "data": dstate}, ckpt + ".tmp"); os.replace(ckpt + ".tmp", ckpt)
-    return hist
+    return hist, step
 
 
 def cross_only(big):

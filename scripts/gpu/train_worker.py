@@ -16,7 +16,7 @@ p.add_argument("--preset", default="gpt2s"); p.add_argument("--ks", default="0")
 p.add_argument("--tokens", type=float, default=1.5e9, help="training tokens PER expert")
 p.add_argument("--bs", type=int, default=16); p.add_argument("--accum", type=int, default=2)
 p.add_argument("--lr", type=float, default=1.5e-3); p.add_argument("--out", default="experts")
-p.add_argument("--compile", action="store_true")
+p.add_argument("--compile", action="store_true"); p.add_argument("--max_hours", type=float, default=None)
 a = p.parse_args()
 P = PRESETS[a.preset]
 
@@ -32,10 +32,10 @@ def run(i, ks):
     log(f"params {m.nparams()/1e6:.1f}M  steps {steps}  tokens {a.tokens:.2e}  FLOPs/token {flops_per_token(m.cfg):.2e}")
     net = torch.compile(m) if a.compile else m
     data = lambda st: batches(a.bs, P["T"], rank=k, world=P["K"], seed=k, state=st)
-    hist = train(m, data, steps, a.lr, f"{a.out}/expert{k}.ckpt", dev, accum=a.accum, warm=700,
-                 vt=val_tokens(), eval_every=max(1, min(1000, steps // 10)), log=log, net=net)
+    hist, done = train(m, data, steps, a.lr, f"{a.out}/expert{k}.ckpt", dev, accum=a.accum, warm=700,
+                 vt=val_tokens(), eval_every=max(1, min(1000, steps // 10)), log=log, net=net, max_hours=a.max_hours)
     torch.save({"cfg": m.cfg, "state": {n: t.cpu() for n, t in m.state_dict().items()}, "hist": hist,
-                "tokens": a.tokens, "k": k, "preset": a.preset}, f"{a.out}/expert{k}.pt")
+                "tokens": done * a.bs * a.accum * P["T"], "k": k, "preset": a.preset}, f"{a.out}/expert{k}.pt")
     log("done")
 
 
