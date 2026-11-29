@@ -117,6 +117,14 @@ if __name__ == "__main__":
                 params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=hl_, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
+        elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
+            f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
+            big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
+            h1 = int(a.H * f); hk, ps_ = cross_only(big, a.K)
+            c1 = train(big, D, h1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, h1 // 3), log=log, grad_hook=hk, params=ps_)
+            for q in big.parameters(): q.requires_grad_(True)
+            c2 = train(big, D, a.H - h1, bs=a.bs, lr=a.hlr * 0.5, warm=20, vb=vb, eval_every=max(1, (a.H - h1) // 3), log=log)
+            res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
         elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
             assert a.K == 4
             pairs = []
