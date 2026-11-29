@@ -176,3 +176,6 @@ Stage 29: random 2-regular digraphs (reg1-4) vs ring.
 ## Stage 28 — topology at width 512 (s16_d128, K=4 d=128 T=3k): none 1.693 | ring **1.617** | all-top-layers **1.617** |
 all 1.620 | learned-8 1.631 | heal_diag 1.635. => at scale sparse arrangements MATCH/BEAT all-to-all with 1/2-2/3 of the connectors.
 Kaggle smoke kernel still "queued" ~1.5 h (GPU+internet on Kaggle need a phone-verified account).
+## Stage 29 — degree-balance hypothesis CONFIRMED. random 2-regular digraphs: 2.153/2.150/2.144/2.158.
+Regular 16-edge graphs (ring, 3 permuted rings, 4 random 2-regular) 2.149+-0.006 vs irregular random 2.164+-0.011.
+=> the structural factor is DEGREE BALANCE (every expert reads and is read), not the ring shape or domain order.

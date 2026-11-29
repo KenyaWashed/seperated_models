@@ -1,0 +1,1 @@
+=== Sun Nov 29 16:29:14 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_cycle,topo_circ2,topo_circ3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
