@@ -10,3 +10,4 @@ paper/*.fls
 paper/*.fdb_latexmk
 results_*.out
 data_tex/
+results/zz_*/
