@@ -1,0 +1,12 @@
+phase A 433s
+hub 2.177 spokes [2.993510300240748, 3.032087487880074, 2.895290790488307, 2.9618022716595345]
+ens (= merged at init) 2.4507
+  step 120 train 2.118 val 2.2008 (405s)
+  step 240 train 1.850 val 2.1746 (874s)
+  step 360 train 1.825 val 2.1648 (1281s)
+  step 480 train 1.794 val 2.1576 (1791s)
+  step 600 train 1.828 val 2.1545 (2221s)
+none: (600, 2.1545147167428906) conn 0.00M (2222s)
+  step 120 train 1.863 val 2.2003 (461s)
+  step 240 train 2.052 val 2.1472 (869s)
+  step 360 train 1.857 val 2.0830 (1293s)
