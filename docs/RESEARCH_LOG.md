@@ -137,3 +137,14 @@ Protocol: K=4 workers x d=128 (each sees the full benchmark, own seed) -> width-
 compared to dense-FLOP (same total compute) and to PUBLISHED larger models (word ppl, BLiMP).
 Test bpb with sliding window (stride 64); word ppl = 2^(bits / #tokens incl. <eos>) (PTB test = 82,430 tokens).
 Stage 21 (H=2400 at width 512) was cancelled to free the CPU for this.
+
+## Stage 24 — CONNECTION TOPOLOGY (user's direction: how experts are wired is as important as how they are trained)
+Prior work trains independently then joins simply (averaging / routing / one fixed merge). Here the wiring itself is
+the object of study. Key enabler: with the exact E2D merge, ANY connector subgraph of all-to-all starts from the SAME
+function (the ensemble), so topologies are compared at identical init and identical healing budget.
+Experts frozen; trainable = connector blocks allowed by adjacency A[i][j] (expert i reads expert j) + norms + head.
+Topologies (K=8 directed edges): none 0, chain 7 (pipeline i<-i-1), star 14, ring 16, rand 16 (same #edges as ring,
+no structure), hypercube 24, all 56; plus layer placement: all-to-all only in layers 0-1 vs only 2-3.
+Next (non-width arrangements): serial/depth stacking of experts, token-level routing between experts (BTX-like).
+GPU pipeline (scripts/gpu): FineWeb-Edu + GPT-2 BPE, 4 x (d=192, L=12) -> GPT-2-small-shaped merge; HellaSwag /
+LAMBADA / WikiText-103 eval identical for E2D and HF GPT-2; push_to_hub.py. (smoke test in progress)

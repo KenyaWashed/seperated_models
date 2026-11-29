@@ -75,3 +75,42 @@ def add_lowrank(big, r):
         b.n1.w.requires_grad_(True); b.n2.w.requires_grad_(True)
     big.nf.w.requires_grad_(True); big.head.weight.requires_grad_(True)
     return [p_ for p_ in big.parameters() if p_.requires_grad]
+
+
+# ---------------------------------------------------------------- connection topologies
+def topology(name, G, seed=0):
+    """Adjacency A[i][j] = 1 if expert i may READ expert j (i != j). Names:
+    none, all, ring (i<->i+-1), star (hub 0 <-> all), chain (i <- i-1, a directed pipeline),
+    hypercube (i <-> i xor 2^b), randK (random graph with as many edges as ring)."""
+    import random
+    A = [[0] * G for _ in range(G)]
+    def e(i, j): A[i][j] = 1
+    if name == "all": A = [[int(i != j) for j in range(G)] for i in range(G)]
+    elif name == "ring":
+        for i in range(G): e(i, (i + 1) % G); e((i + 1) % G, i)
+    elif name == "star":
+        for i in range(1, G): e(0, i); e(i, 0)
+    elif name == "chain":
+        for i in range(1, G): e(i, i - 1)
+    elif name == "hypercube":
+        b = 1
+        while b < G:
+            for i in range(G): e(i, i ^ b)
+            b *= 2
+    elif name == "rand":
+        n = sum(map(sum, topology("ring", G))); r = random.Random(seed)
+        pairs = [(i, j) for i in range(G) for j in range(G) if i != j]
+        for i, j in r.sample(pairs, n): e(i, j)
+    elif name != "none": raise ValueError(name)
+    return A
+
+
+def topo_mask(W, G, A, chunks=1):
+    """Bool mask of the connector blocks allowed by adjacency A (block row = reading expert)."""
+    out, inp = W.shape; do, di = out // (G * chunks), inp // G
+    M = torch.zeros_like(W, dtype=torch.bool)
+    for c in range(chunks):
+        for i in range(G):
+            for j in range(G):
+                if A[i][j]: M[c * G * do + i * do: c * G * do + (i + 1) * do, j * di:(j + 1) * di] = True
+    return M

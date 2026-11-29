@@ -118,6 +118,24 @@ if __name__ == "__main__":
                 params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=hl_, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
+        elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
+            # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
+            tn, _, lay = meth[5:].partition("@")
+            lo, hi = (map(int, lay[1:].split("-")) if lay else (0, a.L))
+            A = topology(tn, a.K, seed=a.seed); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            masks = {}
+            for l, b in enumerate(big.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight
+                    masks[w] = topo_mask(w, a.K, A, 3 if n == "qkv" else 1) if lo <= l < hi else torch.zeros_like(w, dtype=torch.bool)
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            res[meth + "_edges"] = int(sum(map(sum, A)))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
