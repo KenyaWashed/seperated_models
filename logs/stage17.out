@@ -1,2 +1,12 @@
 === Sun Nov 29 02:21:17 2026 args {'name': 's16_d128', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 3000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'dense_flop@lr1e-3,dense_flop@lr5e-4,heal_full', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
 smalls [2.1828282606837197, 2.119655610567058, 2.136182931203038, 2.0998735067979895]
+  step 270 train 2.559 val 2.8297 (395s)
+  step 540 train 2.125 val 2.4099 (616s)
+  step 810 train 1.785 val 2.1167 (836s)
+  step 1080 train 1.724 val 1.9471 (1057s)
+  step 1350 train 1.456 val 1.8693 (1275s)
+dense_flop@lr1e-3: (1350, 1.8693091852264663) (1276s)
+  step 270 train 2.681 val 2.8409 (232s)
+  step 540 train 1.943 val 2.3764 (462s)
+  step 810 train 1.803 val 2.1044 (693s)
+  step 1080 train 1.694 val 1.9447 (924s)
