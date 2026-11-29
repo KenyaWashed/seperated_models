@@ -11,3 +11,6 @@ paper/*.fdb_latexmk
 results_*.out
 data_tex/
 results/zz_*/
+data_ptb/
+data_wt2/
+data_blimp/

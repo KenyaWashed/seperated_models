@@ -1,0 +1,1 @@
+=== Sun Nov 29 07:44:35 2026 args {'name': 'b_ptb', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 4000, 'H': 1200, 'lr': 0.003, 'hlr': 0.001, 'shard': 'all', 'methods': 'ens,heal_cross,heal_diag,dense_flop@lr5e-4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data_ptb', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': True, 'seed_steps': 0}

@@ -128,3 +128,12 @@ Stage 20: dense-FLOP(3600, lr5e-4) 1.562 -> E2D wins by 0.06. grow1 (single 48k 
 => CROSSOVER REAPPEARS at width 512: E2D beats grow-from-one at equal FLOPs and 4x less wall-clock, once d=128
 experts are trained long enough (T=3k: grow1 wins by 0.07; T=12k: E2D wins by 0.015).
 Stage 21: longer healing H=2400 at width 512/T=12k. Stage 22: T=6k midpoint at width 512.
+
+## Stage 23 — head-to-head on standard NLP benchmarks (user request: compete directly with large models)
+Network: HuggingFace blocked -> no GPT-2/Pythia checkpoints, no HellaSwag/ARC. Reachable via GitHub mirrors:
+PTB (Mikolov splits), WikiText-2 (PyTorch-examples copy, tokenized w/ <unk>), BLiMP (67x1000 minimal pairs) +
+the official BLiMP per-paradigm scores of 5-gram / LSTM / Transformer-XL / GPT-2.
+Protocol: K=4 workers x d=128 (each sees the full benchmark, own seed) -> width-512 E2D (~13M params),
+compared to dense-FLOP (same total compute) and to PUBLISHED larger models (word ppl, BLiMP).
+Test bpb with sliding window (stride 64); word ppl = 2^(bits / #tokens incl. <eos>) (PTB test = 82,430 tokens).
+Stage 21 (H=2400 at width 512) was cancelled to free the CPU for this.

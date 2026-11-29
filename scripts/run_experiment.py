@@ -19,6 +19,7 @@ p.add_argument("--methods", default="ens,heal_full,heal_cross,dense_H,dense_flop
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, default=300)
 p.add_argument("--data_dir", default="data"); p.add_argument("--data_glob", default="/usr/lib/python3.13/**/*.py")
+p.add_argument("--save", action="store_true")
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
@@ -28,7 +29,7 @@ def log(s): print(s); logf.write(s + "\n"); logf.flush()
 
 def worker(k):
     torch.set_num_threads(1); torch.manual_seed(1000 * a.seed + k)
-    D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k)
+    D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=k)
     m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
     if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
     train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
@@ -162,6 +163,9 @@ if __name__ == "__main__":
                 steps = int(a.H + a.K * a.T * c_s / c_b)
             m = GPT(G=G, d=d, L=a.L, h=h, T=a.seq)
             res[meth] = train(m, D, steps, bs=a.bs, lr=lr_, vb=vb, eval_every=max(1, steps // 5), log=log)
+        if a.save and meth != "ens":  # keep final models for benchmark evaluation
+            fm = m if meth.startswith("dense") else big
+            torch.save({"cfg": fm.cfg, "state": fm.state_dict()}, f"{OUT}/{meth}.pt")
         log(f"{meth}: {res[meth] if not isinstance(res[meth], list) else res[meth][-1]} ({time.time()-t:.0f}s)")
         save()
     save()
