@@ -100,6 +100,12 @@ def topology(name, G, seed=0):
     elif name.startswith("ringperm"):  # ring over a random permutation of the experts (seed = suffix)
         perm = list(range(G)); random.Random(1000 + int(name[8:] or 0)).shuffle(perm)
         for i in range(G): e(perm[i], perm[(i + 1) % G]); e(perm[(i + 1) % G], perm[i])
+    elif name.startswith("reg"):  # random 2-regular digraph: every expert reads 2 and is read by 2 (no ring order)
+        r = random.Random(2000 + int(name[3:] or 0))
+        while True:
+            p_, q_ = list(range(G)), list(range(G)); r.shuffle(p_); r.shuffle(q_)
+            if all(p_[i] != i and q_[i] != i and p_[i] != q_[i] for i in range(G)): break
+        for i in range(G): e(i, p_[i]); e(i, q_[i])
     elif name.startswith("rand"):  # rand, rand1, rand2, ... (suffix = graph seed)
         n = sum(map(sum, topology("ring", G))); r = random.Random(seed + (int(name[4:]) * 1000 if name[4:] else 0))
         pairs = [(i, j) for i in range(G) for j in range(G) if i != j]

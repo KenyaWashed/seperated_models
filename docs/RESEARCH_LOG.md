@@ -167,3 +167,9 @@ K=4: learned top-8 edges **1.709** (ring 1.718, all 1.706: 96% of the gain with 
 learned-8 1.949 | route 2.130 | stack 2.348 (ens 2.244). K=8 random-16 graphs: 2.169/2.173/2.151 vs ring 2.144.
 Ring only in layers: K=8 bottom 2.208 / top 2.278; K=4,T=6k top 1.719 (= full ring 1.718) / bottom 1.741.
 => all Stage-24/25 conclusions replicate; placement depth is set by expert maturity and composes with sparsity.
+## Stage 27 — data-matched vs permuted rings; per-layer learned graphs
+K=8: data ring 2.144 vs permuted rings 2.153/2.150/2.139 ; K=4 T6k: 1.718 vs 1.710/1.707 -> ordering w.r.t. domains does NOT matter.
+Per-layer learned (top-m per layer): K=8 2.140 (shared learned 2.147), K=4 1.716 (shared 1.709) -> no gain from layer-specific graphs.
+Degree analysis of random graphs: worst (2.173) has an expert reading nobody + 2 experts never read; best (2.151) is
+nearly balanced -> hypothesis: DEGREE BALANCE (every expert both reads and is read) is what the ring provides.
+Stage 29: random 2-regular digraphs (reg1-4) vs ring.
