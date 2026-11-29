@@ -17,7 +17,7 @@ We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $
 On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 11 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), including a 13M-parameter width-512 model (1.502 vs.\ 1.562), and 14--83\% of its compute runs on parallel, communication-free workers.
 A control that fine-tunes the experts jointly without cross connections is 0.03--0.23 bpb worse, so the learned inter-model connections, not merely extra training, drive the gain.
 We also report a \emph{crossover}. When per-worker budgets are small, growing a single small model trained $K\times$ longer (sequentially) is better. Once small models approach their capacity limit, independent experts win even at equal FLOPs, while using $K\times$ less wall-clock.
-Low-rank connectors, a cheaper alternative, are not sufficient.
+Low-rank connectors, a cheaper alternative, are not sufficient. In contrast, \emph{sparse but well-arranged} connectors are. Treating the connection topology as an architectural choice, a ring or a learned hub-like graph recovers 73--96\% of the all-to-all gain with a fraction of the connectors, while routing between experts or stacking them in series barely helps.
 \end{abstract}
 
 \section{Introduction}
@@ -166,6 +166,15 @@ Table~\ref{tab:topo} and Fig.~\ref{fig:topo} show three findings.
 (i) \emph{Gains are strongly sublinear in wiring.} With $K{=}8$, a ring recovers 73\% of the none$\to$all-to-all improvement with 29\% of the connector parameters, and a hypercube 83\% with 43\%. With $K{=}4$, even a one-directional chain recovers 73\% with 25\%.
 (ii) \emph{Structure, not only edge count.} A ring beats a random graph with the same 16 edges (2.144 vs.\ 2.169). Symmetric, local connectivity is a better use of a fixed connector budget.
 (iii) \emph{Where to connect depends on the experts.} Weak, briefly trained domain experts ($K{=}8$, $T{=}1.5$k) profit most from links in the \emph{lower} layers (87\% of the gain vs.\ 76\% for the upper half). Strong experts ($K{=}4$, $T{=}6$k) need links only in the \emph{upper} layers (96\% of the gain with half the connectors, vs.\ 60\% for the lower half).
+\paragraph{Learned topology.} Instead of designing the graph, we let healing pick it: all-to-all connectors are trained with a group-lasso penalty on block norms, the $m$ strongest edges (summed over layers) are kept, with $m$ equal to the ring's edge count, and the model is healed again from the merge with only those edges.
+The learned graph matches or beats the best designed graph with the same budget ($K{=}8$: 2.147 vs.\ ring 2.144 and random 2.169; $K{=}4$: 1.709 vs.\ ring 1.718, within 0.003 of all-to-all with two thirds of the connectors).
+The learned graphs are hub-like. Several experts read the most specialised experts, and some experts read no one. This suggests that the optimal arrangement reflects what each expert knows.
+\paragraph{Non-width arrangements.} We compare against two arrangements of the same frozen experts.
+The first is a token-level \emph{router} over the experts' predictive distributions (zero-initialised, i.e.\ starting at the probability ensemble), the kind of simple joining used by BTX-style approaches.
+The second is a \emph{serial stack}, in which each expert reads the previous expert's output through a zero-initialised bridge, so that it starts at the last expert.
+Routing barely improves over healing only norms and head (1.772 vs.\ 1.782 at $K{=}4$; 2.481 vs.\ 2.452 at $K{=}8$). Stacking is worse than the plain ensemble (2.016 vs.\ 1.855; 2.793 vs.\ 2.680).
+The gain therefore comes specifically from \emph{layer-wise, parallel cross-connections} between experts, not from extra trainable parameters on top of a fixed combination.
+
 Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
 
 \section{Related Work}

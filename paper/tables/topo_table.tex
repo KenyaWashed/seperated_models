@@ -11,6 +11,9 @@ hypercube & 24 & 1.18M & 2.102 \\
 all-to-all & 56 & 2.75M & 2.032 \\
 all-to-all, layers 1--2 only & 56 & 1.38M & 2.087 \\
 all-to-all, layers 3--4 only & 56 & 1.38M & 2.134 \\
+learned (top-$m$ edges, $m$ = ring) & -- & 0.79M & 2.147 \\
+token router (BTX-style) & -- & 0.00M & 2.481 \\
+serial stack & -- & 0.02M & 2.793 \\
 \midrule
 \multicolumn{4}{l}{\emph{$K{=}4$ ($d{=}64$, $T{=}6$k)}: ensemble 1.855, heal-diag 1.736} \\
 none (norms+head only) & 0 & 0.00M & 1.782 \\
@@ -20,4 +23,7 @@ ring & 8 & 1.57M & 1.718 \\
 all-to-all & 12 & 2.36M & 1.706 \\
 all-to-all, layers 1--2 only & 12 & 1.18M & 1.737 \\
 all-to-all, layers 3--4 only & 12 & 1.18M & 1.710 \\
+learned (top-$m$ edges, $m$ = ring) & -- & 1.57M & 1.709 \\
+token router (BTX-style) & -- & 0.00M & 1.772 \\
+serial stack & -- & 0.03M & 2.016 \\
 \bottomrule\end{tabular}\end{table}

@@ -157,3 +157,9 @@ K=4 (d=64, T=6k):  none 1.782 | chain 1.727 (73%/25%) | star 1.717 (87%/50%) | r
    (2) structure > edge count: ring beats a random graph with the same 16 edges;
    (3) WHERE to connect depends on expert maturity: weak/short-trained experts need low-level (bottom) links,
        strong experts only need top-layer links (96% of the gain with half the connectors).
+## Stage 25 — learned topology & non-width arrangements (same frozen experts, H=600)
+K=8: learned top-16 edges 2.147 (ring 2.144, rand-16 2.169; lasso all-to-all phase 2.137) | router 2.481 | serial stack 2.793 (ens 2.680, none 2.452)
+K=4: learned top-8 edges **1.709** (ring 1.718, all 1.706: 96% of the gain with 2/3 of the connectors) | router 1.772 | stack 2.016 (ens 1.855, none 1.782)
+=> (4) learned wiring >= best hand-designed wiring at equal budget; learned graphs form hubs around specialised experts.
+   (5) The "simple joining" of prior work (token routing between experts) barely beats healing norms/head only,
+       and a serial arrangement is worst: layer-wise PARALLEL cross-connections are what make composition work.

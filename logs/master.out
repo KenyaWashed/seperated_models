@@ -137,3 +137,14 @@ topo_learn@1e-3: (600, 1.709272374766773) (344s)
   step 240 train 1.558 val 1.7744 (15s)
   step 360 train 1.554 val 1.7717 (23s)
   step 480 train 1.755 val 1.7721 (32s)
+  step 600 train 1.438 val 1.7715 (40s)
+route: (600, 1.771521134083) (42s)
+  step 120 train 1.610 val 2.1130 (14s)
+  step 240 train 1.788 val 2.0541 (28s)
+  step 360 train 1.672 val 2.0344 (41s)
+  step 480 train 1.582 val 2.0207 (55s)
+  step 600 train 1.927 val 2.0165 (68s)
+stack: (600, 2.0164707151757413) (70s)
+QUEUE25_DONE
+=== Sun Nov 29 11:02:51 2026 args {'name': 'b_ptb', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 4000, 'H': 1200, 'lr': 0.003, 'hlr': 0.001, 'shard': 'all', 'methods': 'dense_flop@lr5e-4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data_ptb', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': True, 'seed_steps': 0}
+smalls [1.625206251792902, 1.6440022758349837, 1.6313060235313586, 1.6328872090923712]
