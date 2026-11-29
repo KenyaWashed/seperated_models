@@ -146,19 +146,48 @@ if __name__ == "__main__":
                     for w, r, c, *_ in blocks:  # group-lasso subgradient lam * W_b / ||W_b||
                         Wb = w[r, c]; nb = Wb.norm()
                         if nb > 0: w.grad[r, c] += lam * Wb / nb
-            res[meth + "_dense"] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
-                                         params=[q for q in big.parameters() if q.requires_grad], log=log)
-            nL = len(big.blocks); score = [[[0.0] * G for _ in range(G)] for _ in range(nL)]
-            with torch.no_grad():
-                for w, r, c, (i, j), li in blocks: score[li][i][j] += w[r, c].pow(2).sum().item()
+            nL = len(big.blocks); kind = meth[10:11] if meth[10:11] in "LRBA" else ""  # L per layer, R in-degree, B balanced, A anti-balanced
+            prev = f"topo_learn@{lam:g}_score" if f"topo_learn@{lam:g}_score" in res else ("topo_learn@1e-3_score" if lam == 1e-3 and "topo_learn@1e-3_score" in res else None)
+            if prev and kind in "RBA" and kind:  # reuse the group-lasso block norms of the plain learned run
+                score = res[prev]; log(f"reusing block scores of {prev}")
+                if not isinstance(score[0][0], list): score = [score]  # older runs stored the layer-summed 8x8 scores
+            else:
+                res[meth + "_dense"] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
+                                             params=[q for q in big.parameters() if q.requires_grad], log=log)
+                score = [[[0.0] * G for _ in range(G)] for _ in range(nL)]
+                with torch.no_grad():
+                    for w, r, c, (i, j), li in blocks: score[li][i][j] += w[r, c].pow(2).sum().item()
             m_ = sum(map(sum, topology("ring", G)))
             def top_adj(sc):
                 top = sorted(((sc[i][j], i, j) for i in range(G) for j in range(G) if i != j), reverse=True)[:m_]
                 A_ = [[0] * G for _ in range(G)]
                 for _, i, j in top: A_[i][j] = 1
                 return A_
-            tot = [[sum(score[l][i][j] for l in range(nL)) for j in range(G)] for i in range(G)]
-            AL = [top_adj(score[l]) for l in range(nL)] if per_layer else [top_adj(tot)] * nL  # per-layer or shared graph
+            def row_adj(sc, dg):  # every expert reads its dg highest-scoring others (in-degree regular)
+                A_ = [[0] * G for _ in range(G)]
+                for i in range(G):
+                    for j in sorted((j for j in range(G) if j != i), key=lambda j: -sc[i][j])[:dg]: A_[i][j] = 1
+                return A_
+            def bal_adj(sc, dg, sgn=1):  # in = out = dg; local search over degree-preserving edge swaps, random restarts
+                best, bv = None, None
+                for s_ in range(20):
+                    A_ = topology(f"reg{s_}", G) if dg == 2 else topology("ring", G)
+                    val = lambda A: sgn * sum(sc[i][j] for i in range(G) for j in range(G) if A[i][j])
+                    imp = True
+                    while imp:
+                        imp = False; E_ = [(i, j) for i in range(G) for j in range(G) if A_[i][j]]
+                        for (i, j) in E_:
+                            for (k, l) in E_:
+                                if len({i, k}) < 2 or len({j, l}) < 2 or i == l or k == j or A_[i][l] or A_[k][j] or not A_[i][j] or not A_[k][l]: continue
+                                if sgn * (sc[i][l] + sc[k][j] - sc[i][j] - sc[k][l]) > 1e-12:
+                                    A_[i][j] = A_[k][l] = 0; A_[i][l] = A_[k][j] = 1; imp = True
+                    if bv is None or val(A_) > bv: best, bv = [r[:] for r in A_], val(A_)
+                return best
+            tot = [[sum(sl[i][j] for sl in score) for j in range(G)] for i in range(G)]
+            dg = m_ // G
+            if kind == "R": AL = [row_adj(tot, dg)] * nL
+            elif kind in "BA" and kind: AL = [bal_adj(tot, dg, 1 if kind == "B" else -1)] * nL
+            else: AL = [top_adj(score[l]) for l in range(nL)] if per_layer else [top_adj(tot)] * nL  # per-layer or shared graph
             res[meth + "_score"] = score; res[meth + "_adj"] = AL
             log(f"learned adjacency (top {m_} edges{' per layer' if per_layer else ''}): {AL if per_layer else AL[0]}")
             big = merge_width(S); torch.manual_seed(a.seed + 7); masks = {}
