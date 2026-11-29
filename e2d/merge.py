@@ -97,6 +97,11 @@ def topology(name, G, seed=0):
         while b < G:
             for i in range(G): e(i, i ^ b)
             b *= 2
+    elif name == "cycle":  # directed cycle: every expert reads exactly one other (degree 1, regular)
+        for i in range(G): e(i, (i - 1) % G)
+    elif name.startswith("circ"):  # circulant: reads i+-1 ... i+-k (degree 2k, regular); circ1 == ring
+        for i in range(G):
+            for o in range(1, int(name[4:]) + 1): e(i, (i + o) % G); e(i, (i - o) % G)
     elif name.startswith("ringperm"):  # ring over a random permutation of the experts (seed = suffix)
         perm = list(range(G)); random.Random(1000 + int(name[8:] or 0)).shuffle(perm)
         for i in range(G): e(perm[i], perm[(i + 1) % G]); e(perm[(i + 1) % G], perm[i])
@@ -122,4 +127,49 @@ def topo_mask(W, G, A, chunks=1):
         for i in range(G):
             for j in range(G):
                 if A[i][j]: M[c * G * do + i * do: c * G * do + (i + 1) * do, j * di:(j + 1) * di] = True
+    return M
+
+
+# ---------------------------------------------------------------- heterogeneous (unequal-width) merge
+def _bd_sizes(mats, ins, outs, chunks=1):
+    """Block-diagonal assembly with per-group input widths `ins` and output widths `outs`."""
+    W = torch.zeros(chunks * sum(outs), sum(ins)); oi = [0]
+    for o in outs: oi.append(oi[-1] + o)
+    ii = [0]
+    for i in ins: ii.append(ii[-1] + i)
+    for c in range(chunks):
+        for g, M in enumerate(mats):
+            W[c * sum(outs) + oi[g]: c * sum(outs) + oi[g + 1], ii[g]:ii[g + 1]] = M[c * outs[g]:(c + 1) * outs[g]]
+    return W
+
+
+@torch.no_grad()
+def merge_hetero(smalls):
+    """Exact E2D merge of experts with DIFFERENT widths (same depth, vocab, context and head dim).
+    The merged model equals the logit ensemble at init, exactly as in merge_width."""
+    c0 = smalls[0].cfg; sz = [m.cfg["d"] for m in smalls]; hd = c0["d"] // c0["h"]
+    assert all(m.cfg["d"] // m.cfg["h"] == hd and m.cfg["L"] == c0["L"] for m in smalls)
+    big = GPT(d=hd, h=1, L=c0["L"], V=c0["V"], T=c0["T"], sizes=sz); G = len(smalls)
+    cat = lambda ts: torch.cat(ts, -1)
+    big.emb.weight.copy_(cat([m.emb.weight for m in smalls])); big.pos.copy_(cat([m.pos for m in smalls]))
+    big.nf.w.copy_(cat([m.nf.w for m in smalls])); big.head.weight.copy_(cat([m.head.weight for m in smalls]) / G)
+    for l in range(c0["L"]):
+        B = big.blocks[l]; S = [m.blocks[l] for m in smalls]
+        B.n1.w.copy_(cat([s.n1.w for s in S])); B.n2.w.copy_(cat([s.n2.w for s in S]))
+        B.qkv.weight.copy_(_bd_sizes([s.qkv.weight for s in S], sz, sz, 3))
+        B.o.weight.copy_(_bd_sizes([s.o.weight for s in S], sz, sz))
+        B.fc.weight.copy_(_bd_sizes([s.fc.weight for s in S], sz, [4 * x for x in sz]))
+        B.pr.weight.copy_(_bd_sizes([s.pr.weight for s in S], [4 * x for x in sz], sz))
+    return big
+
+
+def topo_mask_sizes(W, A, ins, outs, chunks=1):
+    """Connector mask for heterogeneous groups (block (i<-j) allowed iff A[i][j])."""
+    M = torch.zeros_like(W, dtype=torch.bool); oi, ii = [0], [0]
+    for o in outs: oi.append(oi[-1] + o)
+    for i in ins: ii.append(ii[-1] + i)
+    for c in range(chunks):
+        for a in range(len(A)):
+            for b in range(len(A)):
+                if A[a][b]: M[c * sum(outs) + oi[a]: c * sum(outs) + oi[a + 1], ii[b]:ii[b + 1]] = True
     return M

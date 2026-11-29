@@ -57,3 +57,19 @@ def test_topologies_preserve_init():
 
 if __name__ == "__main__":
     test_topologies_preserve_init(); print("topology test ok")
+
+
+def test_hetero_merge_is_exact():
+    """Experts of different widths (hub d=64 + spokes d=32, same head dim) merge exactly into their ensemble."""
+    import torch
+    from e2d import GPT, merge_hetero
+    torch.manual_seed(0)
+    S = [GPT(d=64, L=2, h=4, T=8)] + [GPT(d=32, L=2, h=2, T=8) for _ in range(3)]
+    x = torch.randint(0, 256, (2, 8)); big = merge_hetero(S)
+    ens = torch.stack([s(x) for s in S]).mean(0); err = (big(x) - ens).abs().max().item()
+    assert err < 1e-4, err
+    print("ok test_hetero_merge_is_exact", err)
+
+
+if __name__ == "__main__":
+    test_hetero_merge_is_exact()

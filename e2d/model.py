@@ -6,10 +6,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 class GroupRMSNorm(nn.Module):
-    def __init__(self, groups, d):
-        super().__init__(); self.g, self.d = groups, d
-        self.w = nn.Parameter(torch.ones(groups * d))
+    def __init__(self, groups, d, sizes=None):
+        super().__init__(); self.g, self.d, self.sizes = groups, d, sizes
+        self.w = nn.Parameter(torch.ones(sum(sizes) if sizes else groups * d))
     def forward(self, x):
+        if self.sizes:  # heterogeneous groups (unequal widths)
+            return torch.cat([t * torch.rsqrt(t.pow(2).mean(-1, keepdim=True) + 1e-6)
+                              for t in x.split(self.sizes, -1)], -1) * self.w
         s = x.shape
         x = x.view(*s[:-1], self.g, self.d)
         x = x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6)
@@ -17,10 +20,11 @@ class GroupRMSNorm(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, G, d, h):
+    def __init__(self, G, d, h, sizes=None):
         super().__init__()
-        D = G * d; self.G, self.d, self.h = G, d, h  # h heads per group
-        self.n1, self.n2 = GroupRMSNorm(G, d), GroupRMSNorm(G, d)
+        D = sum(sizes) if sizes else G * d; self.G, self.d, self.h = G, d, h  # h heads per group of width d
+        self.hd = d // h  # head dim (shared by all groups, also heterogeneous ones)
+        self.n1, self.n2 = GroupRMSNorm(G, d, sizes), GroupRMSNorm(G, d, sizes)
         self.qkv = nn.Linear(D, 3 * D, bias=False)
         self.o = nn.Linear(D, D, bias=False)
         self.fc = nn.Linear(D, 4 * D, bias=False)
@@ -29,7 +33,7 @@ class Block(nn.Module):
     def forward(self, x):
         B, T, D = x.shape
         q, k, v = self.qkv(self.n1(x)).split(D, -1)
-        nh = self.G * self.h; hd = D // nh
+        hd = self.hd; nh = D // hd
         q, k, v = (t.view(B, T, nh, hd).transpose(1, 2) for t in (q, k, v))
         a = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         x = x + self.o(a.transpose(1, 2).reshape(B, T, D))
@@ -37,13 +41,15 @@ class Block(nn.Module):
 
 
 class GPT(nn.Module):
-    def __init__(self, G=1, d=128, L=4, h=4, V=256, T=128):
+    def __init__(self, G=1, d=128, L=4, h=4, V=256, T=128, sizes=None):
+        """sizes: optional list of per-group widths (heterogeneous groups); head dim stays d // h."""
         super().__init__()
         self.cfg = dict(G=G, d=d, L=L, h=h, V=V, T=T)
-        D = G * d
+        if sizes: self.cfg["sizes"] = list(sizes); G = len(sizes)
+        D = sum(sizes) if sizes else G * d
         self.emb = nn.Embedding(V, D); self.pos = nn.Parameter(torch.zeros(T, D))
-        self.blocks = nn.ModuleList([Block(G, d, h) for _ in range(L)])
-        self.nf = GroupRMSNorm(G, d)
+        self.blocks = nn.ModuleList([Block(G, d, h, sizes) for _ in range(L)])
+        self.nf = GroupRMSNorm(G, d, sizes)
         self.head = nn.Linear(D, V, bias=False)
         self.apply(self._init)
         for b in self.blocks:
