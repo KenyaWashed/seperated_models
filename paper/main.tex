@@ -14,7 +14,7 @@ Can a large language model be assembled from small models trained \emph{complete
 \emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
 We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
 \E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
-On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 10 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), and the margin grows when we scale the merged model from width 256 to 512 (1.620 vs.\ 1.864), and 14--83\% of its compute runs on parallel, communication-free workers.
+On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 11 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), including a 13M-parameter width-512 model (1.502 vs.\ 1.562), and 14--83\% of its compute runs on parallel, communication-free workers.
 A control that fine-tunes the experts jointly without cross connections is 0.03--0.23 bpb worse, so the learned inter-model connections, not merely extra training, drive the gain.
 We also report a \emph{crossover}. When per-worker budgets are small, growing a single small model trained $K\times$ longer (sequentially) is better. Once small models approach their capacity limit, independent experts win even at equal FLOPs, while using $K\times$ less wall-clock.
 Low-rank connectors, a cheaper alternative, are not sufficient.
@@ -117,6 +117,7 @@ This is exactly the regime of free platforms, where each worker can train a smal
 
 \emph{The crossover depends on the size of the small models.} At width 512 ($d{=}128$, $T{=}3$k), the single width-128 model trained for 12k steps already reaches 1.553 bpb, and healing its duplicates gives 1.559. Both beat \E{} (1.620), whose cross-only healing is in turn far ahead of dense training at equal FLOPs (1.864).
 Wider small models are far from saturated after 12k steps, so the point where independent experts start to pay off moves to larger per-worker budgets.
+With a 4$\times$ larger per-worker budget ($T{=}12$k), the ordering flips back. The single model trained for 48k steps reaches 1.528, grow-from-one 1.517, and \E{} 1.502, vs.\ 1.562 for dense training at equal FLOPs. The crossover therefore exists at both widths, and it shifts to larger budgets as the small models get bigger.
 In practice, \E{} is preferable when each worker can train its model close to its capacity, or when wall-clock time and the absence of communication are the binding constraints.
 
 \subsection{A second corpus}

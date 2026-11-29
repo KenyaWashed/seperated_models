@@ -124,3 +124,7 @@ Stage 20: d=128, T=12000 (single 48k steps) -> does E2D overtake grow1 once d=12
 Stage 20 partial: smalls 2.13-2.24, ens 1.631, heal_cross **1.502** (heal_diag, dense, grow1 running).
 Stage 20: heal_diag 1.505 (connectors gain only 0.004 at T=12k, width 512).
 Stage 20: dense-FLOP(3600, lr5e-4) 1.562 -> E2D wins by 0.06. grow1 (single 48k steps) running.
+## Stage 20 — width 512, T=12k: single d=128 (48k steps) 1.528, grow1 1.517, **E2D 1.502**, dense-FLOP 1.562.
+=> CROSSOVER REAPPEARS at width 512: E2D beats grow-from-one at equal FLOPs and 4x less wall-clock, once d=128
+experts are trained long enough (T=3k: grow1 wins by 0.07; T=12k: E2D wins by 0.015).
+Stage 21: longer healing H=2400 at width 512/T=12k. Stage 22: T=6k midpoint at width 512.
