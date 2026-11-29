@@ -91,3 +91,7 @@ T6000: pairs 1.823/1.802 -> init 1.728 -> 1.721 (flat cross 1.704). Slightly wor
 ## Stage 12 — hierc (cross-only at both levels): T1500 1.955, T6000 1.717 -> not better than hier/flat.
 Conclusion: hierarchical E2D = wall-clock/memory trade-off (-25% seq time, pair heal at 1/4 memory) costing 0.01-0.03 bpb.
 Stage 13: healing-LR sweep (3e-4 / 1e-3 / 3e-3) for flat heal_cross & heal_full.
+
+## Stage 13 — heal LR sweep: default 1e-3 best or within 0.004 everywhere (cross 1.983/1.923/1.927;
+full 1.956/1.930/1.972; T6k cross 1.715/1.704/1.733). Results robust to heal LR.
+## Stage 14 — generality: LaTeX .sty corpus (54MB, TeX macro language), K=4, T=6000, H=600 (running)

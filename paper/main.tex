@@ -122,6 +122,16 @@ The cross-model pathways therefore need full rank, and \E{} is best viewed as a 
 \textbf{Shared-seed branching.}
 Training a shared seed for 1500 steps before branching into 4 iid workers (as in BTM/BTX) yields stronger but more correlated experts (ensemble 2.003). The result (1.875) does not beat grow-from-one at lower FLOPs.
 
+\textbf{Hierarchical merging.}
+\E{} merges are composable: two merged models can be merged again exactly (we measure an error of $2\times10^{-7}$), which yields a tree of merges.
+Merging pairs (width 128, healed for 600 steps, which can run in parallel) and then the two pairs (width 256, 300 steps) uses the same FLOPs as flat \E{} with $H{=}600$, but 25\% less sequential time and $4\times$ less memory in the first level.
+It reaches 1.941 vs.\ 1.930 (flat full) at $T{=}1500$, and 1.721 vs.\ 1.704 at $T{=}6000$.
+Restricting both levels to cross-only training does not help (1.955 / 1.717).
+After every merge we observe a transient loss spike, which suggests that healing schedules tailored to already-trained models are an open problem.
+
+\paragraph{Robustness to the healing learning rate.}
+Across healing learning rates $\{3\times10^{-4},10^{-3},3\times10^{-3}\}$, the default $10^{-3}$ is best or within 0.004 bpb of the best in all cases (cross: 1.983/1.923/1.927; full: 1.956/1.930/1.972; cross at $T{=}6$k: 1.715/1.704/1.733). The comparisons with dense training therefore do not hinge on tuning the healing learning rate.
+
 \section{Related Work}
 Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
 

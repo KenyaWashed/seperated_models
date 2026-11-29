@@ -10,3 +10,4 @@ paper/*.fls
 paper/*.fdb_latexmk
 results_*.out
 paper/main.pdf
+data_tex/
