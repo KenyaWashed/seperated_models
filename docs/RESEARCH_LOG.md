@@ -122,3 +122,4 @@ saturation at 12k steps, so the crossover point shifts right (at d=64 it was T~3
 also beats dense-FLOP width-512 (1.864): at these token-starved budgets the bigger model is compute-bound.
 Stage 20: d=128, T=12000 (single 48k steps) -> does E2D overtake grow1 once d=128 saturates?
 Stage 20 partial: smalls 2.13-2.24, ens 1.631, heal_cross **1.502** (heal_diag, dense, grow1 running).
+Stage 20: heal_diag 1.505 (connectors gain only 0.004 at T=12k, width 512).
