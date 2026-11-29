@@ -1,0 +1,1 @@
+=== Sun Nov 29 00:03:09 2026 args {'name': 's14_tex_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,heal_full,dense_flop,grow1', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data_tex', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
