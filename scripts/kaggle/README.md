@@ -1,5 +1,10 @@
 # Running E2D on Kaggle GPUs (GPT-2-small scale)
 
+**Quickest (manual, recommended):** use `notebooks/e2d_kaggle.ipynb` (already uploaded to the account as
+`e2d-gpu-a` and `e2d-gpu-b`). Open it > Edit > Accelerator **GPU T4 x2**, Internet **On** > set `ROLE` >
+**Save Version > Save & Run All**. Run `experts01` in `e2d-gpu-a` and `experts23` in `e2d-gpu-b` at the same time; then
+`heal` (in a) and `dense` (in b), each with both expert outputs added via *Add Input > Your Work*.
+
 **Experiment:** 4 experts of width 192 × 12 layers (GPT-2 BPE, context 1024), each trained independently on a
 disjoint part of FineWeb-Edu. They are merged *exactly* into a 768-wide, 12-layer, 12-head model, which is GPT-2 small's
 transformer shape (85M non-embedding parameters). Then the connectors are healed, and the result is compared against
