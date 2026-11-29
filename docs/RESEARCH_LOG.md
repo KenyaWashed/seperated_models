@@ -148,3 +148,12 @@ no structure), hypercube 24, all 56; plus layer placement: all-to-all only in la
 Next (non-width arrangements): serial/depth stacking of experts, token-level routing between experts (BTX-like).
 GPU pipeline (scripts/gpu): FineWeb-Edu + GPT-2 BPE, 4 x (d=192, L=12) -> GPT-2-small-shaped merge; HellaSwag /
 LAMBADA / WikiText-103 eval identical for E2D and HF GPT-2; push_to_hub.py. (smoke test in progress)
+## Stage 24 results — topology (val bpb; % of the none->all gain; % of all-to-all connector params)
+K=8 (d=32, T=1.5k): none 2.452 | chain 2.251 (48%/12%) | star 2.156 (70%/25%) | ring 2.144 (73%/29%) |
+  rand-16 2.169 (67%/29%) | hypercube 2.102 (83%/43%) | all 2.032 | all-bottom(L1-2) 2.087 (87%/50%) | all-top(L3-4) 2.134 (76%/50%)
+K=4 (d=64, T=6k):  none 1.782 | chain 1.727 (73%/25%) | star 1.717 (87%/50%) | ring 1.718 (85%/67%) | all 1.706 |
+  bottom 1.737 (60%/50%) | top 1.710 (96%/50%)
+=> (1) gains are strongly sublinear in wiring: sparse structured graphs get most of the benefit;
+   (2) structure > edge count: ring beats a random graph with the same 16 edges;
+   (3) WHERE to connect depends on expert maturity: weak/short-trained experts need low-level (bottom) links,
+       strong experts only need top-layer links (96% of the gain with half the connectors).

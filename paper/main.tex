@@ -151,6 +151,23 @@ Training only the connectors for the first half (or quarter) of healing, then un
 \paragraph{Robustness to the healing learning rate.}
 Across healing learning rates $\{3\times10^{-4},10^{-3},3\times10^{-3}\}$, the default $10^{-3}$ is best or within 0.004 bpb of the best in all cases (cross: 1.983/1.923/1.927; full: 1.956/1.930/1.972; cross at $T{=}6$k: 1.715/1.704/1.733). The comparisons with dense training therefore do not hinge on tuning the healing learning rate.
 
+\section{Arrangement matters: the connection topology of composed experts}\label{sec:topo}
+Prior approaches to building a large model from independently trained small ones mostly differ in how the small models are \emph{trained} (in a scaffold~\cite{sabry2026mot}, branched from a seed~\cite{li2022btm,sukhbaatar2024btx}, or on separate data). They then join them in a fixed, simple way: averaging, routing, or one particular merge.
+We argue that the \emph{arrangement}, i.e.\ which expert may read which other expert, in which layers, and in which order, is a design dimension of its own.
+\E{} makes this dimension cleanly measurable. Any subset of the off-diagonal blocks can be designated trainable, and because all of them start at zero, \textbf{every connector topology starts from exactly the same function} (the ensemble). Topologies therefore differ only in what healing may learn.
+We freeze the experts and heal, for $H{=}600$ steps, only the connector blocks allowed by an adjacency matrix $A$ ($A_{ij}{=}1$: expert $i$ reads expert $j$, in every merged linear map), plus norms and head.
+The topologies are: none; a directed chain $i\leftarrow i{-}1$ (a pipeline); a star; a bidirectional ring; a random graph with as many edges as the ring; a hypercube; and all-to-all. We also restrict all-to-all to the bottom or top half of the layers.
+
+\input{tables/topo_table}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig_topo.pdf}
+\caption{Val bpb vs.\ trainable connector parameters for different wirings of the same frozen experts.}\label{fig:topo}\end{figure}
+
+Table~\ref{tab:topo} and Fig.~\ref{fig:topo} show three findings.
+(i) \emph{Gains are strongly sublinear in wiring.} With $K{=}8$, a ring recovers 73\% of the none$\to$all-to-all improvement with 29\% of the connector parameters, and a hypercube 83\% with 43\%. With $K{=}4$, even a one-directional chain recovers 73\% with 25\%.
+(ii) \emph{Structure, not only edge count.} A ring beats a random graph with the same 16 edges (2.144 vs.\ 2.169). Symmetric, local connectivity is a better use of a fixed connector budget.
+(iii) \emph{Where to connect depends on the experts.} Weak, briefly trained domain experts ($K{=}8$, $T{=}1.5$k) profit most from links in the \emph{lower} layers (87\% of the gain vs.\ 76\% for the upper half). Strong experts ($K{=}4$, $T{=}6$k) need links only in the \emph{upper} layers (96\% of the gain with half the connectors, vs.\ 60\% for the lower half).
+Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
+
 \section{Related Work}
 Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
 
