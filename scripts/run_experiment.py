@@ -118,6 +118,55 @@ if __name__ == "__main__":
                 params = [q for q in big.parameters() if q.requires_grad]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=hl_, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=params, log=log)
+        elif meth in ("route", "stack"):  # non-width arrangements of the same frozen experts
+            from e2d.compose import Router, Stack
+            big = (Router if meth == "route" else Stack)(load_smalls()); torch.manual_seed(a.seed + 7)
+            res[meth + "_init"] = evaluate(big, vb)
+            res[meth + "_trainable"] = sum(q.numel() for q in big.parameters() if q.requires_grad)
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("topo_learn"):  # LEARNED topology: group-lasso on connector blocks, keep top-m edges, re-heal
+            lam = float(meth.split("@")[1]) if "@" in meth else 1e-3
+            big = merge_width(S); torch.manual_seed(a.seed + 7); G = a.K
+            blocks = []  # (weight, rows, cols, (i, j))
+            for b in big.blocks:
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight; ch = 3 if n == "qkv" else 1; do, di = w.shape[0] // (G * ch), w.shape[1] // G
+                    for c in range(ch):
+                        for i in range(G):
+                            for j in range(G):
+                                if i != j: blocks.append((w, slice(c * G * do + i * do, c * G * do + (i + 1) * do), slice(j * di, (j + 1) * di), (i, j)))
+            masks = {w: offdiag_mask(w, G, 3 if w.shape[0] == 3 * w.shape[1] else 1).bool() for w, *_ in blocks}
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+                with torch.no_grad():
+                    for w, r, c, _ in blocks:  # group-lasso subgradient lam * W_b / ||W_b||
+                        Wb = w[r, c]; nb = Wb.norm()
+                        if nb > 0: w.grad[r, c] += lam * Wb / nb
+            res[meth + "_dense"] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
+                                         params=[q for q in big.parameters() if q.requires_grad], log=log)
+            score = [[0.0] * G for _ in range(G)]
+            with torch.no_grad():
+                for w, r, c, (i, j) in blocks: score[i][j] += w[r, c].pow(2).sum().item()
+            m_ = sum(map(sum, topology("ring", G)))
+            top = sorted(((score[i][j], i, j) for i in range(G) for j in range(G) if i != j), reverse=True)[:m_]
+            A = [[0] * G for _ in range(G)]
+            for _, i, j in top: A[i][j] = 1
+            res[meth + "_score"] = score; res[meth + "_adj"] = A
+            log(f"learned adjacency (top {m_} edges): {A}")
+            big = merge_width(S); torch.manual_seed(a.seed + 7); masks = {}
+            for b in big.blocks:
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight; masks[w] = topo_mask(w, G, A, 3 if n == "qkv" else 1)
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook2():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook2,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
             # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
             tn, _, lay = meth[5:].partition("@")

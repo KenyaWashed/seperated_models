@@ -38,3 +38,22 @@ def test_lowrank_connectors_preserve_function_at_init():
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)
+
+
+def test_topologies_preserve_init():
+    """Every connector topology starts from the same function (the ensemble): masks only restrict training."""
+    import torch
+    from e2d import GPT, merge_width, topology, topo_mask
+    torch.manual_seed(0); S = [GPT(d=16, L=2, h=1, T=8) for _ in range(8)]
+    x = torch.randint(0, 256, (2, 8)); big = merge_width(S)
+    ens = torch.stack([s(x) for s in S]).mean(0)
+    assert (big(x) - ens).abs().max() < 1e-4
+    E = {n: sum(map(sum, topology(n, 8))) for n in ("chain", "star", "ring", "rand", "hypercube", "all")}
+    assert E == {"chain": 7, "star": 14, "ring": 16, "rand": 16, "hypercube": 24, "all": 56}, E
+    w = big.blocks[0].o.weight; M = topo_mask(w, 8, topology("all", 8))
+    from e2d import offdiag_mask
+    assert torch.equal(M, offdiag_mask(w, 8).bool())  # topo_all == heal_cross masks
+
+
+if __name__ == "__main__":
+    test_topologies_preserve_init(); print("topology test ok")

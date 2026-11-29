@@ -1,1 +1,11 @@
 === Sun Nov 29 08:58:39 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_none,topo_chain,topo_star,topo_ring,topo_rand,topo_hypercube,topo_all,topo_all@L0-2,topo_all@L2-4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
+  step 120 train 2.457 val 2.5183 (739s)
+  step 240 train 2.154 val 2.4821 (1091s)
+  step 360 train 2.157 val 2.4676 (1435s)
+  step 480 train 2.104 val 2.4562 (1802s)
+  step 600 train 2.195 val 2.4525 (2090s)
+topo_none: (600, 2.4524529264883923) (2092s)
+  step 120 train 2.143 val 2.4419 (329s)
+  step 240 train 2.317 val 2.3581 (650s)
+  step 360 train 2.113 val 2.3081 (1010s)

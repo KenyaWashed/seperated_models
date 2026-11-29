@@ -1,0 +1,6 @@
+{
+ "model": "openai-community/gpt2",
+ "params": 124439808,
+ "test_bpb": 1.0112286064906477,
+ "word_ppl": 36.10011296589072
+}
