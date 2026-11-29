@@ -97,6 +97,9 @@ def topology(name, G, seed=0):
         while b < G:
             for i in range(G): e(i, i ^ b)
             b *= 2
+    elif name.startswith("ringperm"):  # ring over a random permutation of the experts (seed = suffix)
+        perm = list(range(G)); random.Random(1000 + int(name[8:] or 0)).shuffle(perm)
+        for i in range(G): e(perm[i], perm[(i + 1) % G]); e(perm[(i + 1) % G], perm[i])
     elif name.startswith("rand"):  # rand, rand1, rand2, ... (suffix = graph seed)
         n = sum(map(sum, topology("ring", G))); r = random.Random(seed + (int(name[4:]) * 1000 if name[4:] else 0))
         pairs = [(i, j) for i in range(G) for j in range(G) if i != j]
