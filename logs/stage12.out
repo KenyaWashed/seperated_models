@@ -1,0 +1,21 @@
+=== Sat Nov 28 23:39:10 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'hierc', 'seed': 0, 'H1': 600, 'H2': 300, 'seed_steps': 0}
+smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
+  step 600 train 1.796 val 2.1130 (58s)
+  step 600 train 1.880 val 2.1107 (56s)
+  step 60 train 1.963 val 2.1425 (16s)
+  step 120 train 1.724 val 2.0833 (34s)
+  step 180 train 1.773 val 2.0400 (51s)
+  step 240 train 1.781 val 1.9892 (67s)
+  step 300 train 1.727 val 1.9549 (83s)
+hierc: (300, 1.9549267178317304) (200s)
+=== Sat Nov 28 23:42:33 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'hierc', 'seed': 0, 'H1': 600, 'H2': 300, 'seed_steps': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 600 train 1.508 val 1.8292 (55s)
+  step 600 train 1.540 val 1.8223 (53s)
+  step 60 train 1.590 val 1.8167 (16s)
+  step 120 train 1.414 val 1.8028 (33s)
+  step 180 train 1.420 val 1.7708 (51s)
+  step 240 train 1.507 val 1.7384 (66s)
+  step 300 train 1.416 val 1.7166 (81s)
+hierc: (300, 1.7166060016373146) (191s)
+QUEUE12_DONE

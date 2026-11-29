@@ -1,1 +1,17 @@
 === Sun Nov 29 00:03:09 2026 args {'name': 's14_tex_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,heal_full,dense_flop,grow1', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data_tex', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+phase A done 693s
+smalls [2.23512723890652, 2.4232523648274733, 2.2119541532103897, 2.1711853619873445]
+ens: 1.966297780750152 (3s)
+  step 120 train 1.877 val 2.0301 (31s)
+  step 240 train 1.828 val 1.9566 (62s)
+  step 360 train 1.757 val 1.8874 (93s)
+  step 480 train 1.668 val 1.8476 (123s)
+  step 600 train 1.978 val 1.8272 (152s)
+heal_cross: (600, 1.8272450206771222) (156s)
+  step 120 train 1.988 val 1.9698 (30s)
+  step 240 train 1.949 val 1.9410 (62s)
+  step 360 train 1.721 val 1.9119 (93s)
+  step 480 train 1.655 val 1.8794 (126s)
+  step 600 train 1.796 val 1.8677 (321s)
+heal_diag: (600, 1.8676599977253026) (323s)
+  step 120 train 2.000 val 2.0951 (78s)

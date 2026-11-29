@@ -78,9 +78,9 @@ Baselines:
 \textbf{Dense-G}, the grouped architecture trained from scratch (architecture control);
 and \textbf{Ensemble}, logit and probability averaging.
 
-\input{results_tables}
+\input{tables/results_tables}
 
-\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{fig_long.pdf}
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{figures/fig_long.pdf}
 \caption{Validation bpb vs.\ total training FLOPs (long regime, $H{=}2400$). \E{} starts \emph{exactly} at the ensemble after the merge and then overtakes dense training at equal FLOPs. The dense curve shows intermediate checkpoints of a single cosine run; the separate equal-FLOP run is shown dashed.}\label{fig:long}\end{figure}
 
 \paragraph{Main result (Table~\ref{tab:main}, Fig.~\ref{fig:long}).}
@@ -110,10 +110,10 @@ At $T{=}6000$, \E{} wins (1.704 vs.\ 1.743) even at equal FLOPs, because the sin
 At $T{=}12000$ the gap widens further (1.643 vs.\ 1.700): the single model plateaus (1.699), and healing its duplicated copies no longer helps (1.700), whereas \E{} still gains 0.13 bpb over the ensemble.
 This is exactly the regime of free platforms, where each worker can train a small model to near saturation within one session.
 
-\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{fig_cross.pdf}
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{figures/fig_cross.pdf}
 \caption{Crossover ($K{=}4$, $H{=}600$, domain shards). \E{} beats dense training at equal FLOPs at every budget, and overtakes grow-from-one (which needs $4\times$ more sequential time) once small models approach saturation.}\label{fig:cross}\end{figure}
 
-\input{cross_table}
+\input{tables/cross_table}
 
 \subsection{Negative results}
 \textbf{Low-rank connectors.}

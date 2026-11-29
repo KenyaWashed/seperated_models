@@ -1,0 +1,32 @@
+=== Sat Nov 28 21:13:15 2026 args {'name': 's8_branch', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'random', 'methods': 'ens,heal_cross,heal_full,heal_diag', 'seed': 0, 'seed_steps': 1500}
+seed model trained 62s
+phase A done 229s
+smalls [2.1114889398650223, 2.1375252901895525, 2.140967631868917, 2.164120905163668]
+ens: 2.002537483388541 (2s)
+  step 120 train 1.997 val 2.1122 (30s)
+  step 240 train 1.703 val 2.0384 (61s)
+  step 360 train 1.649 val 1.9598 (92s)
+  step 480 train 1.508 val 1.9129 (122s)
+  step 600 train 1.565 val 1.8753 (153s)
+heal_cross: (600, 1.8753228853809212) (156s)
+  step 120 train 1.870 val 2.1861 (31s)
+  step 240 train 2.001 val 2.0948 (62s)
+  step 360 train 1.765 val 2.0032 (93s)
+  step 480 train 1.678 val 1.9113 (124s)
+  step 600 train 1.609 val 1.8807 (155s)
+heal_full: (600, 1.8807351335415334) (157s)
+  step 120 train 1.689 val 2.0466 (33s)
+  step 240 train 1.786 val 2.0151 (65s)
+  step 360 train 1.799 val 1.9743 (96s)
+  step 480 train 1.962 val 1.9328 (128s)
+  step 600 train 1.599 val 1.9182 (160s)
+heal_diag: (600, 1.9181895783067413) (162s)
+=== Sat Nov 28 21:25:04 2026 args {'name': 's8_grow1_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'grow1', 'seed': 0, 'seed_steps': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 120 train 1.672 val 1.8632 (31s)
+  step 240 train 1.421 val 1.8261 (63s)
+  step 360 train 1.434 val 1.7949 (94s)
+  step 480 train 1.332 val 1.7605 (124s)
+  step 600 train 1.389 val 1.7429 (156s)
+grow1: (600, 1.7429437171609516) (1207s)
+QUEUE8_DONE
