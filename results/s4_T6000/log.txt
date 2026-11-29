@@ -62,3 +62,12 @@ heal_cross@hlr3e-4: (600, 1.7148783613835825) (153s)
   step 480 train 1.541 val 1.7722 (119s)
   step 600 train 1.434 val 1.7326 (147s)
 heal_cross@hlr3e-3: (600, 1.732576104217254) (149s)
+=== Sun Nov 29 03:17:00 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'c2f', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 100 train 1.530 val 1.8765 (25s)
+  step 200 train 1.301 val 1.7920 (51s)
+  step 300 train 1.405 val 1.7432 (76s)
+  step 100 train 1.519 val 1.8053 (26s)
+  step 200 train 1.440 val 1.7391 (52s)
+  step 300 train 1.390 val 1.7101 (80s)
+c2f: (600, 1.7100662524159107) (160s)

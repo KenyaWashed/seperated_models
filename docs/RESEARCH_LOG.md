@@ -113,3 +113,6 @@ Stage 17 reruns dense @lr1e-3 / 5e-4 and heal_full for a fair comparison.
 ## Stage 17 — fair dense at width 512: dense-FLOP lr1e-3 1.869, lr5e-4 **1.864**; heal_full 1.623, heal_cross 1.620.
 => E2D beats the best dense by 0.24 bpb at width 512 (vs 0.12-0.18 at width 256): the advantage GROWS with scale.
 Stage 18: c2f (cross-then-full) healing on s1_domain / s4_T6000.
+## Stage 18 — c2f (cross-then-full, 2nd phase lr/2): T1500 f=.5 1.939, f=.25 1.939 (cross 1.923, full 1.930);
+T6000 1.710 (cross 1.704). NEGATIVE: updating the experts' own blocks never helps; connectors-only is best.
+Stage 19: grow1 at width 512 (s16_d128) -> does the crossover hold at scale?

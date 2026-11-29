@@ -140,6 +140,9 @@ It reaches 1.941 vs.\ 1.930 (flat full) at $T{=}1500$, and 1.721 vs.\ 1.704 at $
 Restricting both levels to cross-only training does not help (1.955 / 1.717).
 After every merge we observe a transient loss spike, which suggests that healing schedules tailored to already-trained models are an open problem.
 
+\textbf{Cross-then-full healing.}
+Training only the connectors for the first half (or quarter) of healing, then unfreezing all weights at half the LR, gives 1.939 at $T{=}1.5$k (cross-only: 1.923) and 1.710 at $T{=}6$k (cross-only: 1.704). Updating the experts' own blocks never helped in our experiments. The best use of healing compute is to learn the connectors while keeping the experts intact.
+
 \paragraph{Robustness to the healing learning rate.}
 Across healing learning rates $\{3\times10^{-4},10^{-3},3\times10^{-3}\}$, the default $10^{-3}$ is best or within 0.004 bpb of the best in all cases (cross: 1.983/1.923/1.927; full: 1.956/1.930/1.972; cross at $T{=}6$k: 1.715/1.704/1.733). The comparisons with dense training therefore do not hinge on tuning the healing learning rate.
 
