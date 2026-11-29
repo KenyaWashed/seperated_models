@@ -142,3 +142,4 @@ heal_full@hlr3e-3: (600, 1.9724063809313532) (157s)
 === Sun Nov 29 03:11:20 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'c2f,c2f@f0.25', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
 smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
   step 100 train 1.963 val 2.2320 (26s)
+  step 200 train 1.693 val 2.0888 (53s)

@@ -33,6 +33,7 @@ E2D needs **no scaffold**, and its components co-adapt during healing.
 | T=12k, H=600 | 1.776 | 1.667 | **1.643** | 1.664 |
 | T=1.5k, H=2.4k | 2.246 | – | **1.680** | 1.726 |
 | T=6k, H=2.4k | 1.855 | – | **1.592** | 1.637 |
+| width 512 (d=128), T=3k | 1.768 | 1.635 | **1.620** | 1.864 (best LR) |
 
 **Crossover vs. growth from a single model.** Train one small model K× longer (sequentially), duplicate it, and heal it the same way.
 This wins when per-worker budgets are small. Once small models saturate, E2D wins even at equal FLOPs, while needing K× less wall-clock time.
