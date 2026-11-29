@@ -173,3 +173,6 @@ Per-layer learned (top-m per layer): K=8 2.140 (shared learned 2.147), K=4 1.716
 Degree analysis of random graphs: worst (2.173) has an expert reading nobody + 2 experts never read; best (2.151) is
 nearly balanced -> hypothesis: DEGREE BALANCE (every expert both reads and is read) is what the ring provides.
 Stage 29: random 2-regular digraphs (reg1-4) vs ring.
+## Stage 28 — topology at width 512 (s16_d128, K=4 d=128 T=3k): none 1.693 | ring **1.617** | all-top-layers **1.617** |
+all 1.620 | learned-8 1.631 | heal_diag 1.635. => at scale sparse arrangements MATCH/BEAT all-to-all with 1/2-2/3 of the connectors.
+Kaggle smoke kernel still "queued" ~1.5 h (GPU+internet on Kaggle need a phone-verified account).

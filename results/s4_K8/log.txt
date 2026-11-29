@@ -166,3 +166,4 @@ learned adjacency (top 16 edges per layer): [[[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0
   step 480 train 2.100 val 2.1758 (135s)
   step 600 train 1.942 val 2.1399 (170s)
 topo_learnL@1e-3: (600, 2.1399176491216245) (360s)
+=== Sun Nov 29 14:29:24 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_reg1,topo_reg2,topo_reg3,topo_reg4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
