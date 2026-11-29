@@ -1,0 +1,24 @@
+=== Sun Nov 29 01:12:30 2026 args {'name': 's16_d128', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 3000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+phase A done 936s
+smalls [2.1828282606837197, 2.119655610567058, 2.136182931203038, 2.0998735067979895]
+ens: 1.7676532843943804 (10s)
+  step 120 train 1.694 val 1.8286 (114s)
+  step 240 train 1.384 val 1.7738 (224s)
+  step 360 train 1.395 val 1.7075 (336s)
+  step 480 train 1.209 val 1.6498 (445s)
+  step 600 train 1.290 val 1.6199 (553s)
+heal_cross: (600, 1.619873178711992) (564s)
+  step 120 train 1.393 val 1.7580 (120s)
+  step 240 train 1.567 val 1.7225 (235s)
+  step 360 train 1.410 val 1.6862 (345s)
+  step 480 train 1.367 val 1.6438 (450s)
+  step 600 train 1.291 val 1.6353 (554s)
+heal_diag: (600, 1.63528932803988) (562s)
+  step 270 train 3.381 val 3.3665 (332s)
+  step 540 train 3.050 val 3.2495 (752s)
+  step 810 train 3.080 val 3.1688 (1178s)
+  step 1080 train 2.739 val 3.0487 (1612s)
+  step 1350 train 2.740 val 2.9636 (2021s)
+dense_flop: (1350, 2.963603136393249) (2021s)
+=== Sun Nov 29 02:21:17 2026 args {'name': 's16_d128', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 3000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'dense_flop@lr1e-3,dense_flop@lr5e-4,heal_full', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+smalls [2.1828282606837197, 2.119655610567058, 2.136182931203038, 2.0998735067979895]

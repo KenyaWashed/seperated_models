@@ -102,3 +102,11 @@ smalls 2.17-2.42, ens 1.966, heal_cross **1.827**, heal_full 1.835, heal_diag 1.
 Stage 15: K=2 (d=128) at merged width 256. Stage 16: scale-up K=4, d=128 -> width 512 (~13M params).
 TeX grow1: single(24k) 1.860, healed 1.855 -> E2D (1.827) wins at equal FLOPs on TeX too.
 Added scripts/kaggle/{train_worker,merge_and_heal}.py (CUDA auto), device-agnostic train/eval.
+
+## Stage 15 — number of pieces at fixed merged width 256 (T=1500, H=600)
+K=2 (d=128): smalls 2.12/2.23, ens 1.978, heal_diag 1.868, heal_cross **1.848**, dense-FLOP(1350) 1.974 (gap 0.13).
+K=4 (d=64): cross 1.923 vs dense 2.104 (gap 0.18). K=8 (d=32): cross 2.031 vs dense 2.211 (gap 0.18).
+=> E2D beats dense for every K; the gap does not shrink with more, smaller pieces, while the parallel share grows.
+## Stage 16 — scale-up K=4, d=128 -> width 512 (~13M params), T=3000, H=600
+smalls 2.10-2.18, ens 1.768, heal_diag 1.635, heal_cross **1.620**. dense-FLOP @lr3e-3 diverged (2.964) ->
+Stage 17 reruns dense @lr1e-3 / 5e-4 and heal_full for a fair comparison.

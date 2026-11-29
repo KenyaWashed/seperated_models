@@ -41,6 +41,8 @@ SET = [("s1_domain", "$K{=}4$, $T{=}1.5$k, $H{=}600$, domain", 4, 1500, 600),
        ("s4_T6000", "$K{=}4$, $T{=}6$k, $H{=}600$", 4, 6000, 600),
        ("s10_T12000", "$K{=}4$, $T{=}12$k, $H{=}600$", 4, 12000, 600),
        ("s14_tex_T6000", "TeX corpus, $K{=}4$, $T{=}6$k, $H{=}600$", 4, 6000, 600),
+       ("s15_K2", "$K{=}2$ ($d{=}128$), $H{=}600$", 2, 1500, 600),
+       ("s16_d128", "scale-up: $K{=}4$, $d{=}128$ (width 512), $T{=}3$k", 4, 3000, 600),
        ("s3_long", "$K{=}4$, $T{=}1.5$k, $H{=}2.4$k", 4, 1500, 2400),
        ("s6_T6000_long", "$K{=}4$, $T{=}6$k, $H{=}2.4$k", 4, 6000, 2400)]
 g = lambda r, k: f"{fin(r[k]):.3f}" if k in r else "--"
@@ -51,13 +53,15 @@ for name, lab, K, T, H in SET:
     par_ = {"s3_long": "s1_domain", "s6_T6000_long": "s4_T6000"}.get(name)
     if par_ and par_ in R: r = {"ens": R[par_]["ens"], **r}
     flop = H + K * T / K**2; par = K * T / K**2 / flop * 100
+    dk = [k for k in r if k.startswith("dense_flop") and not k.endswith("_init")]
+    if dk: r = {**r, "dense_flop": min((r[k] for k in dk), key=fin)}  # best LR among dense-FLOP variants
     vals = [g(r, k) for k in ("ens", "heal_diag", "heal_cross", "heal_full", "dense_flop")]
     # bold the best
     nums = [float(v) if v != "--" else 9 for v in vals]; b = nums.index(min(nums))
     vals[b] = "\\textbf{" + vals[b] + "}"
     rows.append(f"{lab} & {flop:.0f} ({par:.0f}\\%) & " + " & ".join(vals) + " \\\\\n")
 out.append(r"""\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Summary over settings (val bpb). FLOPs in units of one merged/dense step; in parentheses, the share spent in the parallel, communication-free phase A. Dense-FLOP is a dense model of the merged size trained from scratch with the same total FLOPs.}\label{tab:s3}
+\caption{Summary over settings (val bpb). FLOPs in units of one merged/dense step; in parentheses, the share spent in the parallel, communication-free phase A. Dense-FLOP is a dense model of the merged size trained from scratch with the same total FLOPs (best of the learning rates we tried).}\label{tab:s3}
 \begin{tabular}{lcccccc}\toprule Setting & FLOPs (par.) & Ensemble & Heal-diag & \E{}-cross & \E{}-full & Dense-FLOP \\\midrule
 %s\bottomrule\end{tabular}\end{table}
 """ % "".join(rows))
