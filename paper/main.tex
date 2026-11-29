@@ -14,7 +14,7 @@ Can a large language model be assembled from small models trained \emph{complete
 \emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
 We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
 \E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
-On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 8 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), and 14--83\% of its compute runs on parallel, communication-free workers.
+On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 10 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), and the margin grows when we scale the merged model from width 256 to 512 (1.620 vs.\ 1.864), and 14--83\% of its compute runs on parallel, communication-free workers.
 A control that fine-tunes the experts jointly without cross connections is 0.03--0.23 bpb worse, so the learned inter-model connections, not merely extra training, drive the gain.
 We also report a \emph{crossover}. When per-worker budgets are small, growing a single small model trained $K\times$ longer (sequentially) is better. Once small models approach their capacity limit, independent experts win even at equal FLOPs, while using $K\times$ less wall-clock.
 Low-rank connectors, a cheaper alternative, are not sufficient.
@@ -120,6 +120,12 @@ To test whether the findings depend on the corpus, we repeat the $T{=}6$k settin
 \E{} reaches 1.827 bpb (cross-only) and 1.835 (full), vs.\ 1.966 for the ensemble, 1.868 for heal-diag, 2.010 for dense training at equal FLOPs, and 1.855 for grow-from-one (whose single model, trained 24k steps, scores 1.860).
 All orderings from the code corpus carry over, and the margin over dense training is even larger (0.18 bpb).
 
+\subsection{Number of pieces and scale}
+\emph{Number of pieces.} At a fixed merged width of 256 ($T{=}1.5$k, $H{=}600$), we vary $K\in\{2,4,8\}$ with $d=256/K$. \E{} (cross-only) reaches 1.848 / 1.923 / 2.031 bpb, vs.\ 1.974 / 2.104 / 2.211 for dense training at equal FLOPs.
+Absolute quality drops as pieces get smaller, since each worker has less capacity and data. However, the margin over dense training does not shrink (0.13 / 0.18 / 0.18), while the parallel share of compute grows.
+\emph{Scale-up.} Merging four width-128 models into a width-512 GPT ($\approx$13M parameters, $T{=}3$k, $H{=}600$) gives 1.620 (cross-only) and 1.623 (full), vs.\ 1.768 for the ensemble and 1.635 for heal-diag.
+Dense training at equal FLOPs diverges at our default LR ($3{\times}10^{-3}$). Its best result over $\{10^{-3}, 5{\times}10^{-4}\}$ is 1.864, so \E{}'s margin \emph{widens} with scale, to 0.24 bpb.
+
 \subsection{Negative results}
 \textbf{Low-rank connectors.}
 Keeping experts trainable but restricting cross connections to rank 32 (\emph{heal-dlr32}) gives 1.980 at $H{=}600$ (full: 1.930) and 1.792 at $H{=}2400$ (full: 1.680; dense-FLOP: 1.726).
@@ -147,7 +153,7 @@ Workers can run in different sessions, on different days, or on different accoun
 Only phase B needs memory for the merged model, and it is short.
 
 \section{Limitations}
-Our experiments are at a very small scale (sub-10M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
+Our experiments are at a very small scale (up to 13M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
 The merged model has $K^2\times$ per-layer parameters, so inference is more expensive than for any single expert.
 Our dense baselines are compared at equal FLOPs, but \E{}'s phase A is cheaper in \emph{memory} and needs no communication, which is the practical advantage on free platforms. A full accounting should also weigh the merged model's $K^2$ parameter growth.
 

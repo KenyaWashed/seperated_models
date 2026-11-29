@@ -110,3 +110,6 @@ K=4 (d=64): cross 1.923 vs dense 2.104 (gap 0.18). K=8 (d=32): cross 2.031 vs de
 ## Stage 16 — scale-up K=4, d=128 -> width 512 (~13M params), T=3000, H=600
 smalls 2.10-2.18, ens 1.768, heal_diag 1.635, heal_cross **1.620**. dense-FLOP @lr3e-3 diverged (2.964) ->
 Stage 17 reruns dense @lr1e-3 / 5e-4 and heal_full for a fair comparison.
+## Stage 17 — fair dense at width 512: dense-FLOP lr1e-3 1.869, lr5e-4 **1.864**; heal_full 1.623, heal_cross 1.620.
+=> E2D beats the best dense by 0.24 bpb at width 512 (vs 0.12-0.18 at width 256): the advantage GROWS with scale.
+Stage 18: c2f (cross-then-full) healing on s1_domain / s4_T6000.
