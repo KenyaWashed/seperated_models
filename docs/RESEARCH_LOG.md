@@ -95,3 +95,8 @@ Stage 13: healing-LR sweep (3e-4 / 1e-3 / 3e-3) for flat heal_cross & heal_full.
 ## Stage 13 — heal LR sweep: default 1e-3 best or within 0.004 everywhere (cross 1.983/1.923/1.927;
 full 1.956/1.930/1.972; T6k cross 1.715/1.704/1.733). Results robust to heal LR.
 ## Stage 14 — generality: LaTeX .sty corpus (54MB, TeX macro language), K=4, T=6000, H=600 (running)
+
+## Stage 14 — TeX corpus (54MB LaTeX .sty), K=4, T=6000, H=600
+smalls 2.17-2.42, ens 1.966, heal_cross **1.827**, heal_full 1.835, heal_diag 1.868, dense-FLOP(2100) 2.010.
+=> generalizes to a different language/corpus; gap vs dense even larger (0.18 bpb).
+Stage 15: K=2 (d=128) at merged width 256. Stage 16: scale-up K=4, d=128 -> width 512 (~13M params).
