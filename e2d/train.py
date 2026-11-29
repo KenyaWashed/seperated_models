@@ -8,7 +8,9 @@ import torch.nn.functional as F
 @torch.no_grad()
 def evaluate(model_or_fn, vb):
     tot = 0.0
+    dev = next(model_or_fn.parameters()).device if isinstance(model_or_fn, nn.Module) else torch.device("cpu")
     for x, y in vb:
+        x, y = x.to(dev), y.to(dev)
         if callable(model_or_fn) and not isinstance(model_or_fn, nn.Module):
             lg = model_or_fn(x)
         else:
@@ -27,6 +29,7 @@ def train(model, data, steps, bs=32, lr=3e-3, warm=50, vb=None, eval_every=0, pa
         cos = min_lr_frac + (1 - min_lr_frac) * 0.5 * (1 + math.cos(math.pi * s / max(1, steps)))
         for gp in opt.param_groups: gp["lr"] = lr * f * cos
         x, y = data.batch(bs)
+        dev = params[0].device; x, y = x.to(dev), y.to(dev)
         loss = model(x, y)
         opt.zero_grad(set_to_none=True); loss.backward()
         if grad_hook: grad_hook()

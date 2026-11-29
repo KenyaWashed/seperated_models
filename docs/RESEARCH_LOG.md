@@ -100,3 +100,5 @@ full 1.956/1.930/1.972; T6k cross 1.715/1.704/1.733). Results robust to heal LR.
 smalls 2.17-2.42, ens 1.966, heal_cross **1.827**, heal_full 1.835, heal_diag 1.868, dense-FLOP(2100) 2.010.
 => generalizes to a different language/corpus; gap vs dense even larger (0.18 bpb).
 Stage 15: K=2 (d=128) at merged width 256. Stage 16: scale-up K=4, d=128 -> width 512 (~13M params).
+TeX grow1: single(24k) 1.860, healed 1.855 -> E2D (1.827) wins at equal FLOPs on TeX too.
+Added scripts/kaggle/{train_worker,merge_and_heal}.py (CUDA auto), device-agnostic train/eval.

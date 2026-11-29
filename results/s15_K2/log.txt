@@ -1,0 +1,1 @@
+=== Sun Nov 29 00:53:31 2026 args {'name': 's15_K2', 'K': 2, 'd': 128, 'L': 4, 'h': 4, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}

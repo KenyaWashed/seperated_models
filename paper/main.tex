@@ -115,6 +115,11 @@ This is exactly the regime of free platforms, where each worker can train a smal
 
 \input{tables/cross_table}
 
+\subsection{A second corpus}
+To test whether the findings depend on the corpus, we repeat the $T{=}6$k setting on a 54\,MB corpus of LaTeX packages (all \texttt{.sty} files in TeX Live), a different language with 1979 packages acting as domains.
+\E{} reaches 1.827 bpb (cross-only) and 1.835 (full), vs.\ 1.966 for the ensemble, 1.868 for heal-diag, 2.010 for dense training at equal FLOPs, and 1.855 for grow-from-one (whose single model, trained 24k steps, scores 1.860).
+All orderings from the code corpus carry over, and the margin over dense training is even larger (0.18 bpb).
+
 \subsection{Negative results}
 \textbf{Low-rank connectors.}
 Keeping experts trainable but restricting cross connections to rank 32 (\emph{heal-dlr32}) gives 1.980 at $H{=}600$ (full: 1.930) and 1.792 at $H{=}2400$ (full: 1.680; dense-FLOP: 1.726).
@@ -134,6 +139,12 @@ Across healing learning rates $\{3\times10^{-4},10^{-3},3\times10^{-3}\}$, the d
 
 \section{Related Work}
 Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
+
+\section{Practical recipe for free platforms}
+We release two scripts. \texttt{train\_worker.py} trains expert $k$ on shard $k$ in any free session and saves a checkpoint. \texttt{merge\_and\_heal.py} loads the $K$ checkpoints, merges them exactly, and heals.
+Phase A needs no communication, no shared seed and no scaffold, and it only requires memory for one \emph{small} model.
+Workers can run in different sessions, on different days, or on different accounts of a team.
+Only phase B needs memory for the merged model, and it is short.
 
 \section{Limitations}
 Our experiments are at a very small scale (sub-10M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
