@@ -115,6 +115,10 @@ This is exactly the regime of free platforms, where each worker can train a smal
 
 \input{tables/cross_table}
 
+\emph{The crossover depends on the size of the small models.} At width 512 ($d{=}128$, $T{=}3$k), the single width-128 model trained for 12k steps already reaches 1.553 bpb, and healing its duplicates gives 1.559. Both beat \E{} (1.620), whose cross-only healing is in turn far ahead of dense training at equal FLOPs (1.864).
+Wider small models are far from saturated after 12k steps, so the point where independent experts start to pay off moves to larger per-worker budgets.
+In practice, \E{} is preferable when each worker can train its model close to its capacity, or when wall-clock time and the absence of communication are the binding constraints.
+
 \subsection{A second corpus}
 To test whether the findings depend on the corpus, we repeat the $T{=}6$k setting on a 54\,MB corpus of LaTeX packages (all \texttt{.sty} files in TeX Live), a different language with 1979 packages acting as domains.
 \E{} reaches 1.827 bpb (cross-only) and 1.835 (full), vs.\ 1.966 for the ensemble, 1.868 for heal-diag, 2.010 for dense training at equal FLOPs, and 1.855 for grow-from-one (whose single model, trained 24k steps, scores 1.860).

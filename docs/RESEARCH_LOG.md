@@ -116,3 +116,8 @@ Stage 18: c2f (cross-then-full) healing on s1_domain / s4_T6000.
 ## Stage 18 — c2f (cross-then-full, 2nd phase lr/2): T1500 f=.5 1.939, f=.25 1.939 (cross 1.923, full 1.930);
 T6000 1.710 (cross 1.704). NEGATIVE: updating the experts' own blocks never helps; connectors-only is best.
 Stage 19: grow1 at width 512 (s16_d128) -> does the crossover hold at scale?
+## Stage 19 — grow1 at width 512 (T=3000): single d=128 trained 12k steps = **1.553**; duplicated+healed 1.559.
+NEGATIVE at this budget: grow-from-one beats E2D (1.620) by 0.07. Wider small models (d=128) are far from
+saturation at 12k steps, so the crossover point shifts right (at d=64 it was T~3000). Note the single small model
+also beats dense-FLOP width-512 (1.864): at these token-starved budgets the bigger model is compute-bound.
+Stage 20: d=128, T=12000 (single 48k steps) -> does E2D overtake grow1 once d=128 saturates?
