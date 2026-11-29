@@ -135,3 +135,5 @@ learned adjacency (top 8 edges): [[0, 1, 1, 1], [1, 0, 0, 0], [0, 1, 0, 0], [1, 
 topo_learn@1e-3: (600, 1.709272374766773) (344s)
   step 120 train 1.389 val 1.7752 (7s)
   step 240 train 1.558 val 1.7744 (15s)
+  step 360 train 1.554 val 1.7717 (23s)
+  step 480 train 1.755 val 1.7721 (32s)
