@@ -1,1 +1,11 @@
 === Sun Nov 29 03:50:08 2026 args {'name': 's20_d128_T12k', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 12000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop@lr5e-4,grow1', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+phase A done 3400s
+smalls [2.2428176036569916, 2.170189404723443, 2.1600878890699153, 2.1316921546202385]
+ens: 1.6307730206325597 (10s)
+  step 120 train 1.383 val 1.6211 (112s)
+  step 240 train 1.135 val 1.5908 (219s)
+  step 360 train 1.188 val 1.5498 (331s)
+  step 480 train 1.045 val 1.5154 (436s)
+  step 600 train 1.111 val 1.5016 (544s)
+heal_cross: (600, 1.5016414696018932) (554s)
+  step 120 train 1.153 val 1.5587 (109s)
