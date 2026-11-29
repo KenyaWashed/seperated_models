@@ -32,3 +32,18 @@ tab = r"""\begin{table}[t]\centering\small
 %s
 \bottomrule\end{tabular}\end{table}""" % "\n".join(rows[:-1])
 open("paper/tables/topo_table.tex", "w").write(tab); print(tab)
+
+# Degree law (Stage 30): regular wirings of the K=8 experts, remaining gap to all-to-all vs degree
+r = json.load(open("results/s4_K8/res.json")); import numpy as np
+reg = {0: ["topo_none"], 1: ["topo_cycle"], 2: ["topo_ring", "topo_reg1", "topo_reg2", "topo_reg3", "topo_reg4", "topo_ringperm1", "topo_ringperm2", "topo_ringperm3"],
+       3: ["topo_hypercube"], 4: ["topo_circ2"], 6: ["topo_circ3"]}
+b0, b7 = fin(r["topo_none"]), fin(r["topo_all"]); ds, gs = [], []
+fig, ax = plt.subplots(figsize=(4, 3))
+for d, ms in reg.items():
+    for m in ms:
+        if m in r: g = (fin(r[m]) - b7) / (b0 - b7); ax.scatter(d, max(g, 3e-3), c="C0", s=14, zorder=3); ds.append(d); gs.append(g)
+fit = [(d, g) for d, g in zip(ds, gs) if 0 < d < 5]; a_, c_ = np.polyfit([d for d, _ in fit], np.log([g for _, g in fit]), 1)
+xx = np.linspace(0, 6.2, 50); ax.plot(xx, np.exp(c_ + a_ * xx), "--", c="gray", lw=1, label=f"fit $d{{\\leq}}4$: gap $\\propto e^{{{a_:.2f}d}}$")
+ax.set_yscale("log"); ax.set_xlabel("degree $d$ (connectors read per expert)"); ax.set_ylabel("remaining gap to all-to-all")
+ax.set_title("$K{=}8$ regular wirings", fontsize=9); ax.legend(fontsize=8); plt.tight_layout()
+plt.savefig("paper/figures/fig_degree.pdf"); plt.savefig("docs/assets/fig_degree.png", dpi=150); print("degree fit slope", a_)
