@@ -90,6 +90,7 @@ if __name__ == "__main__":
         elif meth.startswith("heal"):
             mb, _, hopt = meth.partition("@"); hl_ = float(hopt[3:]) if hopt.startswith("hlr") else a.hlr
             big = merge_width(S); res["params_big"] = big.nparams()
+            if hopt.startswith("loop"): big.set_loops(int(hopt[4:]))  # e.g. heal_cross@loop2: width merge + depth recurrence
             res[meth + "_init"] = evaluate(big, vb)
             hook, params = None, None
             if mb in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn

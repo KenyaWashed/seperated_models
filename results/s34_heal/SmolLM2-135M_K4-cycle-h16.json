@@ -1,0 +1,17 @@
+{
+ "model": "HuggingFaceTB/SmolLM2-135M",
+ "config": "K4:cycle:h16",
+ "steps": 300,
+ "tokens": 614400,
+ "params_total": 134515008,
+ "mass_kept": 0.8992484524371074,
+ "mlp_frac": 0.5138888888888888,
+ "params_effective": 95807808,
+ "zeroshot_ppl": 1446120.419122705,
+ "hist": [
+  [
+   50,
+   1866.208095319571
+  ]
+ ]
+}
