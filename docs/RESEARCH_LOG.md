@@ -198,3 +198,13 @@ K=4 T6k: learned 1.709 | R 1.709 | B 1.705 | A 1.702 | ring 1.718 | all 1.707
 => once in- AND out-degree are balanced, WHICH edges are chosen does not matter (anti-learned = learned).
    in-degree-only regularity is not enough (R: out-degree concentrates on 2 experts -> worse).
    Degree balance is the operative principle for peer experts; roles (hub) are the exception (Stage 31/33).
+## Stage 34 — DECOMPOSING a pretrained LLM (Dense-to-Topology, D2T), models <= 0.5B on the cloud box
+MLP of every layer split into K modules (balanced activation-weighted assignment of neurons + one shared residual
+partition); module i keeps blocks to itself and to its topology neighbours. Masking verified exact (all-to-all = dense).
+Zero-shot, ~50% of MLP weights: SmolLM2-135M dense 24.5 ppl | width pruning (Wanda-style neurons) 146 |
+K4 cycle 1.2e7 | + hub of 16 residual dims 3.0e6 | K2 block-diag + hub 2.6e5 | K8 hypercube + hub 3.1e8.
+Qwen2.5-0.5B: dense 17.4 | width 861 | K4 cycle 4.6e5.
+Exact PCA rotation of the residual stream (top-1 dim = 90% energy, top-16 = 99%) does NOT help (6e5-3e6).
+=> NEGATIVE: block-sparsifying a dense pretrained model destroys it without retraining: every neuron loses part of
+   its informative (low-energy) input, whereas width pruning removes whole unimportant neurons and keeps the rest exact.
+   Pretrained weights have no latent block/topology structure. -> D2T needs healing; KD healing comparison in progress.
