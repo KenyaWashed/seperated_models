@@ -320,3 +320,7 @@ cycle/circ2 at K=16 are pending (e2d-s39c40b).
    fixes the running ensemble on ITS OWN domain shard, distorting it elsewhere. The composition is worse at every
    stage (ensemble, healed merge, ring), and training is 3.2x slower and cannot be parallelised.
    Independent, self-contained experts are the right units for composition: modularity beats sequential coordination.
+## Stage 43 — K=32 (merged width 1024): strongest test of Proposition 2 (kernels e2d-s43a/b)
+Sharding at K=32: a single file is larger than 1/32 of the corpus, so all 32 shards are contiguous byte ranges in
+package order (326 KB each); K<=16 sharding is unchanged. PRE-REGISTERED normalised gaps (law1 / law2):
+cycle 0.512/0.532 | ring 0.262/0.284 | circ2 0.069/0.082. Ring reads 2 of 31 experts. Fraction-based rival: much larger.

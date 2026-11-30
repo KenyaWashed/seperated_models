@@ -25,6 +25,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 41: famous graph families + knowledge-graph wiring, same deterministic K=16 experts as s40_K16
     "e2d-s41": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_tree,topo_debruijn,topo_smallworld,topo_scalefree,topo_kgsim2,topo_kgcomp2")],
     # Stage 42: sequential (boosting) vs independent experts, K=8, same healing
+    # Stage 43: K=32 (merged width 1024), split in two kernels over the same deterministic experts
+    "e2d-s43a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_ring")],
+    "e2d-s43b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_circ2,topo_all")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
