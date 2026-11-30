@@ -26,17 +26,18 @@ def prep(run, K):
     return out
 
 
-tr = prep("s4_K8", 8); y = np.array([g for *_, g in tr]); X = [x for _, x, _ in tr]; best = None
-for a in np.linspace(0.1, 1.5, 57):
-    for al in np.linspace(0.3, 1, 36):
-        for be in np.linspace(0, 1, 21):
-            e = ((g_pred(X, a, al, be, 8) - y) ** 2).sum()
-            if best is None or e < best[0]: best = (e, a, al, be)
-_, a, al, be = best; print(f"fit: a={a:.3f} alpha={al:.2f} beta={be:.2f}")
-out = {"a": a, "alpha": al, "beta": be}
-for run, K in (("s4_K8", 8), ("s33_role_K8", 8), ("s4_T6000", 4)):
-    D = prep(run, K); y = np.array([g for *_, g in D]); p = g_pred([x for _, x, _ in D], a, al, be, K)
-    r2 = 1 - ((p - y) ** 2).sum() / ((y - y.mean()) ** 2).sum(); out[run] = r2
-    worst = sorted(zip([m for m, *_ in D], y, p), key=lambda t: -abs(t[1] - t[2]))[:3]
-    print(f"{run}: R2 {r2:.3f}; largest residuals " + ", ".join(f"{m} {yy:.3f}/{pp:.3f}" for m, yy, pp in worst))
-json.dump(out, open("results/s37_spectral/local_law2.json", "w"), indent=1)
+if __name__ == "__main__":
+    tr = prep("s4_K8", 8); y = np.array([g for *_, g in tr]); X = [x for _, x, _ in tr]; best = None
+    for a in np.linspace(0.1, 1.5, 57):
+        for al in np.linspace(0.3, 1, 36):
+            for be in np.linspace(0, 1, 21):
+                e = ((g_pred(X, a, al, be, 8) - y) ** 2).sum()
+                if best is None or e < best[0]: best = (e, a, al, be)
+    _, a, al, be = best; print(f"fit: a={a:.3f} alpha={al:.2f} beta={be:.2f}")
+    out = {"a": a, "alpha": al, "beta": be}
+    for run, K in (("s4_K8", 8), ("s33_role_K8", 8), ("s4_T6000", 4)):
+        D = prep(run, K); y = np.array([g for *_, g in D]); p = g_pred([x for _, x, _ in D], a, al, be, K)
+        r2 = 1 - ((p - y) ** 2).sum() / ((y - y.mean()) ** 2).sum(); out[run] = r2
+        worst = sorted(zip([m for m, *_ in D], y, p), key=lambda t: -abs(t[1] - t[2]))[:3]
+        print(f"{run}: R2 {r2:.3f}; largest residuals " + ", ".join(f"{m} {yy:.3f}/{pp:.3f}" for m, yy, pp in worst))
+    json.dump(out, open("results/s37_spectral/local_law2.json", "w"), indent=1)

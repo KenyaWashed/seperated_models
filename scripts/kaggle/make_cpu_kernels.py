@@ -19,10 +19,18 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s39c": ("s39_bus_K8", K8, "topo_circ2,abus@16,abus@64,bus@64,topo_hypercube"),
     "e2d-s40a": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_all,topo_ring"),
     "e2d-s40b": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_cycle,topo_circ2"),
+    # multi-run kernels (list of runs, executed one after another in ONE CPU session)
+    "e2d-s39c40b": [("s39_bus_K8", K8, "topo_circ2,abus@16,bus@64,abus@64"),
+                    ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_cycle,topo_circ2")],
+    # Stage 41: famous graph families + knowledge-graph wiring, same deterministic K=16 experts as s40_K16
+    "e2d-s41": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_tree,topo_debruijn,topo_smallworld,topo_scalefree,topo_kgsim2,topo_kgcomp2")],
+    # Stage 42: sequential (boosting) vs independent experts, K=8, same healing
+    "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
-for k, (name, args, meths) in STAGES.items():
+for k, runs in STAGES.items():
     if only and k not in only: continue
+    runs = runs if isinstance(runs, list) else [runs]
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", k); os.makedirs(d, exist_ok=True)
     open(f"{d}/run.py", "w").write(f'''import os, subprocess, json, glob
 def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
@@ -30,8 +38,11 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d"); os.makedirs("data", exist_ok=True)
 src = (glob.glob("/kaggle/input/**/train.bin", recursive=True) or [""])[0]; print("corpus", src, flush=True)
 sh(f"cp {{os.path.dirname(src)}}/* data/")
-sh("python scripts/run_experiment.py --name {name} {args} --methods {meths}")
-r = json.load(open("results/{name}/res.json")); print("RESJSON {name}", json.dumps(r), flush=True)
+RUNS = {[list(r_) for r_ in runs]!r}
+for name, args, meths in RUNS:
+    sh(f"python scripts/run_experiment.py --name {{name}} {{args}} --methods {{meths}}")
+    try: print("RESJSON", name, json.dumps(json.load(open(f"results/{{name}}/res.json"))), flush=True)
+    except Exception as ex: print("NORES", name, ex, flush=True)
 sh("cp -r results /kaggle/working/"); print("CPU_STAGE_DONE")
 ''')
     json.dump({"id": f"{a.user}/{k}", "title": k, "code_file": "run.py", "language": "python", "kernel_type": "script",

@@ -272,3 +272,17 @@ zero-shot on the hub run 0.95 -> 0.972. This explains part of the hub super-addi
 PRE-REGISTERED for Stage 38, normalised gaps within the Kaggle run s38_K8 (law1 / law2):
 hypercube 0.126 / 0.134 | bistar 0.193 / 0.162 | outheavy 0.198 / 0.208 | inheavy 0.246 / 0.240 | ring 0.255 / 0.269 | cycle 0.507 / 0.522
 Both laws predict the order hypercube < bistar < outheavy < inheavy.
+## Stage 41 — famous graph families and KNOWLEDGE-GRAPH wiring (K=16, same experts as s40_K16; kernel e2d-s41)
+New topologies (e2d/merge.py): tree (binary, both ways), debruijn (binary de Bruijn digraph), smallworld (Watts-Strogatz
+on circ2, p=0.2), scalefree (Barabasi-Albert m=2). Knowledge-graph wiring (run_experiment topo_kgsim<d>/kgcomp<d>):
+C[i][j] = loss of expert j on expert i's shard; kgsim: i reads the d experts that know its domain best; kgcomp: the d
+that know it worst (complementary). PRE-REGISTERED normalised gaps (law1 / law2), K=16:
+cycle 0.512/0.532 | ring 0.262/0.284 | debruijn 0.293/0.283 | tree 0.339/0.338 | circ2 0.069/0.081 |
+smallworld 0.076/0.079 | scalefree 0.169/0.118. kgsim/kgcomp: degree law predicts ~ring-like (in-degree 2) minus a
+penalty for unbalanced out-degree; a "semantic structure matters" hypothesis predicts kgsim or kgcomp << ring.
+Note: with h=1 every expert contributes exactly ONE attention head per layer, so the merged model is a transformer whose
+heads are independently trained small models, and the wiring decides which heads talk to which.
+## Stage 42 — SEQUENTIAL (boosting) vs independent experts (K=8; kernel e2d-s42)
+--boost: expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k (experts
+0..k-1 frozen), so it learns what the earlier experts miss. It costs sequential time and k extra forwards per step.
+Compare ens / heal_cross / ring for s42_indep_K8 vs s42_boost_K8.
