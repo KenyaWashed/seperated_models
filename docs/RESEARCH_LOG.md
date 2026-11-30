@@ -265,3 +265,10 @@ bus@32 2.139 (0.27, 0.52M) | ring 2.157 (0.31, 0.79M) | **abus@32 2.080 (0.13, 0
 Kaggle vs local drift: same seeds, but one expert differs (4.024 vs 4.007), so final bpb differs by ~0.01.
 Cross-environment comparisons are therefore invalid. Stage 38 is re-run fully inside Kaggle (e2d-s38c/d, run s38_K8).
 Partial (mixed environment, indicative only): bistar 2.0965 (pred 2.113), inheavy 2.1443 (pred 2.135).
+### Stage 37c — local law + TWO-HOP term (analysis/local_law2.py)
+Effective sources of expert i = d_in(i) + beta * h2(i), with h2 = experts reachable only in two read-hops.
+Fit on s4_K8: a 0.55, alpha 0.74, **beta 0.20** (a two-hop source is worth 1/5 of a direct one). R2 0.93 -> 0.954 (fit);
+zero-shot on the hub run 0.95 -> 0.972. This explains part of the hub super-additivity (spokes reach every expert in 2 hops).
+PRE-REGISTERED for Stage 38, normalised gaps within the Kaggle run s38_K8 (law1 / law2):
+hypercube 0.126 / 0.134 | bistar 0.193 / 0.162 | outheavy 0.198 / 0.208 | inheavy 0.246 / 0.240 | ring 0.255 / 0.269 | cycle 0.507 / 0.522
+Both laws predict the order hypercube < bistar < outheavy < inheavy.

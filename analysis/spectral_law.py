@@ -33,21 +33,22 @@ def adj_of(r, m, K):
     return topology(name, K)
 
 
-out = {}
-for run, K in (("s4_K8", 8), ("s4_T6000", 4), ("s33_role_K8", 8)):
-    if not os.path.exists(f"results/{run}/res.json"): continue
-    r = json.load(open(f"results/{run}/res.json")); b0, b1 = fin(r["topo_none"]), fin(r["topo_all"])
-    ms = [m for m in r if m.startswith("topo_") and "@L" not in m and "learnL" not in m and not any(m.endswith(s) for s in ("_adj", "_score", "_dense", "_params", "_edges", "_trainable", "_connector_params"))]
-    rows = []
-    for m in ms:
-        if m in ("topo_none", "topo_all"): continue
-        g = (fin(r[m]) - b1) / (b0 - b1); rows.append((m, g, feats(adj_of(r, m, K))))
-    print(f"\n== {run} (K={K}, n={len(rows)} wirings; none {b0:.3f}, all {b1:.3f})")
-    for m, g, f in sorted(rows, key=lambda t: t[1]):
-        print(f"  {m:22s} gap {g:6.3f}  " + " ".join(f"{k}={v:.2f}" for k, v in f.items()))
-    gs = np.array([g for _, g, _ in rows]); res = {}
-    for k in rows[0][2]:
-        x = np.array([f[k] for _, _, f in rows]); res[k] = spearman(x, gs)
-    print("  Spearman rho vs gap: " + "  ".join(f"{k} {v:+.2f}" for k, v in res.items()))
-    out[run] = {"spearman": res, "rows": [(m, g, {k: float(v) for k, v in f.items()}) for m, g, f in rows]}
-os.makedirs("results/s37_spectral", exist_ok=True); json.dump(out, open("results/s37_spectral/res.json", "w"), indent=1)
+if __name__ == "__main__":
+    out = {}
+    for run, K in (("s4_K8", 8), ("s4_T6000", 4), ("s33_role_K8", 8)):
+        if not os.path.exists(f"results/{run}/res.json"): continue
+        r = json.load(open(f"results/{run}/res.json")); b0, b1 = fin(r["topo_none"]), fin(r["topo_all"])
+        ms = [m for m in r if m.startswith("topo_") and "@L" not in m and "learnL" not in m and not any(m.endswith(s) for s in ("_adj", "_score", "_dense", "_params", "_edges", "_trainable", "_connector_params"))]
+        rows = []
+        for m in ms:
+            if m in ("topo_none", "topo_all"): continue
+            g = (fin(r[m]) - b1) / (b0 - b1); rows.append((m, g, feats(adj_of(r, m, K))))
+        print(f"\n== {run} (K={K}, n={len(rows)} wirings; none {b0:.3f}, all {b1:.3f})")
+        for m, g, f in sorted(rows, key=lambda t: t[1]):
+            print(f"  {m:22s} gap {g:6.3f}  " + " ".join(f"{k}={v:.2f}" for k, v in f.items()))
+        gs = np.array([g for _, g, _ in rows]); res = {}
+        for k in rows[0][2]:
+            x = np.array([f[k] for _, _, f in rows]); res[k] = spearman(x, gs)
+        print("  Spearman rho vs gap: " + "  ".join(f"{k} {v:+.2f}" for k, v in res.items()))
+        out[run] = {"spearman": res, "rows": [(m, g, {k: float(v) for k, v in f.items()}) for m, g, f in rows]}
+    os.makedirs("results/s37_spectral", exist_ok=True); json.dump(out, open("results/s37_spectral/res.json", "w"), indent=1)
