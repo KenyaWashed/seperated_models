@@ -90,6 +90,12 @@ def topology(name, G, seed=0):
         for i in range(G): e(i, (i + 1) % G); e((i + 1) % G, i)
     elif name == "star":
         for i in range(1, G): e(0, i); e(i, 0)
+    elif name == "hubin":  # hub 0 reads every other expert (gathers), nobody reads the hub
+        for i in range(1, G): e(0, i)
+    elif name == "hubout":  # every expert reads hub 0 (broadcast), the hub reads nobody
+        for i in range(1, G): e(i, 0)
+    elif name == "starring":  # star around hub 0 plus a ring among the spokes 1..G-1
+        for i in range(1, G): e(0, i); e(i, 0); j = 1 + (i % (G - 1)); e(i, j); e(j, i)
     elif name == "chain":
         for i in range(1, G): e(i, i - 1)
     elif name == "hypercube":
