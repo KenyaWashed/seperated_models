@@ -224,6 +224,19 @@ if __name__ == "__main__":
             res[meth + "_edges"] = int(sum(map(sum, A)))
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("bus@"):  # BUS connectors (e2d/bus.py): rank-r shared channel, cost linear in K
+            from e2d.bus import add_bus
+            r_ = int(meth[4:]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            masks = {b_.__getattribute__(n).weight: torch.zeros_like(b_.__getattribute__(n).weight, dtype=torch.bool)
+                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen, exactly as topo_none
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            bus_ps = add_bus(big, a.K, r_); res[meth + "_init"] = evaluate(big, vb)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)

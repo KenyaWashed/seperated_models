@@ -71,3 +71,5 @@ topo_hubin: (600, 2.0681957987581225) (2395s)
   step 360 train 1.782 val 2.0805 (1302s)
   step 480 train 1.650 val 2.0526 (1750s)
 === Mon Nov 30 08:33:28 2026 args {'name': 's33_role_K4', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,topo_none,topo_star,topo_hubin,topo_hubout,topo_ring,topo_all', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 1, 'seed_steps': 0}
+smalls [2.342017087752314, 2.4552909956584403, 2.529898514256994, 2.5287890369780133]
+  step 120 train 2.041 val 2.1620 (37s)
