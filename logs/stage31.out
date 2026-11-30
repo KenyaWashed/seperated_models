@@ -40,3 +40,8 @@ spoke_ring+star: (600, 2.0053909966006365) conn 1.97M (2450s)
 HETERO_DONE
 === Sun Nov 29 21:53:30 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_none,topo_star,topo_all', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
 smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
+hub 2.177 spokes [2.993510300240748, 3.032087487880074, 2.895290790488307, 2.9618022716595345]
+HETERO_DONE
+=== Mon Nov 30 00:46:17 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_none,topo_star,topo_all', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
+  step 120 train 2.063 val 2.1692 (34s)
