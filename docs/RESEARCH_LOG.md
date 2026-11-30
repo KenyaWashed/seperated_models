@@ -245,3 +245,7 @@ w = softmax over the other experts of q_i.k_j (rank r). Exact at init (B=0, veri
 experts, the informative neighbour depends on the token, so abus@8 > bus@8 at the same rank. If not, a fixed uniform
 channel is enough (the local law's "everyone reads everyone" is what matters, not selection).
 (Mon 08:44: second container restart; scripts/stages/resume3.sh now runs STRICTLY one experiment at a time.)
+## Stage 40 — PRE-REGISTERED K-scaling test of Proposition 2 (queued after Stage 38)
+K=16 experts (d=32, merged width 512). Predicted normalised gaps: cycle 0.512 | ring 0.262 | circ2 0.069
+(K=8 measured 0.484 | 0.267 | 0.096). The rival hypothesis (the fraction d/(K-1) of experts read sets the gap)
+predicts much larger gaps at K=16 (ring there reads 2/15 of the experts instead of 2/7).
