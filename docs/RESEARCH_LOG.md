@@ -253,3 +253,15 @@ predicts much larger gaps at K=16 (ring there reads 2/15 of the experts instead 
 Kaggle CPU kernels: scripts/kaggle/make_cpu_kernels.py; the shared corpus is the private dataset e2d-toy-data (= data/).
 Pushed e2d-s39a/b, e2d-s38a; e2d-s38b, e2d-s40a/b wait for a CPU slot (limit 5 concurrent CPU sessions).
 The first local Stage 39 attempt crashed on a bug (masks via __getattribute__); fixed and verified on a tiny run.)
+### Stage 39 results (Kaggle CPU, e2d-s39a/b; one environment, deterministic experts; results/kaggle/)
+none 2.454 | bus@2 2.390 (gap 0.85, 0.03M) | bus@8 2.296 (0.63, 0.13M) | abus@8 2.262 (0.55, 0.25M) |
+bus@32 2.139 (0.27, 0.52M) | ring 2.157 (0.31, 0.79M) | **abus@32 2.080 (0.13, 0.98M)** | all 2.026 (0, 2.75M)
+=> PRE-REGISTERED "bus ~ all" FALSIFIED: link bandwidth limits. In the degree law the bus acts as an effective
+   degree d_eff = ln(1/gap)/a: 0.24 / 0.68 / 1.98 at r = 2 / 8 / 32, i.e. d_eff ~ r^0.76 (a bandwidth power law).
+=> bus@32 beats the ring with 2/3 of its params; the attention bus (dynamic per-token topology) recovers 87% of the
+   all-to-all gain with 36% of its params and beats the uniform bus at equal RANK (0.13 vs 0.27).
+   Open: equal PARAMS (abus@r has ~2x the params of bus@r). The power law predicts bus@64 ~ 0.105 vs abus@32 0.127
+   -> e2d-s39c (bus@64, abus@16, abus@64) decides whether dynamic routing beats plain bandwidth.
+Kaggle vs local drift: same seeds, but one expert differs (4.024 vs 4.007), so final bpb differs by ~0.01.
+Cross-environment comparisons are therefore invalid. Stage 38 is re-run fully inside Kaggle (e2d-s38c/d, run s38_K8).
+Partial (mixed environment, indicative only): bistar 2.0965 (pred 2.113), inheavy 2.1443 (pred 2.135).

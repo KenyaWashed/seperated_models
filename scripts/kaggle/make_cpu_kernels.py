@@ -13,6 +13,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s39b": ("s39_bus_K8", K8, "topo_ring,bus@32,bus@2,abus@32"),
     "e2d-s38a": ("s4_K8", K8, "topo_none,topo_all,topo_hypercube,topo_bistar,topo_inheavy"),
     "e2d-s38b": ("s4_K8", K8, "topo_ring,topo_outheavy,topo_ring@loop2,topo_cycle,topo_cycle@loop2"),
+    # fresh run names: every comparison stays inside the Kaggle environment (local vs Kaggle drift ~0.01 bpb)
+    "e2d-s38c": ("s38_K8", K8, "topo_none,topo_all,topo_hypercube,topo_bistar"),
+    "e2d-s38d": ("s38_K8", K8, "topo_ring,topo_inheavy,topo_outheavy,topo_ring@loop2,topo_cycle,topo_cycle@loop2"),
+    "e2d-s39c": ("s39_bus_K8", K8, "topo_circ2,abus@16,abus@64,bus@64,topo_hypercube"),
     "e2d-s40a": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_all,topo_ring"),
     "e2d-s40b": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_cycle,topo_circ2"),
 }
