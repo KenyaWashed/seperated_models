@@ -217,3 +217,6 @@ mean of members' logits (max diff 5e-5, SmolLM2-135M + -Instruct). Members froze
 trainable low-rank connectors y_i += sum_j M_ij B_ij A_j x_j, B = 0 (still exact). kind=cross (members read each other)
 vs diag (same budget as per-member LoRA, control). Target: Qwen2.5-0.5B + Qwen2.5-0.5B-Instruct (~1B, matched to
 HRM-Text-1B) healed on FineWeb-Edu on Kaggle 2xT4 (scripts/gpu/heal_hf.py, scripts/kaggle/make_hf_kernels.py).
+## Kaggle GPU: expert pretraining for the GPT-2-small-shape merge (gpt2s preset: 4 experts d192 x 12 layers)
+e2d-experts-23 (2xT4, ~4.8 h, ~1.2e9 FineWeb-Edu tokens per expert): expert 2 val loss 4.755 (ppl 116),
+expert 3 val loss 4.761 (ppl 117) on the WikiText-103 val slice. e2d-experts-01 still running.
