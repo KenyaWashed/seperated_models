@@ -352,3 +352,6 @@ after training; the checkpoints are in the output. e2d-heal pushed (merge 4 expe
 More experts keep helping: none 2.454 (K=8) -> 2.338 (K=16) -> 2.255 (K=32); ring 2.157 -> 2.046 -> 1.980.
 ### e2d-hfsmoke (CPU pipeline check of the pretrained merge): the ensemble step works (val 3.246 = exact merge), but the
 two heal processes never finished; Kaggle cancelled the kernel at 12 h. Reproducing locally to find the hang.
+Diagnosis: heal_hf on CPU peaks at ~6 GB while merging, then jumps past 11 GB once FineWeb streaming starts (OOM-killed
+locally). On the Kaggle CPU kernel, two such processes ran side by side in 30 GB, which most likely thrashed instead of
+dying. Fix: heal_hf --data wikitext103 (small parquet files loaded once) for memory-light healing; the generator gains --data.

@@ -41,8 +41,14 @@ def val():
 
 
 def stream():
-    name, cfg = (a.data.split(":") + [None])[:2]
-    ds = load_dataset(name, name=cfg, split="train", streaming=True).shuffle(seed=0, buffer_size=1000)
+    if a.data == "wikitext103":  # light: 2 small parquet files loaded once (FineWeb streaming can hold GBs of row groups)
+        import random as _r
+        ds = load_dataset("Salesforce/wikitext", data_files={"train": "wikitext-103-raw-v1/train-*.parquet"}, split="train")
+        txt = ds["text"]; blocks = ["".join(txt[i:i + 200]) for i in range(0, len(txt), 200)]; _r.Random(0).shuffle(blocks)
+        ds = ({"text": b} for _ in range(1000) for b in blocks)
+    else:
+        name, cfg = (a.data.split(":") + [None])[:2]
+        ds = load_dataset(name, name=cfg, split="train", streaming=True).shuffle(seed=0, buffer_size=1000)
     buf, need = [], a.bs * (a.T + 1); eot = tok.eos_token_id or 0
     import random; rng = random.Random(0)
     if a.mix > 0:
