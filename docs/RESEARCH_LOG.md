@@ -235,3 +235,8 @@ the unbalanced learned graph also beats its prediction (edge identity matters on
 Stage 38 (queued after Stage 35): pre-registered predictions for new 24-edge unbalanced graphs (see stage38.sh).
 (Mon 08:32 UTC: container restart killed all local jobs. scripts/stages/resume2.sh resumes them SEQUENTIALLY:
 Stage 33 K4 tail -> Stage 35 -> Stage 38 -> Stage 34 heals. The paused PTB dense run is dropped: lowest priority.)
+## Stage 39 — BUS connectors: composition at cost LINEAR in K (e2d/bus.py; running)
+Each merged linear gets one shared rank-r channel: expert j writes A_j x_j, expert i reads B_i * sum_{j!=i} A_j x_j
+(B=0: exact ensemble at init, verified 4e-8). Cost K r (d_in + d_out) vs K(K-1) d^2 for all-to-all.
+PRE-REGISTERED: the local degree law treats the bus as d_in = d_out = K-1 => predicts bus ~ all-to-all (2.03) if link
+rank is not the bottleneck; a parameter-count view predicts bus@8 (1/4 of ring's params) worse than ring (2.144).

@@ -41,7 +41,7 @@ else:
 m = m.to(dev).eval(); NP = sum(p.numel() for p in m.parameters())
 if HFM:  # merged members: count the members' weights (diagonal blocks), the connectors' live blocks, embeddings and head
     NP = sum(p.numel() for n_, p in m.named_parameters() if not n_.endswith(".B")) + sum(b.numel() for n_, b in m.named_buffers() if n_.endswith("Wb")) \
-        + sum(int(mod.M.sum()) * mod.dout * mod.r for mod in m.modules() if hasattr(mod, "M"))
+        + sum((mod.B.numel() if mod.bus else int(mod.M.sum()) * mod.dout * mod.r) for mod in m.modules() if hasattr(mod, "M"))
 
 
 @torch.no_grad()

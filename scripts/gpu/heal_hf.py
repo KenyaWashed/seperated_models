@@ -23,7 +23,7 @@ big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=torch.float32) for
 half = torch.float16 if dev == "cuda" else torch.float32
 big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind)
 for q in params: q.data = q.data.float()
-n_eff = sum(m.M.sum().item() * m.dout * m.r + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))
+n_eff = sum((m.B.numel() if m.bus else m.M.sum().item() * m.dout * m.r) + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))
 print(f"merged {len(names)} members; connector params (effective) {n_eff/1e6:.2f}M", flush=True)
 
 w = load_dataset("Salesforce/wikitext", data_files={"validation": "wikitext-103-raw-v1/validation-*.parquet"}, split="validation")

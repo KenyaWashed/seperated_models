@@ -43,15 +43,17 @@ class CrossLinear(nn.Module):
         W = base.weight.data  # keep only the K diagonal blocks: K x less memory and compute than the dense zeros
         self.register_buffer("Wb", torch.stack([W[i * self.dout:(i + 1) * self.dout, i * self.din:(i + 1) * self.din] for i in range(K)]).clone())
         self.register_buffer("bias", None if base.bias is None else base.bias.data.clone())
-        self.register_buffer("M", torch.tensor(M, dtype=torch.float32))
+        self.register_buffer("M", torch.ones(K, K) - torch.eye(K) if M == "bus" else torch.tensor(M, dtype=torch.float32))
         self.A = nn.Parameter(torch.randn(K, r, self.din, device=W.device) / self.din ** 0.5)
-        self.B = nn.Parameter(torch.zeros(K, K, self.dout, r, device=W.device))
+        self.bus = M == "bus"  # bus: one shared rank-r channel, B per READER (cost linear in K)
+        self.B = nn.Parameter(torch.zeros(*((K,) if self.bus else (K, K)), self.dout, r, device=W.device))
 
     def forward(self, x):
         s = x.shape[:-1]; xg = x.view(*s, self.K, self.din)
         y = torch.einsum("...kd,kod->...ko", xg, self.Wb.to(x.dtype))
         z = torch.einsum("...kd,krd->...kr", xg.to(self.A.dtype), self.A)
-        y = y + torch.einsum("...jr,ijor,ij->...io", z, self.B, self.M).to(y.dtype)
+        if self.bus: y = y + torch.einsum("...ir,ior->...io", z.sum(-2, keepdim=True) - z, self.B).to(y.dtype)
+        else: y = y + torch.einsum("...jr,ijor,ij->...io", z, self.B, self.M).to(y.dtype)
         y = y.reshape(*s, self.K * self.dout)
         return y if self.bias is None else y + self.bias.to(y.dtype)
 
@@ -95,6 +97,7 @@ LINEARS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down
 
 
 def pattern(kind, K):
+    if kind == "bus": return "bus"
     return [[1 if (i != j if kind == "cross" else i == j if kind == "diag" else True) else 0 for j in range(K)] for i in range(K)]
 
 
