@@ -13,6 +13,7 @@ p.add_argument("--r", type=int, default=64); p.add_argument("--steps", type=int,
 p.add_argument("--bs", type=int, default=8); p.add_argument("--T", type=int, default=1024); p.add_argument("--accum", type=int, default=2)
 p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--out", default="/kaggle/working/hf_cross")
 p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT"); p.add_argument("--hours", type=float, default=8.5)
+p.add_argument("--mix", type=float, default=0.0, help="fraction of documents from the suite's TRAIN splits (e2d/bench_mix.py)")
 p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
@@ -43,8 +44,13 @@ def stream():
     name, cfg = (a.data.split(":") + [None])[:2]
     ds = load_dataset(name, name=cfg, split="train", streaming=True).shuffle(seed=0, buffer_size=1000)
     buf, need = [], a.bs * (a.T + 1); eot = tok.eos_token_id or 0
+    import random; rng = random.Random(0)
+    if a.mix > 0:
+        from e2d.bench_mix import stream as bstream
+        bs_ = bstream()
     for ex in ds:
-        buf += tok(ex["text"])["input_ids"] + [eot]
+        txt = next(bs_) if a.mix > 0 and rng.random() < a.mix else ex["text"]  # mix = fraction of DOCUMENTS (suite docs are short)
+        buf += tok(txt)["input_ids"] + [eot]
         while len(buf) >= need:
             t = torch.tensor(buf[:need]).view(a.bs, a.T + 1); buf = buf[need:]; yield t[:, :-1], t[:, 1:]
 

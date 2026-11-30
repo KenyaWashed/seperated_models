@@ -24,6 +24,17 @@ class HFGroupRMSNorm(nn.Module):
         return self.weight * v.view(s).to(dt)
 
 
+class HeadNorm(nn.Module):
+    """Qwen3-style per-head q/k RMSNorm for a merge: input (..., K*n_heads, head_dim); member k's heads use weight[k]."""
+    def __init__(self, K, eps, weight):
+        super().__init__(); self.K, self.eps = K, eps; self.weight = nn.Parameter(weight.clone())  # K x head_dim
+
+    def forward(self, x):
+        s = x.shape; dt = x.dtype; v = x.float().view(*s[:-2], self.K, s[-2] // self.K, s[-1])
+        v = v * torch.rsqrt(v.pow(2).mean(-1, keepdim=True) + self.eps)
+        return (self.weight[:, None, :] * v).view(s).to(dt)
+
+
 class CrossLinear(nn.Module):
     """A frozen block-diagonal linear plus low-rank connectors between member groups."""
     def __init__(self, base, K, r, M):
@@ -58,11 +69,12 @@ def merge_hf(models, dtype=torch.float32):
     cfg.hidden_size, cfg.num_attention_heads, cfg.num_key_value_heads = K * D, K * H, K * KV
     cfg.intermediate_size = K * c0.intermediate_size; cfg.head_dim = hd; cfg.tie_word_embeddings = False
     big = models[0].__class__(cfg).to(dtype)
-    sd = [m.state_dict() for m in models]; out = {}
+    sd = [m.state_dict() for m in models]; out = {}; heads = {}
     for k, v in big.state_dict().items():
         src = [s[k] if k in s else (s["model.embed_tokens.weight"] if k == "lm_head.weight" else None) for s in sd]
         if k == "model.embed_tokens.weight": out[k] = torch.cat(src, 1)
         elif k == "lm_head.weight": out[k] = torch.cat(src, 1) / K
+        elif k.endswith("q_norm.weight") or k.endswith("k_norm.weight"): heads[k[:-7]] = torch.stack(src); out[k] = v
         elif k.endswith("norm.weight"): out[k] = torch.cat(src, 0)
         elif v.dim() == 2: out[k] = _bd(src)
         elif v.dim() == 1: out[k] = torch.cat(src, 0)  # q/k/v biases
@@ -71,7 +83,9 @@ def merge_hf(models, dtype=torch.float32):
     eps = getattr(c0, "rms_norm_eps", 1e-6)
     for name, mod in list(big.named_modules()):
         for cn, ch in list(mod.named_children()):
-            if "RMSNorm" in ch.__class__.__name__:
+            full = f"{name}.{cn}" if name else cn
+            if full in heads: setattr(mod, cn, HeadNorm(K, eps, heads[full].to(dtype)))
+            elif "RMSNorm" in ch.__class__.__name__:
                 setattr(mod, cn, HFGroupRMSNorm(K, D, eps, ch.weight.data))
     big.e2d_K = K
     return big
