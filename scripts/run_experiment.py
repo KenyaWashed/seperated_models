@@ -207,9 +207,10 @@ if __name__ == "__main__":
                               params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
             # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
-            tn, _, lay = meth[5:].partition("@")
-            lo, hi = (map(int, lay[1:].split("-")) if lay else (0, a.L))
+            tn, _, lay = meth[5:].partition("@"); R = int(lay[4:]) if lay.startswith("loop") else 1
+            lo, hi = (map(int, lay[1:].split("-")) if lay.startswith("L") else (0, a.L))
             A = topology(tn, a.K, seed=a.seed); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            if R > 1: big.set_loops(R)  # topo_<name>@loopR: same wiring, block stack reused R times (multi-hop per pass)
             masks = {}
             for l, b in enumerate(big.blocks):
                 for n in ("qkv", "o", "fc", "pr"):
