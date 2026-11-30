@@ -1,0 +1,22 @@
+=== Sun Nov 29 00:53:31 2026 args {'name': 's15_K2', 'K': 2, 'd': 128, 'L': 4, 'h': 4, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,heal_diag,dense_flop', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+phase A done 448s
+smalls [2.119876075127199, 2.2343983649666534]
+ens: 1.9780466838197646 (5s)
+  step 120 train 1.862 val 1.9981 (35s)
+  step 240 train 1.572 val 1.9440 (67s)
+  step 360 train 1.568 val 1.9072 (102s)
+  step 480 train 1.461 val 1.8663 (134s)
+  step 600 train 1.518 val 1.8477 (167s)
+heal_cross: (600, 1.8477492050713484) (171s)
+  step 120 train 1.694 val 2.0274 (35s)
+  step 240 train 1.900 val 1.9908 (67s)
+  step 360 train 1.696 val 1.9356 (100s)
+  step 480 train 1.648 val 1.8848 (134s)
+  step 600 train 1.579 val 1.8677 (165s)
+heal_diag: (600, 1.867735968194944) (168s)
+  step 270 train 2.970 val 2.9621 (67s)
+  step 540 train 2.245 val 2.5216 (137s)
+  step 810 train 2.132 val 2.2303 (207s)
+  step 1080 train 1.643 val 2.0528 (278s)
+  step 1350 train 1.650 val 1.9742 (344s)
+dense_flop: (1350, 1.9741523717339324) (344s)

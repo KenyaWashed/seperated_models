@@ -1,0 +1,275 @@
+"""Stage experiments. Usage: python exp/run.py --name s1 [--K 4 --d 64 --L 4 --T 1500 --H 500 ...]
+Phase A (parallel, independent "Kaggle workers"): train K small GPTs on disjoint shards.
+Phase B: compose them with several methods and heal; compare with dense baselines.
+"""
+import argparse, json, os, sys, time, math, copy
+import torch, torch.multiprocessing as mp
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from e2d import *
+import torch.nn.functional as F
+
+p = argparse.ArgumentParser()
+p.add_argument("--name", default="s1"); p.add_argument("--K", type=int, default=4)
+p.add_argument("--d", type=int, default=64); p.add_argument("--L", type=int, default=4)
+p.add_argument("--h", type=int, default=2); p.add_argument("--seq", type=int, default=128)
+p.add_argument("--bs", type=int, default=32); p.add_argument("--T", type=int, default=1500)
+p.add_argument("--H", type=int, default=500); p.add_argument("--lr", type=float, default=3e-3)
+p.add_argument("--hlr", type=float, default=1e-3); p.add_argument("--shard", default="domain")
+p.add_argument("--methods", default="ens,heal_full,heal_cross,dense_H,dense_flop,dense_G")
+p.add_argument("--seed", type=int, default=0)
+p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, default=300)
+p.add_argument("--data_dir", default="data"); p.add_argument("--data_glob", default="/usr/lib/python3.13/**/*.py")
+p.add_argument("--save", action="store_true")
+p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train on ALL data, the rest on K-g domain shards (role study)")
+p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
+a = p.parse_args()
+OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
+logf = open(f"{OUT}/log.txt", "a")
+def log(s): print(s); logf.write(s + "\n"); logf.flush()
+
+
+def worker(k):
+    torch.set_num_threads(1); torch.manual_seed(1000 * a.seed + k)
+    if k < a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1, shard_mode=a.shard, seed=k)
+    elif a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=k - a.generalist, n_shards=a.K - a.generalist, shard_mode=a.shard, seed=k)
+    else: D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=k)
+    m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+    if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
+    train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
+    torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def cross_only(big, G):
+    """Freeze everything except cross-group blocks (at granularity G), norms and head."""
+    masks = {}
+    for b in big.blocks:
+        for n in ("qkv", "o", "fc", "pr"):
+            w = getattr(b, n).weight; masks[w] = offdiag_mask(w, G, 3 if n == "qkv" else 1)
+    big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+    def hook():
+        for w, M in masks.items():
+            if w.grad is not None: w.grad.mul_(M)
+    return hook, [q for q in big.parameters() if q.requires_grad]
+
+
+def load_smalls():
+    ms = []
+    for k in range(a.K):
+        m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); m.load_state_dict(torch.load(f"{OUT}/small{k}.pt")); ms.append(m)
+    return ms
+
+
+if __name__ == "__main__":
+    build_corpus(a.data_dir, a.data_glob)
+    log(f"=== {time.ctime()} args {vars(a)}")
+    if not all(os.path.exists(f"{OUT}/small{k}.pt") for k in range(a.K)):
+        t = time.time()
+        if a.seed_steps and not os.path.exists(f"{OUT}/seed.pt"):
+            torch.set_num_threads(4); torch.manual_seed(a.seed + 77)
+            sm_ = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); train(sm_, Data(d=a.data_dir, seq=a.seq, seed=77), a.seed_steps, bs=a.bs, lr=a.lr)
+            torch.save(sm_.state_dict(), f"{OUT}/seed.pt"); log(f"seed model trained {time.time()-t:.0f}s")
+        ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
+        [q.start() for q in ps]; [q.join() for q in ps]
+        log(f"phase A done {time.time()-t:.0f}s")
+    torch.set_num_threads(4)
+    D = Data(d=a.data_dir, seq=a.seq, seed=a.seed + 7); vb = D.val_batches(bs=32, n=30)
+    res = json.load(open(f"{OUT}/res.json")) if os.path.exists(f"{OUT}/res.json") else {}
+    def save(): json.dump(res, open(f"{OUT}/res.json", "w"), indent=1)
+    S = load_smalls()
+    ps_small = S[0].nparams()
+    res["small_each"] = [evaluate(m, vb) for m in S]; res["params_small"] = ps_small
+    log(f"smalls {res['small_each']}")
+    c_s = 12 * a.L * a.d ** 2; c_b = 12 * a.L * (a.K * a.d) ** 2  # approx per-token FLOP ratio
+    ev = max(1, a.H // 5)
+    for meth in a.methods.split(","):
+        if meth in res: continue
+        t = time.time(); torch.manual_seed(a.seed)
+        if meth == "ens":
+            res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
+            res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
+        elif meth.startswith("heal"):
+            mb, _, hopt = meth.partition("@"); hl_ = float(hopt[3:]) if hopt.startswith("hlr") else a.hlr
+            big = merge_width(S); res["params_big"] = big.nparams()
+            res[meth + "_init"] = evaluate(big, vb)
+            hook, params = None, None
+            if mb in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn
+                masks = {}
+                for b in big.blocks:
+                    for lin, ch in ((b.qkv, 3), (b.o, 1), (b.fc, 4 if False else 1), (b.pr, 1)):
+                        M = offdiag_mask(lin.weight, a.K, 3 if lin is b.qkv else 1)
+                        masks[lin.weight] = M if mb == "heal_cross" else 1 - M
+                if mb == "heal_cross": big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+                def hook():
+                    for w, M in masks.items():
+                        if w.grad is not None: w.grad.mul_(M)
+                params = [q for q in big.parameters() if q.requires_grad]
+            if mb.startswith("heal_lr"):  # e.g. heal_lr16
+                params = add_lowrank(big, int(mb[7:]))
+                res[meth + "_trainable"] = sum(q.numel() for q in params)
+            if mb.startswith("heal_dlr"):  # trainable block-diag experts + rank-r dense connectors
+                masks = {}
+                for b in big.blocks:
+                    for n in ("qkv", "o", "fc", "pr"):
+                        w = getattr(b, n).weight
+                        masks[w] = 1 - offdiag_mask(w, a.K, 3 if n == "qkv" else 1)
+                add_lowrank(big, int(mb[8:]))
+                for w in masks: w.requires_grad_(True)
+                big.emb.weight.requires_grad_(True); big.pos.requires_grad_(True)
+                def hook():
+                    for w, M in masks.items():
+                        if w.grad is not None: w.grad.mul_(M)
+                params = [q for q in big.parameters() if q.requires_grad]
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=hl_, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=params, log=log)
+        elif meth in ("route", "stack"):  # non-width arrangements of the same frozen experts
+            from e2d.compose import Router, Stack
+            big = (Router if meth == "route" else Stack)(load_smalls()); torch.manual_seed(a.seed + 7)
+            res[meth + "_init"] = evaluate(big, vb)
+            res[meth + "_trainable"] = sum(q.numel() for q in big.parameters() if q.requires_grad)
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("topo_learn"):  # LEARNED topology: group-lasso on connector blocks, keep top-m edges, re-heal
+            lam = float(meth.split("@")[1]) if "@" in meth else 1e-3
+            big = merge_width(S); torch.manual_seed(a.seed + 7); G = a.K
+            blocks = []  # (weight, rows, cols, (i, j), layer)
+            per_layer = meth.startswith("topo_learnL")
+            for li, b in enumerate(big.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight; ch = 3 if n == "qkv" else 1; do, di = w.shape[0] // (G * ch), w.shape[1] // G
+                    for c in range(ch):
+                        for i in range(G):
+                            for j in range(G):
+                                if i != j: blocks.append((w, slice(c * G * do + i * do, c * G * do + (i + 1) * do), slice(j * di, (j + 1) * di), (i, j), li))
+            masks = {w: offdiag_mask(w, G, 3 if w.shape[0] == 3 * w.shape[1] else 1).bool() for w, *_ in blocks}
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+                with torch.no_grad():
+                    for w, r, c, *_ in blocks:  # group-lasso subgradient lam * W_b / ||W_b||
+                        Wb = w[r, c]; nb = Wb.norm()
+                        if nb > 0: w.grad[r, c] += lam * Wb / nb
+            nL = len(big.blocks); kind = meth[10:11] if meth[10:11] in "LRBA" else ""  # L per layer, R in-degree, B balanced, A anti-balanced
+            prev = f"topo_learn@{lam:g}_score" if f"topo_learn@{lam:g}_score" in res else ("topo_learn@1e-3_score" if lam == 1e-3 and "topo_learn@1e-3_score" in res else None)
+            if prev and kind in "RBA" and kind:  # reuse the group-lasso block norms of the plain learned run
+                score = res[prev]; log(f"reusing block scores of {prev}")
+                if not isinstance(score[0][0], list): score = [score]  # older runs stored the layer-summed 8x8 scores
+            else:
+                res[meth + "_dense"] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
+                                             params=[q for q in big.parameters() if q.requires_grad], log=log)
+                score = [[[0.0] * G for _ in range(G)] for _ in range(nL)]
+                with torch.no_grad():
+                    for w, r, c, (i, j), li in blocks: score[li][i][j] += w[r, c].pow(2).sum().item()
+            m_ = sum(map(sum, topology("ring", G)))
+            def top_adj(sc):
+                top = sorted(((sc[i][j], i, j) for i in range(G) for j in range(G) if i != j), reverse=True)[:m_]
+                A_ = [[0] * G for _ in range(G)]
+                for _, i, j in top: A_[i][j] = 1
+                return A_
+            def row_adj(sc, dg):  # every expert reads its dg highest-scoring others (in-degree regular)
+                A_ = [[0] * G for _ in range(G)]
+                for i in range(G):
+                    for j in sorted((j for j in range(G) if j != i), key=lambda j: -sc[i][j])[:dg]: A_[i][j] = 1
+                return A_
+            def bal_adj(sc, dg, sgn=1):  # in = out = dg; local search over degree-preserving edge swaps, random restarts
+                best, bv = None, None
+                for s_ in range(20):
+                    A_ = topology(f"reg{s_}", G) if dg == 2 else topology("ring", G)
+                    val = lambda A: sgn * sum(sc[i][j] for i in range(G) for j in range(G) if A[i][j])
+                    imp = True
+                    while imp:
+                        imp = False; E_ = [(i, j) for i in range(G) for j in range(G) if A_[i][j]]
+                        for (i, j) in E_:
+                            for (k, l) in E_:
+                                if len({i, k}) < 2 or len({j, l}) < 2 or i == l or k == j or A_[i][l] or A_[k][j] or not A_[i][j] or not A_[k][l]: continue
+                                if sgn * (sc[i][l] + sc[k][j] - sc[i][j] - sc[k][l]) > 1e-12:
+                                    A_[i][j] = A_[k][l] = 0; A_[i][l] = A_[k][j] = 1; imp = True
+                    if bv is None or val(A_) > bv: best, bv = [r[:] for r in A_], val(A_)
+                return best
+            tot = [[sum(sl[i][j] for sl in score) for j in range(G)] for i in range(G)]
+            dg = m_ // G
+            if kind == "R": AL = [row_adj(tot, dg)] * nL
+            elif kind in "BA" and kind: AL = [bal_adj(tot, dg, 1 if kind == "B" else -1)] * nL
+            else: AL = [top_adj(score[l]) for l in range(nL)] if per_layer else [top_adj(tot)] * nL  # per-layer or shared graph
+            res[meth + "_score"] = score; res[meth + "_adj"] = AL
+            log(f"learned adjacency (top {m_} edges{' per layer' if per_layer else ''}): {AL if per_layer else AL[0]}")
+            big = merge_width(S); torch.manual_seed(a.seed + 7); masks = {}
+            for li, b in enumerate(big.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight; masks[w] = topo_mask(w, G, AL[li], 3 if n == "qkv" else 1)
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook2():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook2,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
+            # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
+            tn, _, lay = meth[5:].partition("@")
+            lo, hi = (map(int, lay[1:].split("-")) if lay else (0, a.L))
+            A = topology(tn, a.K, seed=a.seed); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            masks = {}
+            for l, b in enumerate(big.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w = getattr(b, n).weight
+                    masks[w] = topo_mask(w, a.K, A, 3 if n == "qkv" else 1) if lo <= l < hi else torch.zeros_like(w, dtype=torch.bool)
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            res[meth + "_edges"] = int(sum(map(sum, A)))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
+            f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
+            big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
+            h1 = int(a.H * f); hk, ps_ = cross_only(big, a.K)
+            c1 = train(big, D, h1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, h1 // 3), log=log, grad_hook=hk, params=ps_)
+            for q in big.parameters(): q.requires_grad_(True)
+            c2 = train(big, D, a.H - h1, bs=a.bs, lr=a.hlr * 0.5, warm=20, vb=vb, eval_every=max(1, (a.H - h1) // 3), log=log)
+            res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
+        elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
+            assert a.K == 4
+            pairs = []
+            for i in range(0, a.K, 2):
+                pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
+                hk, ps_ = cross_only(pm, 2) if meth == "hierc" else (None, None)
+                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log, grad_hook=hk, params=ps_)
+                res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
+            big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
+            hk, ps_ = cross_only(big, 2) if meth == "hierc" else (None, None)
+            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log, grad_hook=hk, params=ps_)
+        elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
+            sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+            if os.path.exists(sp): m1.load_state_dict(torch.load(sp))
+            else:
+                torch.manual_seed(a.seed + 99); m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+                train(m1, Data(d=a.data_dir, seq=a.seq, seed=99), a.K * a.T, bs=a.bs, lr=a.lr); torch.save(m1.state_dict(), sp)
+            res["single_long"] = evaluate(m1, vb)
+            big = merge_width([m1] * a.K)
+            with torch.no_grad():  # break symmetry: tiny noise on cross blocks
+                for b in big.blocks:
+                    for n in ("qkv", "o", "fc", "pr"):
+                        w = getattr(b, n).weight; w.add_(1e-3 * torch.randn_like(w) * offdiag_mask(w, a.K, 3 if n == "qkv" else 1))
+            res[meth + "_init"] = evaluate(big, vb)
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("dense"):
+            base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
+            G = a.K if base == "dense_G" else 1
+            d = a.d if G > 1 else a.d * a.K
+            h = a.h if G > 1 else a.h * a.K
+            steps = a.H
+            lr_ = float(opt_[2:]) if opt_.startswith("lr") else a.lr
+            if base == "dense_long": steps = int(a.H * float(opt_[1:]))
+            if base == "dense_flop":  # same total FLOPs as K*T small steps + H heal steps
+                steps = int(a.H + a.K * a.T * c_s / c_b)
+            m = GPT(G=G, d=d, L=a.L, h=h, T=a.seq)
+            res[meth] = train(m, D, steps, bs=a.bs, lr=lr_, vb=vb, eval_every=max(1, steps // 5), log=log)
+        if a.save and meth != "ens":  # keep final models for benchmark evaluation
+            fm = m if meth.startswith("dense") else big
+            torch.save({"cfg": fm.cfg, "state": fm.state_dict()}, f"{OUT}/{meth}.pt")
+        log(f"{meth}: {res[meth] if not isinstance(res[meth], list) else res[meth][-1]} ({time.time()-t:.0f}s)")
+        save()
+    save()

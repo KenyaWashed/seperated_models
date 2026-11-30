@@ -1,0 +1,224 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\usepackage[numbers]{natbib}
+\newcommand{\E}{\textsc{E2D}}
+\title{Ensemble-to-Dense: Growing a Large Language Model from Independently Trained Small Models without a Scaffold}
+\author{Anonymous}
+\date{Draft --- \today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a large language model be assembled from small models trained \emph{completely independently}, for example one per free, memory-limited GPU session, without communication and without a pretrained scaffold?
+\emph{Mixture of Training} (MoT)~\cite{sabry2026mot} recently showed that layer blocks trained inside a frozen pretrained scaffold can be reassembled into a working model. However, MoT needs a scaffold of the target size, and its blocks never co-adapt.
+We propose \E{} (Ensemble-to-Dense), a \emph{function-preserving width merge}. $K$ small GPTs of width $d$ become one GPT of width $Kd$ whose block-diagonal weights, group-wise normalization and group-aligned attention heads make it \emph{exactly} the logit ensemble of the small models at initialization. A short healing phase then learns the zero-initialized cross-model connections.
+\E{} therefore starts from, and can only improve on, the ensemble, and requires neither synchronization nor a scaffold.
+On byte-level language modeling, \E{} beats a dense model of the merged size trained from scratch with equal total FLOPs in all 11 settings we test (e.g.\ 1.592 vs.\ 1.637 bits/byte), including a 13M-parameter width-512 model (1.502 vs.\ 1.562), and 14--83\% of its compute runs on parallel, communication-free workers.
+A control that fine-tunes the experts jointly without cross connections is 0.03--0.23 bpb worse, so the learned inter-model connections, not merely extra training, drive the gain.
+We also report a \emph{crossover}. When per-worker budgets are small, growing a single small model trained $K\times$ longer (sequentially) is better. Once small models approach their capacity limit, independent experts win even at equal FLOPs, while using $K\times$ less wall-clock.
+Low-rank connectors, a cheaper alternative, are not sufficient. In contrast, \emph{sparse but well-arranged} connectors are. Treating the connection topology as an architectural choice, a ring or a learned hub-like graph recovers 73--96\% of the all-to-all gain with a fraction of the connectors, while routing between experts or stacking them in series barely helps.
+\end{abstract}
+
+\section{Introduction}
+Training large models needs large, synchronized accelerators. Free platforms such as Kaggle and Colab instead offer many \emph{small, short, isolated} sessions (e.g.\ 16\,GB GPUs and 9--12\,h sessions).
+This motivates a research question: \emph{how can we turn many cheap, independent small-model training runs into one model that matches a dense model trained centrally?}
+
+Existing answers fall into three families.
+(i) \textbf{Modular/ensemble} approaches (BTM~\cite{li2022btm}, SmallTalk~\cite{filippova2024smalltalk}, HDEE~\cite{hdee2025}) keep the experts separate and route or ensemble at inference time; the experts never exchange internal features.
+(ii) \textbf{Upcycling to MoE} (BTX~\cite{sukhbaatar2024btx}) requires a common seed model and merges only feed-forward experts.
+(iii) \textbf{Scaffolded block training} (MoT~\cite{sabry2026mot}) trains layer blocks of the target model separately inside a frozen pretrained scaffold and reassembles them.
+MoT is closest to our goal, but its scaffold is itself a pretrained model of the target architecture (a chicken-and-egg cost), and blocks trained against a frozen context are never jointly adapted.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \E{}, an exact, function-preserving construction that grows $K$ independently trained small Transformers into one dense Transformer of $K\times$ width (and $K^2\times$ per-layer parameters), initialized at their logit ensemble (\S\ref{sec:method}).
+\item Healing strategies: full healing, and \emph{cross-only} healing in which the original experts are frozen and only the new inter-model connections are trained.
+\item A controlled study, at equal wall-clock and equal FLOPs, against dense training, ensembles, architecture controls and a Net2Net-style \emph{grow-from-one} baseline (\S\ref{sec:exp}).
+\item An empirical \emph{crossover law}: the benefit of composing independent experts over sequentially training one model grows with the per-worker budget, i.e.\ precisely when small models saturate (\S\ref{sec:cross}).
+\item Negative results: low-rank cross connectors and shared-seed branching do not beat full-rank \E{}.
+\end{enumerate}
+
+\section{Method}\label{sec:method}
+\paragraph{Grouped Transformer.}
+A GroupedGPT with $G$ groups of width $d$ has hidden size $D=Gd$.
+All projections are full $D\times D$ (or $D\times 4D$) matrices.
+RMSNorm is applied \emph{per group} (statistics over each $d$-slice), and each attention head lies inside a single group.
+With $G=1$ this is a standard pre-norm GPT.
+
+\paragraph{Exact merge.}
+Given small models $f_1,\dots,f_K$ with identical configuration, we build the merged model as follows.
+Embeddings and positional embeddings are concatenated along the feature axis.
+Each linear map becomes block-diagonal, $W=\mathrm{diag}(W_1,\dots,W_K)$; fused QKV projections are laid out chunk-wise so that head $j$ of group $k$ is head $j$ of model $k$.
+The per-group norm weights are concatenated, and the LM head is $[U_1,\dots,U_K]/K$.
+Because group-wise RMSNorm, group-aligned attention and block-diagonal maps never mix groups, the residual stream of group $k$ evolves exactly as in $f_k$. Hence
+\begin{equation}
+\mathrm{logits}_{\text{merged}}(x)=\tfrac1K\textstyle\sum_k \mathrm{logits}_{f_k}(x)
+\end{equation}
+holds exactly at initialization (we measure a max error of $6\times10^{-7}$ in float32).
+
+\paragraph{Healing.}
+The off-diagonal blocks, which are zero at the merge, are the new \emph{inter-model connectors}. We study the following variants.
+\textbf{Full healing} trains all parameters.
+\textbf{Cross-only healing} masks gradients so that only off-diagonal blocks, norms and the head are trained; the experts' own weights stay frozen.
+This makes the merge a \emph{learned connection} between frozen small models, in the spirit of CALM~\cite{bansal2024calm}, but dense rather than cross-attention based.
+
+\paragraph{Relation to growth operators.}
+Net2Net~\cite{chen2016net2net} and LiGO~\cite{wang2023ligo} grow \emph{one} model. \E{} grows from \emph{many independently trained} models, so the extra width carries different, complementary features instead of duplicated ones.
+
+\section{Experiments}\label{sec:exp}
+%EXPERIMENTS
+\paragraph{Setup.}
+To make every result reproducible offline on CPU, we train byte-level LMs on a 10.4\,MB code corpus (the CPython~3.13 standard library), with a file-level train/validation split. We report validation bits per byte (bpb; lower is better).
+Phase A: $K$ workers train small GPTs ($d{=}64$, $L{=}4$, 2 heads per group) for $T$ steps on disjoint shards, either \emph{domain} shards (contiguous groups of top-level packages) or iid file shards.
+Phase B: the models are composed and healed for $H$ steps.
+Baselines:
+\textbf{Dense-H}, a dense model of the merged size trained from scratch for $H$ steps (equal phase-B wall-clock);
+\textbf{Dense-FLOP}, the same model trained with the total FLOPs of phases A and B;
+\textbf{Dense-G}, the grouped architecture trained from scratch (architecture control);
+and \textbf{Ensemble}, logit and probability averaging.
+
+\input{tables/results_tables}
+
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{figures/fig_long.pdf}
+\caption{Validation bpb vs.\ total training FLOPs (long regime, $H{=}2400$). \E{} starts \emph{exactly} at the ensemble after the merge and then overtakes dense training at equal FLOPs. The dense curve shows intermediate checkpoints of a single cosine run; the separate equal-FLOP run is shown dashed.}\label{fig:long}\end{figure}
+
+\paragraph{Main result (Table~\ref{tab:main}, Fig.~\ref{fig:long}).}
+Four 0.24M-parameter experts each reach about 2.56 bpb, and their logit ensemble reaches 2.25.
+After the exact merge into a 3.3M-parameter model, 600 healing steps reach 1.923 bpb (cross-only) and 1.930 (full). A dense model with the same total FLOPs reaches 2.104, so \E{} improves on it by 0.18 bpb. Tuning the dense learning rate does not close the gap ($10^{-3}$: 2.139; $6\times10^{-3}$: 2.325).
+The grouped architecture trained from scratch (Dense-G, 2.328) matches the standard dense model (2.341). The gain therefore comes from the composition, not from the group-wise normalization.
+
+\paragraph{The connectors matter.}
+\emph{Heal-diag} trains the same merged model for the same number of steps but keeps all cross-group blocks at zero, so it is a jointly fine-tuned ensemble. It reaches 2.020, recovering $\approx$70\% of the gain from ensemble to \E{}.
+The remaining 0.10 bpb comes from the zero-initialized connectors through which the experts read each other's features.
+Low-rank connectors on frozen experts reach 2.018 ($r{=}32$, 0.59M trainable parameters) without materializing the $K^2$ dense blocks.
+
+\paragraph{Long horizon (Table~\ref{tab:s3}).}
+With $H{=}2400$ the advantage persists. Full healing reaches 1.680 vs.\ 1.726 for dense at equal FLOPs, and vs.\ 1.696 for dense trained 3000 steps.
+Cross-only healing (1.705) falls behind full healing at long horizons, which suggests that the frozen experts eventually become a bottleneck.
+
+\paragraph{Shards and seeds.}
+With iid shards the experts are individually better (2.39 vs.\ 2.56) but less complementary (ensemble 2.207), and \E{} ends at a similar 1.936.
+A second seed reproduces every ordering (cross 1.921, diag 2.010, dense-FLOP 2.125).
+
+\subsection{When are independent experts better than one longer-trained model?}\label{sec:cross}
+A strong alternative to \E{} is Net2Net-style growth~\cite{chen2016net2net}. One small model is trained for $KT$ steps on all data, \emph{sequentially}, so it uses the same FLOPs as $K$ workers but takes $K\times$ longer. It is then duplicated $K$ times (with $10^{-3}$ noise on cross blocks to break symmetry) and healed identically (\emph{grow-from-one}).
+Figure~\ref{fig:cross} and Table~\ref{tab:crossnum} show a clear crossover.
+At $T{=}1500$, grow-from-one wins (1.867 vs.\ 1.923): the single small model is still far from saturated, and training it $4\times$ longer improves it from 2.56 to 1.90 bpb.
+At $T{=}3000$ the two methods tie (1.793 vs.\ 1.798).
+At $T{=}6000$, \E{} wins (1.704 vs.\ 1.743) even at equal FLOPs, because the single small model saturates (6k$\to$24k steps only improves it from 1.90 to 1.75), while independent experts keep adding complementary capacity.
+At $T{=}12000$ the gap widens further (1.643 vs.\ 1.700): the single model plateaus (1.699), and healing its duplicated copies no longer helps (1.700), whereas \E{} still gains 0.13 bpb over the ensemble.
+This is exactly the regime of free platforms, where each worker can train a small model to near saturation within one session.
+
+\begin{figure}[t]\centering\includegraphics[width=0.62\linewidth]{figures/fig_cross.pdf}
+\caption{Crossover ($K{=}4$, $H{=}600$, domain shards). \E{} beats dense training at equal FLOPs at every budget, and overtakes grow-from-one (which needs $4\times$ more sequential time) once small models approach saturation.}\label{fig:cross}\end{figure}
+
+\input{tables/cross_table}
+
+\emph{The crossover depends on the size of the small models.} At width 512 ($d{=}128$, $T{=}3$k), the single width-128 model trained for 12k steps already reaches 1.553 bpb, and healing its duplicates gives 1.559. Both beat \E{} (1.620), whose cross-only healing is in turn far ahead of dense training at equal FLOPs (1.864).
+Wider small models are far from saturated after 12k steps, so the point where independent experts start to pay off moves to larger per-worker budgets.
+With a 4$\times$ larger per-worker budget ($T{=}12$k), the ordering flips back. The single model trained for 48k steps reaches 1.528, grow-from-one 1.517, and \E{} 1.502, vs.\ 1.562 for dense training at equal FLOPs. The crossover therefore exists at both widths, and it shifts to larger budgets as the small models get bigger.
+In practice, \E{} is preferable when each worker can train its model close to its capacity, or when wall-clock time and the absence of communication are the binding constraints.
+
+\subsection{A second corpus}
+To test whether the findings depend on the corpus, we repeat the $T{=}6$k setting on a 54\,MB corpus of LaTeX packages (all \texttt{.sty} files in TeX Live), a different language with 1979 packages acting as domains.
+\E{} reaches 1.827 bpb (cross-only) and 1.835 (full), vs.\ 1.966 for the ensemble, 1.868 for heal-diag, 2.010 for dense training at equal FLOPs, and 1.855 for grow-from-one (whose single model, trained 24k steps, scores 1.860).
+All orderings from the code corpus carry over, and the margin over dense training is even larger (0.18 bpb).
+
+\subsection{Number of pieces and scale}
+\emph{Number of pieces.} At a fixed merged width of 256 ($T{=}1.5$k, $H{=}600$), we vary $K\in\{2,4,8\}$ with $d=256/K$. \E{} (cross-only) reaches 1.848 / 1.923 / 2.031 bpb, vs.\ 1.974 / 2.104 / 2.211 for dense training at equal FLOPs.
+Absolute quality drops as pieces get smaller, since each worker has less capacity and data. However, the margin over dense training does not shrink (0.13 / 0.18 / 0.18), while the parallel share of compute grows.
+\emph{Scale-up.} Merging four width-128 models into a width-512 GPT ($\approx$13M parameters, $T{=}3$k, $H{=}600$) gives 1.620 (cross-only) and 1.623 (full), vs.\ 1.768 for the ensemble and 1.635 for heal-diag.
+Dense training at equal FLOPs diverges at our default LR ($3{\times}10^{-3}$). Its best result over $\{10^{-3}, 5{\times}10^{-4}\}$ is 1.864, so \E{}'s margin \emph{widens} with scale, to 0.24 bpb.
+
+\subsection{Negative results}
+\textbf{Low-rank connectors.}
+Keeping experts trainable but restricting cross connections to rank 32 (\emph{heal-dlr32}) gives 1.980 at $H{=}600$ (full: 1.930) and 1.792 at $H{=}2400$ (full: 1.680; dense-FLOP: 1.726).
+The cross-model pathways therefore need full rank, and \E{} is best viewed as a cheaper, parallel way to \emph{train} a dense model of the merged size, not as a cheap-inference ensemble.
+\textbf{Shared-seed branching.}
+Training a shared seed for 1500 steps before branching into 4 iid workers (as in BTM/BTX) yields stronger but more correlated experts (ensemble 2.003). The result (1.875) does not beat grow-from-one at lower FLOPs.
+
+\textbf{Hierarchical merging.}
+\E{} merges are composable: two merged models can be merged again exactly (we measure an error of $2\times10^{-7}$), which yields a tree of merges.
+Merging pairs (width 128, healed for 600 steps, which can run in parallel) and then the two pairs (width 256, 300 steps) uses the same FLOPs as flat \E{} with $H{=}600$, but 25\% less sequential time and $4\times$ less memory in the first level.
+It reaches 1.941 vs.\ 1.930 (flat full) at $T{=}1500$, and 1.721 vs.\ 1.704 at $T{=}6000$.
+Restricting both levels to cross-only training does not help (1.955 / 1.717).
+After every merge we observe a transient loss spike, which suggests that healing schedules tailored to already-trained models are an open problem.
+
+\textbf{Cross-then-full healing.}
+Training only the connectors for the first half (or quarter) of healing, then unfreezing all weights at half the LR, gives 1.939 at $T{=}1.5$k (cross-only: 1.923) and 1.710 at $T{=}6$k (cross-only: 1.704). Updating the experts' own blocks never helped in our experiments. The best use of healing compute is to learn the connectors while keeping the experts intact.
+
+\paragraph{Robustness to the healing learning rate.}
+Across healing learning rates $\{3\times10^{-4},10^{-3},3\times10^{-3}\}$, the default $10^{-3}$ is best or within 0.004 bpb of the best in all cases (cross: 1.983/1.923/1.927; full: 1.956/1.930/1.972; cross at $T{=}6$k: 1.715/1.704/1.733). The comparisons with dense training therefore do not hinge on tuning the healing learning rate.
+
+\section{Arrangement matters: the connection topology of composed experts}\label{sec:topo}
+Prior approaches to building a large model from independently trained small ones mostly differ in how the small models are \emph{trained} (in a scaffold~\cite{sabry2026mot}, branched from a seed~\cite{li2022btm,sukhbaatar2024btx}, or on separate data). They then join them in a fixed, simple way: averaging, routing, or one particular merge.
+We argue that the \emph{arrangement}, i.e.\ which expert may read which other expert, in which layers, and in which order, is a design dimension of its own.
+\E{} makes this dimension cleanly measurable. Any subset of the off-diagonal blocks can be designated trainable, and because all of them start at zero, \textbf{every connector topology starts from exactly the same function} (the ensemble). Topologies therefore differ only in what healing may learn.
+We freeze the experts and heal, for $H{=}600$ steps, only the connector blocks allowed by an adjacency matrix $A$ ($A_{ij}{=}1$: expert $i$ reads expert $j$, in every merged linear map), plus norms and head.
+The topologies are: none; a directed chain $i\leftarrow i{-}1$ (a pipeline); a star; a bidirectional ring; a random graph with as many edges as the ring; a hypercube; and all-to-all. We also restrict all-to-all to the bottom or top half of the layers.
+
+\input{tables/topo_table}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig_topo.pdf}
+\caption{Val bpb vs.\ trainable connector parameters for different wirings of the same frozen experts.}\label{fig:topo}\end{figure}
+
+Table~\ref{tab:topo} and Fig.~\ref{fig:topo} show three findings.
+(i) \emph{Gains are strongly sublinear in wiring.} With $K{=}8$, a ring recovers 73\% of the none$\to$all-to-all improvement with 29\% of the connector parameters, and a hypercube 83\% with 43\%. With $K{=}4$, even a one-directional chain recovers 73\% with 25\%.
+(ii) \emph{Structure, not only edge count, and the relevant structure is degree balance.} With 16 edges at $K{=}8$, the eight \emph{regular} graphs we tried score $2.149\pm0.006$. These are the ring, three rings over random permutations of the experts, and four random 2-regular digraphs in which every expert reads two and is read by two. Three irregular random graphs score $2.164\pm0.011$, and the worst of them has an expert that reads no one and two experts that no one reads.
+The ring itself is not special (2.144, within the regular spread), and ordering the ring by domain similarity does not help (Stage 27).
+What matters is that every expert both exports and imports information.
+(iv) \emph{A degree law.} Along regular graphs (every expert reads $d$ others and is read by $d$) at $K{=}8$, bpb falls from 2.452 ($d{=}0$) to 2.235 ($d{=}1$, a directed cycle), 2.144 (2), 2.102 (3), 2.072 (4), 2.034 (6) and 2.032 ($d{=}7$, all-to-all). Up to $d{=}4$ the remaining gap shrinks geometrically, by a factor $e^{-0.53}\!\approx\!0.59$ per extra link (Fig.~\ref{fig:degree}), and it collapses faster beyond that, so a degree of $\approx\!K/2$ already reaches all-to-all quality, and a degree of 2 reaches three quarters of it with $2/(K{-}1)$ of the connectors. Balance matters even at $d{=}1$: the 8-edge directed cycle beats the 7-edge chain (2.235 vs.\ 2.251), whose last expert is read by no one.
+\begin{figure}[t]\centering\includegraphics[width=0.46\linewidth]{figures/fig_degree.pdf}
+\caption{Degree law at $K{=}8$: remaining gap to all-to-all, $(\mathrm{bpb}_d-\mathrm{bpb}_{\mathrm{all}})/(\mathrm{bpb}_0-\mathrm{bpb}_{\mathrm{all}})$, for regular wirings (eight degree-2 graphs: ring, four random 2-regular graphs and three rings over permuted experts).}\label{fig:degree}\end{figure}
+(iii) \emph{Where to connect depends on the experts.} Weak, briefly trained domain experts ($K{=}8$, $T{=}1.5$k) profit most from links in the \emph{lower} layers (87\% of the gain vs.\ 76\% for the upper half). Strong experts ($K{=}4$, $T{=}6$k) need links only in the \emph{upper} layers (96\% of the gain with half the connectors, vs.\ 60\% for the lower half).
+\paragraph{Robustness.} The findings replicate on independently trained experts (seed 1, $K{=}4$, $T{=}1.5$k): none 2.131, chain 2.005, ring 1.948, all-to-all 1.921. Weak experts again prefer bottom-layer links (1.963 vs.\ 1.995 for the top half), the learned graph ties the ring (1.949), routing equals no connectors (2.130), and stacking is worse than the ensemble (2.348 vs.\ 2.244).
+The ring beats three different random graphs with the same 16 edges (2.144 vs.\ 2.169 / 2.173 / 2.151 at $K{=}8$). The margin is small for one of them, so we read this as a consistent but modest effect of structure.
+Layer placement composes with graph sparsity. For strong experts ($T{=}6$k), a ring restricted to the top two layers is as good as the full ring (1.719 vs.\ 1.718; bottom-only: 1.741) with half its connectors. For weak experts ($K{=}8$) the bottom-only ring is better (2.208 vs.\ 2.278). The best arrangement thus depends jointly on \emph{which} experts are linked and \emph{at which depth}, and the depth is set by how mature the experts are.
+
+\paragraph{Scale.} With width-128 experts merged into a width-512 model (13M parameters, $T{=}3$k), sparse arrangements are not merely close to all-to-all; they \emph{match or beat} it. Healing only norms and head gives 1.693; a ring gives 1.617 and all-to-all restricted to the top two layers gives 1.617, while full all-to-all gives 1.620. Each of the two sparse arrangements uses half to two thirds of the connectors. Since connector cost grows as $K^2$, a good arrangement becomes more valuable as experts get larger.
+
+\paragraph{Learned topology.} Instead of designing the graph, we let healing pick it: all-to-all connectors are trained with a group-lasso penalty on block norms, the $m$ strongest edges (summed over layers) are kept, with $m$ equal to the ring's edge count, and the model is healed again from the merge with only those edges.
+The learned graph matches or beats the best designed graph with the same budget ($K{=}8$: 2.147 vs.\ ring 2.144 and random 2.169; $K{=}4$: 1.709 vs.\ ring 1.718, within 0.003 of all-to-all with two thirds of the connectors).
+The learned graphs are hub-like: several experts read the most specialised experts, and some experts read no one.
+A control shows that the learned scores add little beyond degree balance. From the same block scores we build degree-balanced graphs, in which every expert reads 2 and is read by 2. One uses the \emph{highest} total score; the control uses the \emph{lowest}.
+The two perform the same ($K{=}8$: 2.146 vs.\ 2.147; $K{=}4$, $T{=}6$k: 1.705 vs.\ 1.702), and both equal the ring and random regular graphs.
+Fixing only the in-degree (every expert reads its 2 best partners) is worse at $K{=}8$ (2.157). The out-degrees then concentrate on two experts that almost everyone reads.
+At this budget, \emph{how many} links each expert sends and receives matters more than \emph{which} experts are linked; the one exception is a natural hub (see below).
+\paragraph{Non-width arrangements.} We compare against two arrangements of the same frozen experts.
+The first is a token-level \emph{router} over the experts' predictive distributions (zero-initialised, i.e.\ starting at the probability ensemble), the kind of simple joining used by BTX-style approaches.
+The second is a \emph{serial stack}, in which each expert reads the previous expert's output through a zero-initialised bridge, so that it starts at the last expert.
+Routing barely improves over healing only norms and head (1.772 vs.\ 1.782 at $K{=}4$; 2.481 vs.\ 2.452 at $K{=}8$). Stacking is worse than the plain ensemble (2.016 vs.\ 1.855; 2.793 vs.\ 2.680).
+The gain therefore comes specifically from \emph{layer-wise, parallel cross-connections} between experts, not from extra trainable parameters on top of a fixed combination.
+
+\paragraph{Heterogeneous arrangement.} The exact merge extends to experts of unequal width: the block layout, per-group norms and head simply use per-expert sizes, and the merged model again equals the ensemble at initialisation (error $10^{-7}$). We test a hub-and-spoke architecture: one wide generalist hub ($d{=}128$, all data) and four narrow domain specialists ($d{=}32$). It has the same phase-A compute and the same merged width (256) as the uniform $4{\times}d64$ arrangement.
+The hub alone reaches 2.177. With the experts frozen, healing gives the following (connector parameters in parentheses):
+none 2.154;
+spokes read the hub 2.090 (0.79M);
+hub reads the spokes 2.065 (0.79M);
+all-to-all 2.006 (2.16M);
+star plus a ring among the spokes 2.005 (1.97M);
+\textbf{star 1.994} (1.57M).
+In this heterogeneous system, the arrangement that matches its structure (the star) beats all-to-all with 27\% fewer connectors, and links between spokes add nothing.
+Information has to flow both ways. Of the two directions, the hub gathering from the specialists is worth more than the specialists consulting the hub.
+For uniform experts the picture is different: their best wiring is all-to-all, well ahead of a star centred on one expert (none 2.141, star 1.963, all-to-all 1.919). The best graph therefore follows the experts' roles: a star when there is a natural hub, and dense or balanced links among peers.
+At equal compute, the hub-and-spoke design still loses to uniform experts (best 1.994 vs.\ 1.919), because a token costs the wide hub $4\times$ the FLOPs of a $d{=}64$ expert, so three quarters of the budget buys only 1125 training steps where the uniform experts together take 6000. This is the same token-efficiency argument that favours E2D over a dense model.
+
+Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
+
+\section{Related Work}
+Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
+
+\section{Practical recipe for free platforms}
+We release two scripts. \texttt{train\_worker.py} trains expert $k$ on shard $k$ in any free session and saves a checkpoint. \texttt{merge\_and\_heal.py} loads the $K$ checkpoints, merges them exactly, and heals.
+Phase A needs no communication, no shared seed and no scaffold, and it only requires memory for one \emph{small} model.
+Workers can run in different sessions, on different days, or on different accounts of a team.
+Only phase B needs memory for the merged model, and it is short.
+
+\section{Limitations}
+Our experiments are at a very small scale (up to 13M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
+The merged model has $K^2\times$ per-layer parameters, so inference is more expensive than for any single expert.
+Our dense baselines are compared at equal FLOPs, but \E{}'s phase A is cheaper in \emph{memory} and needs no communication, which is the practical advantage on free platforms. A full accounting should also weigh the merged model's $K^2$ parameter growth.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

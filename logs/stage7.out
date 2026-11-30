@@ -1,0 +1,9 @@
+=== Sat Nov 28 21:05:18 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'grow1', 'seed': 0}
+smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]
+  step 120 train 1.901 val 2.0787 (32s)
+  step 240 train 1.651 val 2.0221 (63s)
+  step 360 train 1.620 val 1.9515 (93s)
+  step 480 train 1.520 val 1.9005 (124s)
+  step 600 train 1.531 val 1.8668 (155s)
+grow1: (600, 1.8667575875579603) (421s)
+QUEUE7_DONE

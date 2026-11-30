@@ -1,0 +1,9 @@
+=== Sun Nov 29 03:20:43 2026 args {'name': 's16_d128', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 3000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'grow1', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'seed_steps': 0}
+smalls [2.1828282606837197, 2.119655610567058, 2.136182931203038, 2.0998735067979895]
+  step 120 train 1.477 val 1.6884 (110s)
+  step 240 train 1.227 val 1.6546 (215s)
+  step 360 train 1.283 val 1.6108 (323s)
+  step 480 train 1.145 val 1.5808 (436s)
+  step 600 train 1.223 val 1.5590 (549s)
+grow1: (600, 1.5589754090449754) (1725s)
+QUEUE19_DONE

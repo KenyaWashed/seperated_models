@@ -1,0 +1,200 @@
+# Research log — E2D (Ensemble-to-Dense)
+
+Deadline: Sun 2026-11-29 23:59 ICT (16:59 UTC). Scheduled task resumes the loop every 2h.
+Gap from MoT (arXiv:2608.13277): needs frozen *pretrained scaffold* of target size; blocks never co-adapt.
+Our hypothesis: independently-trained small models can be grown, function-preservingly, into a
+wider dense model (exact ensemble at init) and healed cheaply -> beats dense training at equal FLOPs.
+
+## Stage 1 (s1_domain) — K=4, d=64, L=4, T=1500 small steps, H=600 heal steps, domain shards
+| method | val bpb |
+|---|---|
+| small (mean of 4) | 2.562 |
+| logit ensemble | 2.246 |
+| dense width-256, H steps (equal phase-B wall-clock) | 2.341 |
+| dense width-256, equal total FLOPs (975 steps) | 2.104 |
+| E2D heal_full | 1.930 |
+| E2D heal_cross (experts frozen, only cross blocks) | **1.923** |
+Finding: E2D beats equal-FLOP dense by 0.18 bpb; freezing experts loses nothing.
+Concerns -> Stage 2: (a) dense lr untuned; (b) is gain from cross-connections or just joint
+fine-tuning of experts on all data? (heal_diag control); (c) cheap low-rank connectors;
+(d) dense trained much longer (target "big model"); (e) iid vs domain shards; (f) seeds.
+
+## Stage 2 (same smalls) — controls
+| method | bpb |
+|---|---|
+| heal_diag (joint fine-tune of experts, cross blocks stay 0) | 2.020 |
+| heal_lr8 / heal_lr32 (frozen experts + low-rank dense connectors) | 2.081 / 2.018 |
+| dense equal-FLOP lr1e-3 / 3e-3 / 6e-3 | 2.139 / 2.104 / 2.325 |
+| dense 5H=3000 steps (~3x E2D FLOPs) | **1.696** |
+Findings: (1) cross connections give ~0.1 bpb on top of joint fine-tuning -> composition, not just
+more training; (2) dense lr already tuned; (3) the "big model" trained 3x longer still wins ->
+Stage 3 tests long healing (H=2400, equal FLOPs to dense 3000-ish).
+
+## Stage 3a (s3_long) — long healing H=2400 (same smalls)
+| method | total FLOPs (big-step eq.) | bpb |
+|---|---|---|
+| dense equal-FLOP (2775 steps) | 2775 | 1.726 |
+| dense 3000 steps (stage 2) | 3000 | 1.696 |
+| E2D heal_cross | 2775 (375 of it on parallel workers) | 1.705 |
+| E2D heal_full | 2775 | **1.680** |
+Finding: advantage persists at long horizon (-0.046 bpb vs equal-FLOP dense; beats dense with +8% FLOPs).
+Full healing overtakes cross-only at long horizon (frozen experts become a bottleneck).
+Note: big models show train/val gap (1.46 vs 1.73) -> data-limited regime (10MB corpus).
+
+## Stage 3b — iid shards & seed replication (H=600)
+iid: smalls 2.39 (better than domain 2.56), ens 2.207, heal_cross 1.936, heal_full 1.933, heal_diag 2.046.
+seed1 (domain): ens 2.244, heal_cross 1.921, heal_diag 2.010, dense_flop 2.125. Orderings replicate.
+
+## Stage 4 — scaling phase A
+T=6000 (4x longer small training, still parallel): smalls 2.24, ens 1.855, heal_cross 1.704, heal_full 1.711
+  -> total ~2100 dense-step FLOPs (1500 on parallel workers) beats dense 2775-step equal-FLOP (1.726).
+K=8, d=32 (merged width 256): smalls ~3.0, ens 2.680, heal_cross **2.031**, heal_diag 2.265, dense_flop(787) 2.211.
+  -> connectors worth 0.23 bpb with K=8 (vs 0.10 with K=4).
+Next: stage 5 heal_dlr (cheap inference), stage 6 equal-FLOP dense for T=6000 + long heal.
+
+## Stage 5 — cheap-inference connectors (heal_dlr: trainable block-diag experts + rank-r dense connectors)
+H=600: dlr8 2.006, dlr32 1.980 (full 1.930, diag 2.020). H=2400: dlr32 1.792 (full 1.680, dense-FLOP 1.726).
+Negative: low-rank cross capacity is insufficient; full-rank cross blocks are needed. E2D is thus best
+seen as a cheaper/parallel way to *train* a dense model of the merged size.
+Next: stage 7 ablation grow1 (Net2Net-like growth from ONE small trained K*T steps) -> is diversity needed?
+
+## Stage 6 — T=6000 long heal: E2D-full 1.592 vs dense equal-FLOP (3900 steps) 1.637. T6000,H600: dense-FLOP(2100) 1.819.
+
+## Stage 7 — KEY ABLATION grow1 (Net2Net-style growth from ONE small trained K*T=6000 steps, all data)
+single small (6000 steps) 1.904 (!) ; grow1 merged 1.906 at init -> healed 1.867 (H=600).
+vs E2D (4 workers x 1500) 1.923. => at EQUAL FLOPs, single-model growth beats independent experts.
+BUT grow1 needs 4x more *sequential* phase-A time. At EQUAL WALL-CLOCK (4 workers x 6000 steps, s4_T6000)
+E2D = 1.704 vs grow1(6000) = 1.867. Honest framing: E2D turns *parallel* free compute into quality;
+dense/growth wins when compute is sequential. Next (stage 8): Branch-E2D hybrid (shared seed T0 then
+K parallel branches) and grow1 at T=24000 (equal FLOPs to s4_T6000).
+
+## Stage 8
+Branch-E2D (seed 1500 on all data, then 4 iid branches x1500): smalls 2.14, ens 2.003, cross 1.875, full 1.881, diag 1.918.
+  (FLOPs 7500 small-steps, wall 3000) -> branches correlated; not clearly better than grow1 (1.867).
+grow1 @ T=6000 scale (single small 24000 steps = 1.750; healed 1.743) vs E2D s4_T6000 cross 1.704.
+=> CROSSOVER: at T=1500 growth-from-one wins at equal FLOPs; at T=6000 E2D wins at equal FLOPs AND 4x less
+wall-clock. Explanation: small model saturates (capacity-bound) -> extra sequential compute has diminishing
+returns, while independent experts add complementary capacity. Stage 9: T=3000 point for the crossover curve.
+
+## Stage 9/10 — crossover curve (K=4, H=600; E2D-cross / grow1 / dense-FLOP)
+T=1500: 1.923 / 1.867 / 2.104 ; T=3000: 1.798 / 1.793 / 1.978 ; T=6000: 1.704 / 1.743 / 1.819 ;
+T=12000: 1.643 / 1.700 / 1.664. E2D > dense-FLOP everywhere; E2D > grow1 for T>=3000, gap widening.
+Single small saturates (1.904 @6k, 1.803 @12k, 1.750 @24k, 1.699 @48k). Healing duplicated copies stops helping.
+Domain experts plateau ~2.2 (shard-limited). Dense-FLOP gap narrows at T=12k (fixed H=600) -> future: scale H with T.
+Stage 11: hierarchical E2D (pairs -> width128 heal 600, then -> width256 heal 300; same FLOPs as flat H=600).
+
+## Stage 11 — hierarchical E2D (full heal both levels; equal FLOPs to flat H=600, 25% less seq. time)
+T1500: pairs 2.068/2.060 -> merged init 1.987 -> spike to 2.221 -> 1.941 (flat full 1.930, cross 1.923)
+T6000: pairs 1.823/1.802 -> init 1.728 -> 1.721 (flat cross 1.704). Slightly worse; loss spike after 2nd merge
+(full-param healing at lr 1e-3 disrupts trained model). Stage 12: hierc = cross-only at both levels.
+
+## Stage 12 — hierc (cross-only at both levels): T1500 1.955, T6000 1.717 -> not better than hier/flat.
+Conclusion: hierarchical E2D = wall-clock/memory trade-off (-25% seq time, pair heal at 1/4 memory) costing 0.01-0.03 bpb.
+Stage 13: healing-LR sweep (3e-4 / 1e-3 / 3e-3) for flat heal_cross & heal_full.
+
+## Stage 13 — heal LR sweep: default 1e-3 best or within 0.004 everywhere (cross 1.983/1.923/1.927;
+full 1.956/1.930/1.972; T6k cross 1.715/1.704/1.733). Results robust to heal LR.
+## Stage 14 — generality: LaTeX .sty corpus (54MB, TeX macro language), K=4, T=6000, H=600 (running)
+
+## Stage 14 — TeX corpus (54MB LaTeX .sty), K=4, T=6000, H=600
+smalls 2.17-2.42, ens 1.966, heal_cross **1.827**, heal_full 1.835, heal_diag 1.868, dense-FLOP(2100) 2.010.
+=> generalizes to a different language/corpus; gap vs dense even larger (0.18 bpb).
+Stage 15: K=2 (d=128) at merged width 256. Stage 16: scale-up K=4, d=128 -> width 512 (~13M params).
+TeX grow1: single(24k) 1.860, healed 1.855 -> E2D (1.827) wins at equal FLOPs on TeX too.
+Added scripts/kaggle/{train_worker,merge_and_heal}.py (CUDA auto), device-agnostic train/eval.
+
+## Stage 15 — number of pieces at fixed merged width 256 (T=1500, H=600)
+K=2 (d=128): smalls 2.12/2.23, ens 1.978, heal_diag 1.868, heal_cross **1.848**, dense-FLOP(1350) 1.974 (gap 0.13).
+K=4 (d=64): cross 1.923 vs dense 2.104 (gap 0.18). K=8 (d=32): cross 2.031 vs dense 2.211 (gap 0.18).
+=> E2D beats dense for every K; the gap does not shrink with more, smaller pieces, while the parallel share grows.
+## Stage 16 — scale-up K=4, d=128 -> width 512 (~13M params), T=3000, H=600
+smalls 2.10-2.18, ens 1.768, heal_diag 1.635, heal_cross **1.620**. dense-FLOP @lr3e-3 diverged (2.964) ->
+Stage 17 reruns dense @lr1e-3 / 5e-4 and heal_full for a fair comparison.
+## Stage 17 — fair dense at width 512: dense-FLOP lr1e-3 1.869, lr5e-4 **1.864**; heal_full 1.623, heal_cross 1.620.
+=> E2D beats the best dense by 0.24 bpb at width 512 (vs 0.12-0.18 at width 256): the advantage GROWS with scale.
+Stage 18: c2f (cross-then-full) healing on s1_domain / s4_T6000.
+## Stage 18 — c2f (cross-then-full, 2nd phase lr/2): T1500 f=.5 1.939, f=.25 1.939 (cross 1.923, full 1.930);
+T6000 1.710 (cross 1.704). NEGATIVE: updating the experts' own blocks never helps; connectors-only is best.
+Stage 19: grow1 at width 512 (s16_d128) -> does the crossover hold at scale?
+## Stage 19 — grow1 at width 512 (T=3000): single d=128 trained 12k steps = **1.553**; duplicated+healed 1.559.
+NEGATIVE at this budget: grow-from-one beats E2D (1.620) by 0.07. Wider small models (d=128) are far from
+saturation at 12k steps, so the crossover point shifts right (at d=64 it was T~3000). Note the single small model
+also beats dense-FLOP width-512 (1.864): at these token-starved budgets the bigger model is compute-bound.
+Stage 20: d=128, T=12000 (single 48k steps) -> does E2D overtake grow1 once d=128 saturates?
+Stage 20 partial: smalls 2.13-2.24, ens 1.631, heal_cross **1.502** (heal_diag, dense, grow1 running).
+Stage 20: heal_diag 1.505 (connectors gain only 0.004 at T=12k, width 512).
+Stage 20: dense-FLOP(3600, lr5e-4) 1.562 -> E2D wins by 0.06. grow1 (single 48k steps) running.
+## Stage 20 — width 512, T=12k: single d=128 (48k steps) 1.528, grow1 1.517, **E2D 1.502**, dense-FLOP 1.562.
+=> CROSSOVER REAPPEARS at width 512: E2D beats grow-from-one at equal FLOPs and 4x less wall-clock, once d=128
+experts are trained long enough (T=3k: grow1 wins by 0.07; T=12k: E2D wins by 0.015).
+Stage 21: longer healing H=2400 at width 512/T=12k. Stage 22: T=6k midpoint at width 512.
+
+## Stage 23 — head-to-head on standard NLP benchmarks (user request: compete directly with large models)
+Network: HuggingFace blocked -> no GPT-2/Pythia checkpoints, no HellaSwag/ARC. Reachable via GitHub mirrors:
+PTB (Mikolov splits), WikiText-2 (PyTorch-examples copy, tokenized w/ <unk>), BLiMP (67x1000 minimal pairs) +
+the official BLiMP per-paradigm scores of 5-gram / LSTM / Transformer-XL / GPT-2.
+Protocol: K=4 workers x d=128 (each sees the full benchmark, own seed) -> width-512 E2D (~13M params),
+compared to dense-FLOP (same total compute) and to PUBLISHED larger models (word ppl, BLiMP).
+Test bpb with sliding window (stride 64); word ppl = 2^(bits / #tokens incl. <eos>) (PTB test = 82,430 tokens).
+Stage 21 (H=2400 at width 512) was cancelled to free the CPU for this.
+
+## Stage 24 — CONNECTION TOPOLOGY (user's direction: how experts are wired is as important as how they are trained)
+Prior work trains independently then joins simply (averaging / routing / one fixed merge). Here the wiring itself is
+the object of study. Key enabler: with the exact E2D merge, ANY connector subgraph of all-to-all starts from the SAME
+function (the ensemble), so topologies are compared at identical init and identical healing budget.
+Experts frozen; trainable = connector blocks allowed by adjacency A[i][j] (expert i reads expert j) + norms + head.
+Topologies (K=8 directed edges): none 0, chain 7 (pipeline i<-i-1), star 14, ring 16, rand 16 (same #edges as ring,
+no structure), hypercube 24, all 56; plus layer placement: all-to-all only in layers 0-1 vs only 2-3.
+Next (non-width arrangements): serial/depth stacking of experts, token-level routing between experts (BTX-like).
+GPU pipeline (scripts/gpu): FineWeb-Edu + GPT-2 BPE, 4 x (d=192, L=12) -> GPT-2-small-shaped merge; HellaSwag /
+LAMBADA / WikiText-103 eval identical for E2D and HF GPT-2; push_to_hub.py. (smoke test in progress)
+## Stage 24 results — topology (val bpb; % of the none->all gain; % of all-to-all connector params)
+K=8 (d=32, T=1.5k): none 2.452 | chain 2.251 (48%/12%) | star 2.156 (70%/25%) | ring 2.144 (73%/29%) |
+  rand-16 2.169 (67%/29%) | hypercube 2.102 (83%/43%) | all 2.032 | all-bottom(L1-2) 2.087 (87%/50%) | all-top(L3-4) 2.134 (76%/50%)
+K=4 (d=64, T=6k):  none 1.782 | chain 1.727 (73%/25%) | star 1.717 (87%/50%) | ring 1.718 (85%/67%) | all 1.706 |
+  bottom 1.737 (60%/50%) | top 1.710 (96%/50%)
+=> (1) gains are strongly sublinear in wiring: sparse structured graphs get most of the benefit;
+   (2) structure > edge count: ring beats a random graph with the same 16 edges;
+   (3) WHERE to connect depends on expert maturity: weak/short-trained experts need low-level (bottom) links,
+       strong experts only need top-layer links (96% of the gain with half the connectors).
+## Stage 25 — learned topology & non-width arrangements (same frozen experts, H=600)
+K=8: learned top-16 edges 2.147 (ring 2.144, rand-16 2.169; lasso all-to-all phase 2.137) | router 2.481 | serial stack 2.793 (ens 2.680, none 2.452)
+K=4: learned top-8 edges **1.709** (ring 1.718, all 1.706: 96% of the gain with 2/3 of the connectors) | router 1.772 | stack 2.016 (ens 1.855, none 1.782)
+=> (4) learned wiring >= best hand-designed wiring at equal budget; learned graphs form hubs around specialised experts.
+   (5) The "simple joining" of prior work (token routing between experts) barely beats healing norms/head only,
+       and a serial arrangement is worst: layer-wise PARALLEL cross-connections are what make composition work.
+## Stage 26 — robustness. seed-1 (K=4,T=1.5k): none 2.131 chain 2.005 ring 1.948 all 1.921 | bottom 1.963 top 1.995 |
+learned-8 1.949 | route 2.130 | stack 2.348 (ens 2.244). K=8 random-16 graphs: 2.169/2.173/2.151 vs ring 2.144.
+Ring only in layers: K=8 bottom 2.208 / top 2.278; K=4,T=6k top 1.719 (= full ring 1.718) / bottom 1.741.
+=> all Stage-24/25 conclusions replicate; placement depth is set by expert maturity and composes with sparsity.
+## Stage 27 — data-matched vs permuted rings; per-layer learned graphs
+K=8: data ring 2.144 vs permuted rings 2.153/2.150/2.139 ; K=4 T6k: 1.718 vs 1.710/1.707 -> ordering w.r.t. domains does NOT matter.
+Per-layer learned (top-m per layer): K=8 2.140 (shared learned 2.147), K=4 1.716 (shared 1.709) -> no gain from layer-specific graphs.
+Degree analysis of random graphs: worst (2.173) has an expert reading nobody + 2 experts never read; best (2.151) is
+nearly balanced -> hypothesis: DEGREE BALANCE (every expert both reads and is read) is what the ring provides.
+Stage 29: random 2-regular digraphs (reg1-4) vs ring.
+## Stage 28 — topology at width 512 (s16_d128, K=4 d=128 T=3k): none 1.693 | ring **1.617** | all-top-layers **1.617** |
+all 1.620 | learned-8 1.631 | heal_diag 1.635. => at scale sparse arrangements MATCH/BEAT all-to-all with 1/2-2/3 of the connectors.
+Kaggle smoke kernel still "queued" ~1.5 h (GPU+internet on Kaggle need a phone-verified account).
+## Stage 29 — degree-balance hypothesis CONFIRMED. random 2-regular digraphs: 2.153/2.150/2.144/2.158.
+Regular 16-edge graphs (ring, 3 permuted rings, 4 random 2-regular) 2.149+-0.006 vs irregular random 2.164+-0.011.
+=> the structural factor is DEGREE BALANCE (every expert reads and is read), not the ring shape or domain order.
+## Stage 30 — degree law on regular graphs (K=8): d0 2.452 | d1 cycle 2.235 | d2 ring 2.144 | d3 hypercube 2.102 |
+d4 circ2 2.072 | d6 circ3 2.034 | d7 all 2.032 -> each doubling of degree closes ~half the remaining gap; d~K/2 = all-to-all.
+cycle (8 edges, regular) 2.235 beats chain (7, irregular) 2.251.
+## Stage 31 — HETEROGENEOUS arrangement: hub d128 (all data, 1125 steps) + 4 spokes d32 (domains, 1500 steps)
+Same phase-A compute and merged width (256) as uniform 4 x d64 (s1_domain). Exact unequal-width merge (merge_hetero).
+hub alone 2.177 | ens 2.451 | none 2.154 | spokes_read_hub 2.090 | hub_reads_spokes 2.065 | all 2.006 (2.16M) |
+spoke_ring+star 2.005 (1.97M) | **star 1.994** (1.57M).  Uniform 4 x d64 all-to-all: 1.923.
+=> (6) the arrangement that matches the system's structure (star for hub+spokes) beats all-to-all with 27% fewer connectors;
+   spoke-spoke links add nothing; both directions are needed, hub<-spokes > spokes<-hub.
+   (7) at equal compute, one wide generalist + narrow specialists LOSES to uniform experts: the hub's tokens cost 4x.
+Uniform 4 x d64 reference (same frozen-expert protocol): none 2.141 | star 1.963 | all 1.919.
+=> the best graph follows the experts' ROLES: star when one expert is a natural hub (hetero: star >= all),
+   dense/balanced among peers (uniform: all >> star).
+## Stage 32 — degree-balanced learned topology (reusing the group-lasso block scores; 16 / 8 edges)
+K=8: learned top-16 2.147 | in-degree-2 (R) 2.157 | balanced max-score (B) 2.146 | balanced MIN-score (A, control) 2.147 | ring 2.144
+K=4 T6k: learned 1.709 | R 1.709 | B 1.705 | A 1.702 | ring 1.718 | all 1.707
+=> once in- AND out-degree are balanced, WHICH edges are chosen does not matter (anti-learned = learned).
+   in-degree-only regularity is not enough (R: out-degree concentrates on 2 experts -> worse).
+   Degree balance is the operative principle for peer experts; roles (hub) are the exception (Stage 31/33).

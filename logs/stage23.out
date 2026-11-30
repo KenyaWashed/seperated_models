@@ -1,0 +1,17 @@
+=== Sun Nov 29 07:44:35 2026 args {'name': 'b_ptb', 'K': 4, 'd': 128, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 4000, 'H': 1200, 'lr': 0.003, 'hlr': 0.001, 'shard': 'all', 'methods': 'ens,heal_cross,heal_diag,dense_flop@lr5e-4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data_ptb', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': True, 'seed_steps': 0}
+phase A done 1418s
+smalls [1.625206251792902, 1.6440022758349837, 1.6313060235313586, 1.6328872090923712]
+ens: 1.5736434223760998 (9s)
+  step 240 train 1.676 val 1.6847 (229s)
+  step 480 train 1.545 val 1.6394 (443s)
+  step 720 train 1.507 val 1.5871 (652s)
+  step 960 train 1.492 val 1.5467 (859s)
+  step 1200 train 1.416 val 1.5253 (1071s)
+heal_cross: (1200, 1.5253258023914884) (1082s)
+  step 240 train 1.547 val 1.6202 (212s)
+  step 480 train 1.547 val 1.6010 (420s)
+  step 720 train 1.503 val 1.5715 (637s)
+  step 960 train 1.483 val 1.5476 (854s)
+  step 1200 train 1.457 val 1.5348 (1074s)
+heal_diag: (1200, 1.5348404874428745) (1081s)
+  step 440 train 2.327 val 2.3501 (408s)

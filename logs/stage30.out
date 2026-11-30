@@ -1,0 +1,21 @@
+=== Sun Nov 29 16:29:14 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_cycle,topo_circ2,topo_circ3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
+  step 120 train 2.372 val 2.4371 (295s)
+  step 240 train 2.011 val 2.3604 (676s)
+  step 360 train 1.970 val 2.2970 (990s)
+  step 480 train 1.884 val 2.2552 (1370s)
+  step 600 train 1.919 val 2.2354 (1754s)
+topo_cycle: (600, 2.235447963619359) (1755s)
+  step 120 train 2.145 val 2.4461 (290s)
+  step 240 train 2.250 val 2.3175 (624s)
+  step 360 train 1.997 val 2.2013 (916s)
+  step 480 train 1.916 val 2.1074 (1226s)
+  step 600 train 1.823 val 2.0723 (1502s)
+topo_circ2: (600, 2.0723100250596134) (1502s)
+  step 120 train 2.117 val 2.4519 (278s)
+  step 240 train 2.123 val 2.3172 (569s)
+  step 360 train 2.049 val 2.1881 (833s)
+  step 480 train 2.120 val 2.0880 (1130s)
+  step 600 train 1.735 val 2.0340 (1458s)
+topo_circ3: (600, 2.034030436199341) (1458s)
+QUEUE30_DONE

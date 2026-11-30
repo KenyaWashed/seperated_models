@@ -1,0 +1,21 @@
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption{Standard LM benchmarks (test sets). Our models are byte-level, trained on CPU with $\le$4 workers; perplexities are converted to the word level ($2^{\text{bits}/\#\text{tokens}}$, standard token counts incl.\ \texttt{<eos>}). Published models are word-level, heavily regularised and trained on GPUs; $\dagger$: zero-shot, trained on 40\,GB of WebText.}\label{tab:bench}
+\begin{tabular}{lccccc}\toprule
+ & & \multicolumn{2}{c}{PTB} & \multicolumn{2}{c}{WikiText-2} \\ Model & Params & bpb & ppl & bpb & ppl \\\midrule
+\midrule
+KN-5 n-gram~\cite{mikolov2012context} & -- & -- & 141.2 & -- & -- \\
+LSTM (medium)~\cite{zaremba2014recurrent} & 20M & -- & 82.2 & -- & -- \\
+LSTM (large)~\cite{zaremba2014recurrent} & 66M & -- & 78.4 & -- & -- \\
+AWD-LSTM~\cite{merity2018regularizing} & 24M/33M & -- & 57.3 & -- & 65.8 \\
+Transformer-XL~\cite{dai2019transformerxl} & 24M & -- & 54.5 & -- & -- \\
+GPT-2 small (zero-shot)$\dagger$~\cite{radford2019gpt2} & 117M & -- & 65.85 & -- & 29.41 \\
+GPT-2 XL (zero-shot)$\dagger$~\cite{radford2019gpt2} & 1542M & -- & 35.76 & -- & 18.34 \\\bottomrule\end{tabular}\end{table}
+
+\begin{table}[t]\centering\small
+\caption{Zero-shot BLiMP accuracy (\%, 67 paradigms $\times$ 1000 minimal pairs; chance 50). Published rows from the official BLiMP results. Our models saw only 1--2M words of training text.}\label{tab:blimp}
+\begin{tabular}{lcc}\toprule Model & Params & BLiMP \\\midrule
+\midrule
+5-gram (3.1B tokens)~\cite{warstadt2020blimp} & -- & 61.2 \\
+LSTM (83M tokens)~\cite{warstadt2020blimp} & -- & 69.8 \\
+Transformer-XL (103M tokens)~\cite{warstadt2020blimp} & -- & 69.6 \\
+GPT-2 (WebText, 40GB)~\cite{warstadt2020blimp} & -- & 83.0 \\\bottomrule\end{tabular}\end{table}

@@ -1,0 +1,53 @@
+=== Mon Nov 30 00:54:22 2026 args {'name': 's4_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_learnR@1e-3,topo_learnB@1e-3,topo_learnA@1e-3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 16 edges): [[0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 0, 1, 0, 0, 1, 0], [0, 0, 0, 0, 1, 0, 1, 0], [0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1, 0, 1], [0, 0, 1, 0, 0, 0, 1, 0]]
+  step 120 train 2.387 val 2.4417 (31s)
+  step 240 train 2.003 val 2.3468 (62s)
+  step 360 train 1.933 val 2.2450 (96s)
+  step 480 train 1.809 val 2.1877 (129s)
+  step 600 train 1.845 val 2.1568 (162s)
+topo_learnR@1e-3: (600, 2.1568425019223185) (163s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 16 edges): [[0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 1, 0, 0, 1], [0, 0, 0, 0, 1, 0, 1, 0], [0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 1, 0, 1, 0, 0], [1, 1, 0, 0, 0, 0, 0, 0]]
+  step 120 train 2.117 val 2.4353 (32s)
+  step 240 train 2.264 val 2.3281 (64s)
+  step 360 train 2.048 val 2.2449 (97s)
+  step 480 train 1.983 val 2.1718 (131s)
+  step 600 train 1.909 val 2.1465 (168s)
+topo_learnB@1e-3: (600, 2.1464506852868896) (168s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 16 edges): [[0, 0, 0, 1, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0, 0, 0], [0, 1, 0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 1, 0, 1], [0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 1, 0, 0]]
+  step 120 train 2.066 val 2.4198 (34s)
+  step 240 train 2.139 val 2.3261 (65s)
+  step 360 train 2.120 val 2.2452 (95s)
+  step 480 train 2.200 val 2.1823 (126s)
+  step 600 train 1.868 val 2.1474 (159s)
+topo_learnA@1e-3: (600, 2.1474094942982047) (159s)
+=== Mon Nov 30 01:02:36 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_learnR@1e-3,topo_learnB@1e-3,topo_learnA@1e-3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'seed_steps': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]]
+  step 120 train 1.682 val 1.8459 (32s)
+  step 240 train 1.407 val 1.8048 (63s)
+  step 360 train 1.429 val 1.7613 (95s)
+  step 480 train 1.293 val 1.7269 (126s)
+  step 600 train 1.383 val 1.7092 (159s)
+topo_learnR@1e-3: (600, 1.7092437797846898) (159s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]]
+  step 120 train 1.479 val 1.8442 (32s)
+  step 240 train 1.702 val 1.7919 (61s)
+  step 360 train 1.499 val 1.7620 (93s)
+  step 480 train 1.454 val 1.7171 (126s)
+  step 600 train 1.376 val 1.7051 (165s)
+topo_learnB@1e-3: (600, 1.7050664530485975) (165s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 1, 1, 0], [0, 0, 1, 1], [1, 0, 0, 1], [1, 1, 0, 0]]
+  step 120 train 1.471 val 1.8465 (34s)
+  step 240 train 1.599 val 1.8150 (68s)
+  step 360 train 1.551 val 1.7606 (104s)
+  step 480 train 1.717 val 1.7198 (138s)
+  step 600 train 1.360 val 1.7018 (174s)
+topo_learnA@1e-3: (600, 1.7018257610273697) (174s)
+QUEUE32_DONE

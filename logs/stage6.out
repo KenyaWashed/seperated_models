@@ -1,0 +1,29 @@
+=== Sat Nov 28 20:26:43 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'dense_flop,heal_diag', 'seed': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 420 train 2.605 val 2.6991 (105s)
+  step 840 train 2.156 val 2.2489 (214s)
+  step 1260 train 1.831 val 2.0151 (322s)
+  step 1680 train 1.919 val 1.8775 (428s)
+  step 2100 train 1.598 val 1.8192 (531s)
+dense_flop: (2100, 1.8192080535576123) (532s)
+  step 120 train 1.459 val 1.8383 (33s)
+  step 240 train 1.543 val 1.8060 (66s)
+  step 360 train 1.546 val 1.7748 (99s)
+  step 480 train 1.257 val 1.7503 (129s)
+  step 600 train 1.581 val 1.7363 (162s)
+heal_diag: (600, 1.7362628447090047) (164s)
+=== Sat Nov 28 20:38:22 2026 args {'name': 's6_T6000_long', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 2400, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'heal_full,dense_flop', 'seed': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+  step 480 train 1.442 val 1.8618 (122s)
+  step 960 train 1.471 val 1.7572 (240s)
+  step 1440 train 1.423 val 1.6762 (359s)
+  step 1920 train 1.083 val 1.6176 (482s)
+  step 2400 train 1.252 val 1.5919 (602s)
+heal_full: (2400, 1.5918962650128288) (606s)
+  step 780 train 2.047 val 2.3569 (195s)
+  step 1560 train 1.747 val 1.9869 (388s)
+  step 2340 train 1.629 val 1.7868 (586s)
+  step 3120 train 1.431 val 1.6879 (796s)
+  step 3900 train 1.257 val 1.6368 (991s)
+dense_flop: (3900, 1.6367556291901162) (991s)
+QUEUE6_DONE
