@@ -286,3 +286,8 @@ heads are independently trained small models, and the wiring decides which heads
 --boost: expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k (experts
 0..k-1 frozen), so it learns what the earlier experts miss. It costs sequential time and k extra forwards per step.
 Compare ens / heal_cross / ring for s42_indep_K8 vs s42_boost_K8.
+### Stage 38 result, part 1 (e2d-s38c, entirely inside Kaggle: none 2.4535, all 2.0261, the same deterministic experts as s39)
+hypercube 2.0953 -> gap 0.162 (pred law1 0.126 / law2 0.134) | bistar 2.1065 -> gap 0.188 (pred 0.193 / 0.162).
+=> The pre-registered ORDER holds: balanced hypercube < two-hub at equal edges (24). Law1 is accurate for bistar (0.193 vs
+   0.188); law2 overcorrects hubs. The earlier mixed-environment hint "bistar beats hypercube" was an artifact of the
+   ~0.01 drift between local and Kaggle experts, which is why everything was re-run inside one environment.
