@@ -155,3 +155,5 @@ c2f: (600, 1.9388257135234643) (169s)
   step 300 train 1.564 val 2.0008 (80s)
   step 450 train 1.654 val 1.9390 (121s)
 c2f@f0.25: (600, 1.9389642570142442) (168s)
+=== Sun Nov 29 21:53:30 2026 args {'name': 's1_domain', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_none,topo_star,topo_all', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'seed_steps': 0}
+smalls [2.5850793770965277, 2.5653558506183427, 2.538135376811602, 2.5591882145258555]

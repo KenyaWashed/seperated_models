@@ -35,3 +35,6 @@ hub_reads_spokes: (600, 2.0647683507763226) conn 0.79M (2445s)
   step 240 train 1.906 val 2.1312 (870s)
   step 360 train 1.828 val 2.0799 (1347s)
   step 480 train 1.880 val 2.0268 (1929s)
+  step 600 train 1.768 val 2.0054 (2450s)
+spoke_ring+star: (600, 2.0053909966006365) conn 1.97M (2450s)
+HETERO_DONE
