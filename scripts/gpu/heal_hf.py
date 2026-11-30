@@ -19,8 +19,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
 dev = a.device; torch.manual_seed(0); names = a.members.split(",")
 tok = AutoTokenizer.from_pretrained(names[0])
-big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=torch.float32) for n in names])
 half = torch.float16 if dev == "cuda" else torch.float32
+big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=half) for n in names], dtype=half)  # fp16 merge on GPU runs
 big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind)
 for q in params: q.data = q.data.float()
 n_eff = sum((m.B.numel() if m.bus else m.M.sum().item() * m.dout * m.r) + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))

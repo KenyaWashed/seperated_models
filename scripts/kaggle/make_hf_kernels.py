@@ -25,6 +25,7 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d")
 sh("{H} --steps 0 --out /kaggle/working/ens")
 p0 = sh("CUDA_VISIBLE_DEVICES=0 {H} --kind cross --steps {a.steps} --hours {a.hours} --out /kaggle/working/cross > /kaggle/working/cross.log 2>&1", bg=True)
+import time; time.sleep(240)  # stagger: let process 0 finish its CPU-side merge first
 p1 = sh("CUDA_VISIBLE_DEVICES=1 {H} --kind diag --steps {a.steps} --hours {a.hours} --out /kaggle/working/diag > /kaggle/working/diag.log 2>&1", bg=True)
 p0.wait(); p1.wait(); sh("grep -h 'step\\\\|RESULT\\\\|val loss\\\\|connector' /kaggle/working/cross.log /kaggle/working/diag.log || true")
 ''' + "\n".join(f'sh("{E.format(m=m, t=t)}")' for m, t in evals) + '\nprint("HFMERGE_DONE")\n')

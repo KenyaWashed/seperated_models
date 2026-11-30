@@ -360,3 +360,15 @@ The pipeline itself (exact merge -> connectors -> healing -> checkpoint) works e
 (Mon 21:00: e2d-heal v1 failed at the merge: the experts glob /kaggle/input/*/experts/expert*.pt found nothing, because
 kernel outputs mount deeper. Fixed with a recursive glob (merge_heal.py) and a 'find' printout. v2 had a quoting bug and
 failed at once; v3 pushed.)
+### Stage 43 complete (K=32, Kaggle): none 2.2553 | ring 1.9799 | circ2 1.9462 | **all-to-all 2.0010**
+=> At K=32 all-to-all is WORSE than the ring and the circulant: its ~K^2 connector blocks (31/32 of every 1024x1024
+   linear) cannot be healed in the same 600 steps, while fixed-degree wirings keep a constant cost per expert.
+   bpb gained over "none" by a degree-2 ring: 0.297 (K=8) | 0.292 (K=16) | 0.275 (K=32), nearly constant;
+   circ2: 0.381 | 0.344 | 0.309; all-to-all: 0.427 | 0.395 | 0.254 (collapses at K=32).
+   Proposition 2 holds in its strongest form: a fixed number of neighbours per expert suffices at any K, and beyond
+   K~16 dense wiring is not just costlier but worse. Normalising by all-to-all stops making sense once all-to-all is no
+   longer the ceiling (the pre-registered K=32 gaps assumed it would be).
+### e2d-hfmerge (Qwen2.5-0.5B + Instruct): exact merge confirmed on GPU (val 2.591 = ensemble), but both heal processes
+hung until Kaggle's 12 h limit. Cause: each process merged ~2B dense params in fp32 on the CPU (~12 GB), two at once,
+plus the FineWeb streaming spike, all in 29 GB RAM. Fix: build the merge directly in fp16 (verified exact to fp16
+precision, 2.4e-4), --data wikitext103, start the second process 4 min later. Re-pushed (r=64, 1500 steps, 5 h).

@@ -70,7 +70,9 @@ def merge_hf(models, dtype=torch.float32):
     hd = getattr(c0, "head_dim", None) or D // H
     cfg.hidden_size, cfg.num_attention_heads, cfg.num_key_value_heads = K * D, K * H, K * KV
     cfg.intermediate_size = K * c0.intermediate_size; cfg.head_dim = hd; cfg.tie_word_embeddings = False
-    big = models[0].__class__(cfg).to(dtype)
+    prev = torch.get_default_dtype(); torch.set_default_dtype(dtype)  # build directly in the target dtype (fp16 halves CPU RAM)
+    try: big = models[0].__class__(cfg)
+    finally: torch.set_default_dtype(prev)
     sd = [m.state_dict() for m in models]; out = {}; heads = {}
     for k, v in big.state_dict().items():
         src = [s[k] if k in s else (s["model.embed_tokens.weight"] if k == "lm_head.weight" else None) for s in sd]
@@ -115,6 +117,6 @@ def add_connectors(big, r=16, kind="cross", where=LINEARS):
 def load_merged(ck, dtype=torch.float32, device="cpu"):
     """Rebuild a healed merge from heal_hf.py's checkpoint dict (members are re-downloaded, connectors loaded)."""
     from transformers import AutoModelForCausalLM
-    big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=torch.float32) for n in ck["members"]]).to(dtype).to(device)
+    big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in ck["members"]], dtype=dtype).to(device)
     add_connectors(big, r=ck["r"], kind=ck["kind"]); big.load_state_dict(ck["state"], strict=False)
     return big
