@@ -52,6 +52,11 @@ class Data:
                 for k in keys:
                     assign[k] = min(int(acc / tot * n_shards), n_shards - 1); acc += size[k]
                 sel = [i for i, k in enumerate(doms) if assign[k] == shard]
+                if len(set(assign.values())) < n_shards:  # a package bigger than 1/n_shards empties a shard (K=16):
+                    order = sorted(range(len(doms)), key=lambda i: (doms[i], i)); cum = 0; sel = []  # split at FILE level,
+                    for i in order:                                                                    # same package order
+                        if min(int(cum / tot * n_shards), n_shards - 1) == shard: sel.append(i)
+                        cum += offs[i + 1] - offs[i]
             else:  # random disjoint file shards (iid)
                 sel = [i for i in range(len(doms)) if (i * 2654435761) % n_shards == shard]
             parts = [self.tr[offs[i]:offs[i + 1]] for i in sel]
