@@ -6,6 +6,8 @@
 \title{Ensemble-to-Dense: Growing a Large Language Model from Independently Trained Small Models without a Scaffold}
 \author{Anonymous}
 \date{Draft --- \today}
+\usepackage{amsthm}
+\newtheorem{proposition}{Proposition}
 \begin{document}
 \maketitle
 
@@ -171,6 +173,16 @@ What matters is that every expert both exports and imports information.
 \begin{figure}[t]\centering\includegraphics[width=0.46\linewidth]{figures/fig_degree.pdf}
 \caption{Degree law at $K{=}8$: remaining gap to all-to-all, $(\mathrm{bpb}_d-\mathrm{bpb}_{\mathrm{all}})/(\mathrm{bpb}_0-\mathrm{bpb}_{\mathrm{all}})$, for regular wirings (eight degree-2 graphs: ring, four random 2-regular graphs and three rings over permuted experts).}\label{fig:degree}\end{figure}
 (iii) \emph{Where to connect depends on the experts.} Weak, briefly trained domain experts ($K{=}8$, $T{=}1.5$k) profit most from links in the \emph{lower} layers (87\% of the gain vs.\ 76\% for the upper half). Strong experts ($K{=}4$, $T{=}6$k) need links only in the \emph{upper} layers (96\% of the gain with half the connectors, vs.\ 60\% for the lower half).
+\paragraph{A local law for arrangements.} Which property of the graph does healing exploit? A natural guess is global mixing, i.e.\ the algebraic connectivity $\lambda_2$ of the graph Laplacian. Across the 21 non-trivial wirings at $K{=}8$ this guess fails (Spearman $\rho{=}{-}0.36$ between $\lambda_2$ and the gap): the ring ($\lambda_2{=}0.59$) heals exactly as well as random 2-regular graphs with $\lambda_2$ up to 2.6. What matters is \emph{local}. Let $d^{\mathrm{in}}_i$ be the number of experts that expert $i$ reads and $d^{\mathrm{out}}_i$ the number that read it. The additive model
+\begin{equation}
+\mathrm{gap}(A)\;\propto\;\frac1K\sum_{i=1}^{K}\Big[\alpha\,e^{-a d^{\mathrm{in}}_i}+(1-\alpha)\,e^{-a d^{\mathrm{out}}_i}\Big]-c_K,
+\label{eq:local}
+\end{equation}
+normalised so that no connectors give 1 and all-to-all gives 0, has two parameters. Fitted on the $K{=}8$ wirings it gives $a{=}0.67$ and $\alpha{=}0.77$ with $R^2{=}0.93$ (23 graphs). Without refitting, it predicts the independent generalist-hub experiment (Stage 33) with $R^2{=}0.95$ and the exact rank order. Three consequences follow.
+\begin{proposition}[Degree balance]\label{prop:balance} Under \eqref{eq:local}, among all graphs with $m$ edges on $K$ experts, the gap is minimised by graphs whose in- and out-degrees are all equal to $m/K$ (when $m/K$ is an integer).\end{proposition}
+\begin{proof} $\sum_i d^{\mathrm{in}}_i=\sum_i d^{\mathrm{out}}_i=m$ for every graph, and $x\mapsto e^{-ax}$ is convex, so by Jensen $\frac1K\sum_i e^{-a d_i}\ge e^{-a m/K}$, with equality iff all $d_i=m/K$. Both terms of \eqref{eq:local} are minimised simultaneously by a bi-regular graph, which exists for every integer $m/K\le K-1$ (e.g.\ a circulant).\end{proof}
+This is the Stage~32 finding: once the degrees are balanced, \emph{which} edges are used does not matter. In addition, every extra connection read by an expert multiplies that expert's remaining error by $e^{-0.67}\!\approx\!0.51$, and reading another expert is worth about three times as much as being read ($\alpha{=}0.77$), which matches the hub-and-spoke asymmetry below. The residuals point to what the additive model misses: hubs heal better than predicted (star: 0.30 measured vs.\ 0.44 predicted), so high-degree experts interact super-additively. To test the law prospectively, we registered its predictions for three new 24-edge graphs with unbalanced degrees before running them (bpb: two hubs 2.113, out-heavy 2.115, in-heavy 2.135; balanced hypercube measured 2.102).
+
 \paragraph{Robustness.} The findings replicate on independently trained experts (seed 1, $K{=}4$, $T{=}1.5$k): none 2.131, chain 2.005, ring 1.948, all-to-all 1.921. Weak experts again prefer bottom-layer links (1.963 vs.\ 1.995 for the top half), the learned graph ties the ring (1.949), routing equals no connectors (2.130), and stacking is worse than the ensemble (2.348 vs.\ 2.244).
 The ring beats three different random graphs with the same 16 edges (2.144 vs.\ 2.169 / 2.173 / 2.151 at $K{=}8$). The margin is small for one of them, so we read this as a consistent but modest effect of structure.
 Layer placement composes with graph sparsity. For strong experts ($T{=}6$k), a ring restricted to the top two layers is as good as the full ring (1.719 vs.\ 1.718; bottom-only: 1.741) with half its connectors. For weak experts ($K{=}8$) the bottom-only ring is better (2.208 vs.\ 2.278). The best arrangement thus depends jointly on \emph{which} experts are linked and \emph{at which depth}, and the depth is set by how mature the experts are.
