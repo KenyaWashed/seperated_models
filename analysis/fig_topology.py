@@ -10,7 +10,7 @@ NAMES = {"topo_none": "none (norms+head only)", "topo_chain": "chain $i\\leftarr
          "topo_all": "all-to-all", "topo_all@L0-2": "all-to-all, layers 1--2 only", "topo_all@L2-4": "all-to-all, layers 3--4 only",
          "topo_ring@L0-2": "ring, layers 1--2 only", "topo_ring@L2-4": "ring, layers 3--4 only",
          "topo_ringperm1": "ring over permuted experts (1)", "topo_ringperm2": "ring over permuted experts (2)", "topo_ringperm3": "ring over permuted experts (3)",
-         "topo_learnL@1e-3": "learned per layer (top-$m$ each)", "topo_learn@1e-3": "learned (top-$m$ edges, $m$ = ring)", "route": "token router (BTX-style)", "stack": "serial stack"}
+         "topo_learnL@1e-3": "learned per layer (top-$m$ each)", "topo_learn@1e-3": "learned (top-$m$ edges, $m$ = ring)", "topo_learnR@1e-3": "learned, in-degree 2 each", "topo_learnB@1e-3": "learned, balanced (in = out = 2), max score", "topo_learnA@1e-3": "balanced, MIN score (control)", "route": "token router (BTX-style)", "stack": "serial stack"}
 rows, fig, axs = [], *plt.subplots(1, 3, figsize=(12, 3.4))
 for ax, (run, lab) in zip(axs, RUNS):
     if not os.path.exists(f"results/{run}/res.json"): continue

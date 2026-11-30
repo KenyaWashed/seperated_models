@@ -181,3 +181,29 @@ learned adjacency (top 8 edges per layer): [[[0, 1, 1, 0], [1, 0, 1, 0], [0, 1, 
   step 480 train 1.301 val 1.7296 (125s)
   step 600 train 1.416 val 1.7157 (156s)
 topo_learnL@1e-3: (600, 1.715661243608575) (319s)
+=== Mon Nov 30 01:02:36 2026 args {'name': 's4_T6000', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 6000, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_learnR@1e-3,topo_learnB@1e-3,topo_learnA@1e-3', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'seed_steps': 0}
+smalls [2.269229759004677, 2.1993822099668083, 2.248666160337333, 2.2381347281859334]
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]]
+  step 120 train 1.682 val 1.8459 (32s)
+  step 240 train 1.407 val 1.8048 (63s)
+  step 360 train 1.429 val 1.7613 (95s)
+  step 480 train 1.293 val 1.7269 (126s)
+  step 600 train 1.383 val 1.7092 (159s)
+topo_learnR@1e-3: (600, 1.7092437797846898) (159s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]]
+  step 120 train 1.479 val 1.8442 (32s)
+  step 240 train 1.702 val 1.7919 (61s)
+  step 360 train 1.499 val 1.7620 (93s)
+  step 480 train 1.454 val 1.7171 (126s)
+  step 600 train 1.376 val 1.7051 (165s)
+topo_learnB@1e-3: (600, 1.7050664530485975) (165s)
+reusing block scores of topo_learn@1e-3_score
+learned adjacency (top 8 edges): [[0, 1, 1, 0], [0, 0, 1, 1], [1, 0, 0, 1], [1, 1, 0, 0]]
+  step 120 train 1.471 val 1.8465 (34s)
+  step 240 train 1.599 val 1.8150 (68s)
+  step 360 train 1.551 val 1.7606 (104s)
+  step 480 train 1.717 val 1.7198 (138s)
+  step 600 train 1.360 val 1.7018 (174s)
+topo_learnA@1e-3: (600, 1.7018257610273697) (174s)

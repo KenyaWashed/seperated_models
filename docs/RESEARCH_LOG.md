@@ -192,3 +192,9 @@ spoke_ring+star 2.005 (1.97M) | **star 1.994** (1.57M).  Uniform 4 x d64 all-to-
 Uniform 4 x d64 reference (same frozen-expert protocol): none 2.141 | star 1.963 | all 1.919.
 => the best graph follows the experts' ROLES: star when one expert is a natural hub (hetero: star >= all),
    dense/balanced among peers (uniform: all >> star).
+## Stage 32 — degree-balanced learned topology (reusing the group-lasso block scores; 16 / 8 edges)
+K=8: learned top-16 2.147 | in-degree-2 (R) 2.157 | balanced max-score (B) 2.146 | balanced MIN-score (A, control) 2.147 | ring 2.144
+K=4 T6k: learned 1.709 | R 1.709 | B 1.705 | A 1.702 | ring 1.718 | all 1.707
+=> once in- AND out-degree are balanced, WHICH edges are chosen does not matter (anti-learned = learned).
+   in-degree-only regularity is not enough (R: out-degree concentrates on 2 experts -> worse).
+   Degree balance is the operative principle for peer experts; roles (hub) are the exception (Stage 31/33).

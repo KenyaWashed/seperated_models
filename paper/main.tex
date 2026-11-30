@@ -179,7 +179,11 @@ Layer placement composes with graph sparsity. For strong experts ($T{=}6$k), a r
 
 \paragraph{Learned topology.} Instead of designing the graph, we let healing pick it: all-to-all connectors are trained with a group-lasso penalty on block norms, the $m$ strongest edges (summed over layers) are kept, with $m$ equal to the ring's edge count, and the model is healed again from the merge with only those edges.
 The learned graph matches or beats the best designed graph with the same budget ($K{=}8$: 2.147 vs.\ ring 2.144 and random 2.169; $K{=}4$: 1.709 vs.\ ring 1.718, within 0.003 of all-to-all with two thirds of the connectors).
-The learned graphs are hub-like. Several experts read the most specialised experts, and some experts read no one. This suggests that the optimal arrangement reflects what each expert knows.
+The learned graphs are hub-like: several experts read the most specialised experts, and some experts read no one.
+A control shows that the learned scores add little beyond degree balance. From the same block scores we build degree-balanced graphs, in which every expert reads 2 and is read by 2. One uses the \emph{highest} total score; the control uses the \emph{lowest}.
+The two perform the same ($K{=}8$: 2.146 vs.\ 2.147; $K{=}4$, $T{=}6$k: 1.705 vs.\ 1.702), and both equal the ring and random regular graphs.
+Fixing only the in-degree (every expert reads its 2 best partners) is worse at $K{=}8$ (2.157). The out-degrees then concentrate on two experts that almost everyone reads.
+At this budget, \emph{how many} links each expert sends and receives matters more than \emph{which} experts are linked; the one exception is a natural hub (see below).
 \paragraph{Non-width arrangements.} We compare against two arrangements of the same frozen experts.
 The first is a token-level \emph{router} over the experts' predictive distributions (zero-initialised, i.e.\ starting at the probability ensemble), the kind of simple joining used by BTX-style approaches.
 The second is a \emph{serial stack}, in which each expert reads the previous expert's output through a zero-initialised bridge, so that it starts at the last expert.

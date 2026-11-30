@@ -27,6 +27,9 @@ ring over permuted experts (2) & 16 & 0.79M & 2.150 \\
 ring over permuted experts (3) & 16 & 0.79M & 2.139 \\
 learned per layer (top-$m$ each) & -- & 0.79M & 2.140 \\
 learned (top-$m$ edges, $m$ = ring) & -- & 0.79M & 2.147 \\
+learned, in-degree 2 each & -- & 0.79M & 2.157 \\
+learned, balanced (in = out = 2), max score & -- & 0.79M & 2.146 \\
+balanced, MIN score (control) & -- & 0.79M & 2.147 \\
 token router (BTX-style) & -- & 0.00M & 2.481 \\
 serial stack & -- & 0.02M & 2.793 \\
 \midrule
@@ -55,6 +58,9 @@ ring over permuted experts (1) & 8 & 1.57M & 1.710 \\
 ring over permuted experts (2) & 8 & 1.57M & 1.707 \\
 learned per layer (top-$m$ each) & -- & 1.57M & 1.716 \\
 learned (top-$m$ edges, $m$ = ring) & -- & 1.57M & 1.709 \\
+learned, in-degree 2 each & -- & 1.57M & 1.709 \\
+learned, balanced (in = out = 2), max score & -- & 1.57M & 1.705 \\
+balanced, MIN score (control) & -- & 1.57M & 1.702 \\
 token router (BTX-style) & -- & 0.00M & 1.772 \\
 serial stack & -- & 0.03M & 2.016 \\
 \bottomrule\end{tabular}\end{table}

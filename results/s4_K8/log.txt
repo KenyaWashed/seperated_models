@@ -232,3 +232,9 @@ learned adjacency (top 16 edges): [[0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 1, 
 topo_learnB@1e-3: (600, 2.1464506852868896) (168s)
 reusing block scores of topo_learn@1e-3_score
 learned adjacency (top 16 edges): [[0, 0, 0, 1, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0, 0, 0], [0, 1, 0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 1, 0, 1], [0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 1, 0, 0]]
+  step 120 train 2.066 val 2.4198 (34s)
+  step 240 train 2.139 val 2.3261 (65s)
+  step 360 train 2.120 val 2.2452 (95s)
+  step 480 train 2.200 val 2.1823 (126s)
+  step 600 train 1.868 val 2.1474 (159s)
+topo_learnA@1e-3: (600, 2.1474094942982047) (159s)
