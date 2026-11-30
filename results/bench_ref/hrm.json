@@ -1,0 +1,13 @@
+{
+ "model": "sapientinc/HRM-Text-1B",
+ "params": 1182795264,
+ "arc_challenge_acc": 0.402,
+ "arc_challenge_acc_norm": 0.442,
+ "arc_easy_acc": 0.668,
+ "arc_easy_acc_norm": 0.7,
+ "winogrande_acc": 0.542,
+ "boolq_acc": 0.862,
+ "mmlu_acc": 0.538,
+ "hellaswag_acc": 0.36,
+ "hellaswag_acc_norm": 0.42
+}
