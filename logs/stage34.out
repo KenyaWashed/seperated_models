@@ -5,3 +5,13 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 SmolLM2-135M_w-0.5: params 94.7M zero-shot ppl 98.80
 Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  67%|██████▋   | 183/272 [00:00<00:00, 1573.56it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1063.86it/s]
   step 50 kd 0.9800 ppl8k 58.33 (1138s)
+  step 100 kd 0.7592 ppl8k 53.03 (2205s)
+  step 150 kd 0.8007 ppl8k 50.73 (3283s)
+  step 200 kd 0.5712 ppl8k 48.78 (4338s)
+scripts/stages/stage34.sh: line 4:  2702 Killed                  python3 scripts/decompose/heal_d2t.py --model HuggingFaceTB/SmolLM2-135M --config $c --steps 300 --eval_tokens 16384 --threads 3
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (304986 > 8192). Running this sequence through the model will result in indexing errors
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:   0%|          | 1/272 [00:00<02:27,  1.84it/s]Loading weights:  31%|███       | 84/272 [00:00<00:01, 171.59it/s]Loading weights:  48%|████▊     | 130/272 [00:00<00:00, 188.90it/s]Loading weights:  61%|██████    | 165/272 [00:01<00:00, 199.80it/s]Loading weights:  72%|███████▏  | 195/272 [00:01<00:00, 197.97it/s]Loading weights:  82%|████████▏ | 222/272 [00:01<00:00, 195.96it/s]Loading weights:  91%|█████████ | 247/272 [00:01<00:00, 195.23it/s]Loading weights: 100%|██████████| 272/272 [00:01<00:00, 179.72it/s]
+SmolLM2-135M_K4-cycle-h16: params 95.8M zero-shot ppl 1446120.42
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  47%|████▋     | 127/272 [00:00<00:00, 1265.85it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1673.45it/s]
