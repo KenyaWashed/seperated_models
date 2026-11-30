@@ -2,3 +2,11 @@
 === Mon Nov 30 08:44:35 2026 args {'name': 's39_bus_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'bus@8,bus@32,topo_ring,topo_none,topo_all,bus@2', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'seed_steps': 0}
 === Mon Nov 30 08:45:09 2026 args {'name': 's39_bus_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'bus@8,abus@8,bus@32,topo_ring,topo_none,topo_all,bus@2', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'seed_steps': 0}
 === Mon Nov 30 08:46:03 2026 args {'name': 's39_bus_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'bus@8,abus@8,bus@32,topo_ring,topo_none,topo_all,bus@2', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'seed_steps': 0}
+phase A done 179s
+smalls [3.03689154232693, 2.981521905597054, 4.007017843318368, 2.9474020037856508, 2.9813856838720607, 3.0063098281262164, 2.9803821823025416, 2.994051053824346]
+Traceback (most recent call last):
+  File "/home/user/seperated_models/scripts/run_experiment.py", line 231, in <module>
+    masks = {b_.__getattribute__(n).weight: torch.zeros_like(b_.__getattribute__(n).weight, dtype=torch.bool)
+             ~~~~~~~~~~~~~~~~~~~^^^
+AttributeError: 'Block' object has no attribute 'qkv'
+QUEUE39_DONE

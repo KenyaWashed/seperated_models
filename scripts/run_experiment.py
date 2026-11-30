@@ -228,7 +228,7 @@ if __name__ == "__main__":
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
             r_ = int(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
-            masks = {b_.__getattribute__(n).weight: torch.zeros_like(b_.__getattribute__(n).weight, dtype=torch.bool)
+            masks = {getattr(b_, n).weight: torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool)
                      for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen, exactly as topo_none
             big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
             bus_ps = add_bus(big, a.K, r_); res[meth + "_init"] = evaluate(big, vb)
