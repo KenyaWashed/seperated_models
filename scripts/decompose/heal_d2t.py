@@ -28,7 +28,7 @@ txt, ids = wt(103, "train")["text"], []
 for i in range(0, len(txt), 2000):
     ids += tok("".join(txt[i:i + 2000]))["input_ids"]
     if len(ids) >= need: break
-ids = torch.tensor(ids); cal = [ids[i * 512:(i + 1) * 512][None] for i in range(a.calib)]; tr = ids[a.calib * 512:]
+del txt; ids = torch.tensor(ids); cal = [ids[i * 512:(i + 1) * 512][None] for i in range(a.calib)]; tr = ids[a.calib * 512:]
 load = lambda: AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=torch.float32)
 
 
@@ -65,11 +65,14 @@ hist, t0 = [], time.time(); S.train()
 for step in range(a.steps):
     lr = a.lr * min(1, (step + 1) / 20) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / a.steps)))
     for g_ in opt.param_groups: g_["lr"] = lr
-    o = step * a.bs * (a.seq + 1); x = tr[o:o + a.bs * (a.seq + 1)].view(a.bs, a.seq + 1)[:, :-1]
-    with torch.no_grad(): tl = Tm(x).logits
-    sl = S(x).logits
-    loss = F.kl_div(F.log_softmax(sl.float(), -1), F.log_softmax(tl.float(), -1), log_target=True, reduction="batchmean") / a.seq
-    opt.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(S.parameters(), 1.0); opt.step()
+    o = step * a.bs * (a.seq + 1); X = tr[o:o + a.bs * (a.seq + 1)].view(a.bs, a.seq + 1)[:, :-1]
+    opt.zero_grad(set_to_none=True); mb = 4  # micro-batches of 4 sequences: caps the vocab-sized logit memory
+    for x in X.split(mb):
+        with torch.no_grad(): tl = F.log_softmax(Tm(x).logits.float(), -1)
+        loss = F.kl_div(F.log_softmax(S(x).logits.float(), -1), tl, log_target=True, reduction="batchmean") / a.seq * len(x) / a.bs
+        loss.backward(); del tl
+    loss = loss * a.bs / len(x)
+    torch.nn.utils.clip_grad_norm_(S.parameters(), 1.0); opt.step()
     if masks is not None and (step + 1) % 50 == 0: apply_masks(S, masks)  # guard against numerical drift
     if (step + 1) % 50 == 0 or step + 1 == a.steps:
         v = ppl(S, 8192); hist.append((step + 1, v)); print(f"  step {step+1} kd {loss.item():.4f} ppl8k {v:.2f} ({time.time()-t0:.0f}s)", flush=True)
