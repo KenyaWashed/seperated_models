@@ -249,3 +249,7 @@ channel is enough (the local law's "everyone reads everyone" is what matters, no
 K=16 experts (d=32, merged width 512). Predicted normalised gaps: cycle 0.512 | ring 0.262 | circ2 0.069
 (K=8 measured 0.484 | 0.267 | 0.096). The rival hypothesis (the fraction d/(K-1) of experts read sets the gap)
 predicts much larger gaps at K=16 (ring there reads 2/15 of the experts instead of 2/7).
+(Mon 08:58: the cloud container now restarts at almost every new turn, so long local runs die. Stages 38-40 moved to
+Kaggle CPU kernels: scripts/kaggle/make_cpu_kernels.py; the shared corpus is the private dataset e2d-toy-data (= data/).
+Pushed e2d-s39a/b, e2d-s38a; e2d-s38b, e2d-s40a/b wait for a CPU slot (limit 5 concurrent CPU sessions).
+The first local Stage 39 attempt crashed on a bug (masks via __getattribute__); fixed and verified on a tiny run.)
