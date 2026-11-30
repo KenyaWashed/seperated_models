@@ -186,6 +186,18 @@ The second is a \emph{serial stack}, in which each expert reads the previous exp
 Routing barely improves over healing only norms and head (1.772 vs.\ 1.782 at $K{=}4$; 2.481 vs.\ 2.452 at $K{=}8$). Stacking is worse than the plain ensemble (2.016 vs.\ 1.855; 2.793 vs.\ 2.680).
 The gain therefore comes specifically from \emph{layer-wise, parallel cross-connections} between experts, not from extra trainable parameters on top of a fixed combination.
 
+\paragraph{Heterogeneous arrangement.} The exact merge extends to experts of unequal width: the block layout, per-group norms and head simply use per-expert sizes, and the merged model again equals the ensemble at initialisation (error $10^{-7}$). We test a hub-and-spoke architecture: one wide generalist hub ($d{=}128$, all data) and four narrow domain specialists ($d{=}32$). It has the same phase-A compute and the same merged width (256) as the uniform $4{\times}d64$ arrangement.
+The hub alone reaches 2.177. With the experts frozen, healing gives the following (connector parameters in parentheses):
+none 2.154;
+spokes read the hub 2.090 (0.79M);
+hub reads the spokes 2.065 (0.79M);
+all-to-all 2.006 (2.16M);
+star plus a ring among the spokes 2.005 (1.97M);
+\textbf{star 1.994} (1.57M).
+In this heterogeneous system, the arrangement that matches its structure (the star) beats all-to-all with 27\% fewer connectors, and links between spokes add nothing.
+Information has to flow both ways. Of the two directions, the hub gathering from the specialists is worth more than the specialists consulting the hub.
+At equal compute, however, the hub-and-spoke design loses to uniform experts (1.994 vs.\ 1.923 for all-to-all), because a token costs the wide hub $4\times$ the FLOPs of a $d{=}64$ expert, so three quarters of the budget buys only 1125 training steps where the uniform experts together take 6000. This is the same token-efficiency argument that favours E2D over a dense model.
+
 Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
 
 \section{Related Work}

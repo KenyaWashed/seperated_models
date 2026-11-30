@@ -182,3 +182,10 @@ Regular 16-edge graphs (ring, 3 permuted rings, 4 random 2-regular) 2.149+-0.006
 ## Stage 30 — degree law on regular graphs (K=8): d0 2.452 | d1 cycle 2.235 | d2 ring 2.144 | d3 hypercube 2.102 |
 d4 circ2 2.072 | d6 circ3 2.034 | d7 all 2.032 -> each doubling of degree closes ~half the remaining gap; d~K/2 = all-to-all.
 cycle (8 edges, regular) 2.235 beats chain (7, irregular) 2.251.
+## Stage 31 — HETEROGENEOUS arrangement: hub d128 (all data, 1125 steps) + 4 spokes d32 (domains, 1500 steps)
+Same phase-A compute and merged width (256) as uniform 4 x d64 (s1_domain). Exact unequal-width merge (merge_hetero).
+hub alone 2.177 | ens 2.451 | none 2.154 | spokes_read_hub 2.090 | hub_reads_spokes 2.065 | all 2.006 (2.16M) |
+spoke_ring+star 2.005 (1.97M) | **star 1.994** (1.57M).  Uniform 4 x d64 all-to-all: 1.923.
+=> (6) the arrangement that matches the system's structure (star for hub+spokes) beats all-to-all with 27% fewer connectors;
+   spoke-spoke links add nothing; both directions are needed, hub<-spokes > spokes<-hub.
+   (7) at equal compute, one wide generalist + narrow specialists LOSES to uniform experts: the hub's tokens cost 4x.
