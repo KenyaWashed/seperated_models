@@ -291,3 +291,21 @@ hypercube 2.0953 -> gap 0.162 (pred law1 0.126 / law2 0.134) | bistar 2.1065 -> 
 => The pre-registered ORDER holds: balanced hypercube < two-hub at equal edges (24). Law1 is accurate for bistar (0.193 vs
    0.188); law2 overcorrects hubs. The earlier mixed-environment hint "bistar beats hypercube" was an artifact of the
    ~0.01 drift between local and Kaggle experts, which is why everything was re-run inside one environment.
+### Stage 38 complete (all inside Kaggle; none 2.4535, all 2.0261) — PRE-REGISTERED PREDICTIONS vs MEASURED (normalised gap)
+| wiring (24 edges unless noted) | measured | law1 | law2 |
+| hypercube (balanced) | 0.162 | 0.126 | 0.134 |
+| bistar (two hubs)    | 0.188 | 0.193 | 0.162 |
+| outheavy             | 0.204 | 0.198 | 0.208 |
+| inheavy              | 0.277 | 0.246 | 0.240 |
+| ring (16 edges)      | 0.305 | 0.255 | 0.269 |
+| cycle (8 edges)      | 0.494 | 0.507 | 0.522 |
+=> The pre-registered ORDER hypercube < bistar < outheavy < inheavy holds exactly. Law1 MAE 0.024 out of sample.
+   In-degree imbalance (inheavy) costs more than out-degree imbalance (outheavy): reading > being read, as alpha=0.77 says.
+**Recurrence x topology:** ring@loop2 0.308 vs ring 0.305; cycle@loop2 0.487 vs cycle 0.494. Reusing the stack twice does
+NOT turn a sparse graph into a denser one (circ2 would be ~0.10). Pre-registered: the LOCAL law predicted "~ring";
+the multi-hop view predicted "~circ2". LOCAL confirmed.
+### Stage 40 (K=16, Kaggle; none 2.3378, all 1.9432) — Proposition 2 test, part 1
+ring at K=16: 2.0461 -> gap 0.261; **pre-registered law1 prediction 0.262**. The gap at fixed degree does not grow with K
+(K=8 Kaggle ring 0.305), which REJECTS the rival hypothesis that the fraction of experts read sets the gap
+(ring reads 2/15 at K=16 vs 2/7 at K=8). Each expert needs a fixed number of neighbours => O(K) composition holds.
+cycle/circ2 at K=16 are pending (e2d-s39c40b).
