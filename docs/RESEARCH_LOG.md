@@ -309,3 +309,14 @@ ring at K=16: 2.0461 -> gap 0.261; **pre-registered law1 prediction 0.262**. The
 (K=8 Kaggle ring 0.305), which REJECTS the rival hypothesis that the fraction of experts read sets the gap
 (ring reads 2/15 at K=16 vs 2/7 at K=8). Each expert needs a fixed number of neighbours => O(K) composition holds.
 cycle/circ2 at K=16 are pending (e2d-s39c40b).
+### Stage 42 result — SEQUENTIAL (boosting) vs INDEPENDENT experts (Kaggle, K=8, domain shards): NEGATIVE
+| | indep | boost |
+| experts alone (bpb) | 2.95-4.02 | 3.04, 3.71, 8.35, 10.7, 6.77, 50.1, 8.40, 19.4 |
+| ensemble (logit mean) | 2.681 | 2.885 |
+| merge + heal_cross | 2.027 | 2.150 |
+| merge + ring | 2.151 | 2.340 |
+| phase-A wall time | 498 s (parallel) | 1577 s (sequential) |
+=> Boosted experts stop being models: they become residual correctors (useless alone, up to 50 bpb), and each one only
+   fixes the running ensemble on ITS OWN domain shard, distorting it elsewhere. The composition is worse at every
+   stage (ensemble, healed merge, ring), and training is 3.2x slower and cannot be parallelised.
+   Independent, self-contained experts are the right units for composition: modularity beats sequential coordination.
