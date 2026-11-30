@@ -189,3 +189,6 @@ spoke_ring+star 2.005 (1.97M) | **star 1.994** (1.57M).  Uniform 4 x d64 all-to-
 => (6) the arrangement that matches the system's structure (star for hub+spokes) beats all-to-all with 27% fewer connectors;
    spoke-spoke links add nothing; both directions are needed, hub<-spokes > spokes<-hub.
    (7) at equal compute, one wide generalist + narrow specialists LOSES to uniform experts: the hub's tokens cost 4x.
+Uniform 4 x d64 reference (same frozen-expert protocol): none 2.141 | star 1.963 | all 1.919.
+=> the best graph follows the experts' ROLES: star when one expert is a natural hub (hetero: star >= all),
+   dense/balanced among peers (uniform: all >> star).

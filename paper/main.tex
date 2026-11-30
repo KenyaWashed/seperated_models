@@ -196,7 +196,8 @@ star plus a ring among the spokes 2.005 (1.97M);
 \textbf{star 1.994} (1.57M).
 In this heterogeneous system, the arrangement that matches its structure (the star) beats all-to-all with 27\% fewer connectors, and links between spokes add nothing.
 Information has to flow both ways. Of the two directions, the hub gathering from the specialists is worth more than the specialists consulting the hub.
-At equal compute, however, the hub-and-spoke design loses to uniform experts (1.994 vs.\ 1.923 for all-to-all), because a token costs the wide hub $4\times$ the FLOPs of a $d{=}64$ expert, so three quarters of the budget buys only 1125 training steps where the uniform experts together take 6000. This is the same token-efficiency argument that favours E2D over a dense model.
+For uniform experts the picture is different: their best wiring is all-to-all, well ahead of a star centred on one expert (none 2.141, star 1.963, all-to-all 1.919). The best graph therefore follows the experts' roles: a star when there is a natural hub, and dense or balanced links among peers.
+At equal compute, the hub-and-spoke design still loses to uniform experts (best 1.994 vs.\ 1.919), because a token costs the wide hub $4\times$ the FLOPs of a $d{=}64$ expert, so three quarters of the budget buys only 1125 training steps where the uniform experts together take 6000. This is the same token-efficiency argument that favours E2D over a dense model.
 
 Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
 
