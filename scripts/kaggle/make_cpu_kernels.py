@@ -28,6 +28,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 43: K=32 (merged width 1024), split in two kernels over the same deterministic experts
     "e2d-s43a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_ring")],
     "e2d-s43b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_circ2,topo_all")],
+    # Stage 44: does the BUS scale where all-to-all collapses (K=32)? and is the collapse a healing-budget effect?
+    "e2d-s44a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "bus@32,bus@64")],
+    "e2d-s44b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "abus@32")],
+    "e2d-s44c": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "topo_all,topo_ring")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

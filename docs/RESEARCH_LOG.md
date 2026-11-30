@@ -372,3 +372,8 @@ failed at once; v3 pushed.)
 hung until Kaggle's 12 h limit. Cause: each process merged ~2B dense params in fp32 on the CPU (~12 GB), two at once,
 plus the FineWeb streaming spike, all in 29 GB RAM. Fix: build the merge directly in fp16 (verified exact to fp16
 precision, 2.4e-4), --data wikitext103, start the second process 4 min later. Re-pushed (r=64, 1500 steps, 5 h).
+(Mon 23:10: Kaggle weekly GPU quota of 30 h is used up. e2d-heal is still running. The fixed Qwen merge kernel is ready
+in the repo and will be pushed after the weekly reset. CPU kernels continue.)
+## Stage 44 (Kaggle CPU) — K=32 follow-ups: e2d-s44a bus@32, bus@64 | e2d-s44b abus@32 | e2d-s44c all/ring with H=1200
+Questions: does the O(K) bus keep its advantage where all-to-all collapses? Does all-to-all recover with twice the
+healing steps (an optimisation-budget effect) or not (a capacity/interference effect)?
