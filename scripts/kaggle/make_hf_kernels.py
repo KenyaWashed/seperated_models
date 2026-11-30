@@ -7,9 +7,11 @@ p = argparse.ArgumentParser(); p.add_argument("--user", required=True); p.add_ar
 p.add_argument("--members", default="Qwen/Qwen2.5-0.5B,Qwen/Qwen2.5-0.5B-Instruct"); p.add_argument("--r", type=int, default=64)
 p.add_argument("--steps", type=int, default=1500); p.add_argument("--hours", type=float, default=6.0)
 p.add_argument("--limit", type=int, default=500); p.add_argument("--branch", default="ccr-930d032e-oleun3")
+p.add_argument("--smoke", action="store_true", help="CPU kernel, tiny run (pipeline check)")
 p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); a = p.parse_args()
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", a.name); os.makedirs(d, exist_ok=True)
 H = f"python scripts/gpu/heal_hf.py --members {a.members} --r {a.r} --bs 4 --T 1024 --accum 2"
+if a.smoke: H = f"python scripts/gpu/heal_hf.py --members {a.members} --r 8 --bs 1 --T 128 --accum 1 --device cpu --val_tokens 4096"; a.steps, a.limit = 20, 16
 E = f"python scripts/gpu/evaluate.py {{m}} --limit {a.limit} --tasks {a.tasks} --out /kaggle/working/{{t}}.eval.json"
 evals = [("/kaggle/working/ens.pt", "ens"), ("/kaggle/working/cross.pt", "cross"), ("/kaggle/working/diag.pt", "diag")] + \
         [(m, m.split("/")[-1]) for m in a.members.split(",")]
@@ -26,6 +28,6 @@ p1 = sh("CUDA_VISIBLE_DEVICES=1 {H} --kind diag --steps {a.steps} --hours {a.hou
 p0.wait(); p1.wait(); sh("grep -h 'step\\\\|RESULT\\\\|val loss\\\\|connector' /kaggle/working/cross.log /kaggle/working/diag.log || true")
 ''' + "\n".join(f'sh("{E.format(m=m, t=t)}")' for m, t in evals) + '\nprint("HFMERGE_DONE")\n')
 json.dump({"id": f"{a.user}/{a.name}", "title": a.name, "code_file": "run.py", "language": "python", "kernel_type": "script",
-           "is_private": True, "enable_gpu": True, "enable_tpu": False, "enable_internet": True, "dataset_sources": [],
+           "is_private": True, "enable_gpu": not a.smoke, "enable_tpu": False, "enable_internet": True, "dataset_sources": [],
            "competition_sources": [], "kernel_sources": [], "model_sources": []}, open(f"{d}/kernel-metadata.json", "w"), indent=1)
 print("wrote", d)

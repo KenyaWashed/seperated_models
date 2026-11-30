@@ -208,3 +208,12 @@ Exact PCA rotation of the residual stream (top-1 dim = 90% energy, top-16 = 99%)
 => NEGATIVE: block-sparsifying a dense pretrained model destroys it without retraining: every neuron loses part of
    its informative (low-energy) input, whereas width pruning removes whole unimportant neurons and keeps the rest exact.
    Pretrained weights have no latent block/topology structure. -> D2T needs healing; KD healing comparison in progress.
+Healing (KD from the dense model, 300 steps x 2k tokens, all weights train under the mask): K4 cycle + hub16:
+1.45e6 -> 380 ppl, vs width pruning 98.8 zero-shot (-> 48.8 after 200 steps). D2T stays ~8x worse after healing.
+## Stage 36 — E2D for PRETRAINED models (the positive counterpart of Stage 34): compose, don't decompose
+e2d/hf_merge.py: exact width merge of K same-architecture HF checkpoints (LLaMA/Qwen2: block-diagonal q/k/v/o and MLP,
+concatenated heads/KV heads so GQA stays per member, GroupRMSNorm, head [U_1..U_K]/K). Verified: merged logits ==
+mean of members' logits (max diff 5e-5, SmolLM2-135M + -Instruct). Members frozen (only the diagonal blocks are stored);
+trainable low-rank connectors y_i += sum_j M_ij B_ij A_j x_j, B = 0 (still exact). kind=cross (members read each other)
+vs diag (same budget as per-member LoRA, control). Target: Qwen2.5-0.5B + Qwen2.5-0.5B-Instruct (~1B, matched to
+HRM-Text-1B) healed on FineWeb-Edu on Kaggle 2xT4 (scripts/gpu/heal_hf.py, scripts/kaggle/make_hf_kernels.py).
