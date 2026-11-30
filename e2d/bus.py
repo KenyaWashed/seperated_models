@@ -35,3 +35,30 @@ def add_bus(big, K, r):
         for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
             m = BusLinear(getattr(b, n), K, r, ch); setattr(b, n, m); ps += [m.A, m.B]
     return ps
+
+
+class AttnBusLinear(BusLinear):
+    """Attention bus = a per-token DYNAMIC topology. Expert i reads sum_{j != i} w_ij(x) v_j with
+    w_i. = softmax_j(q_i . k_j / sqrt(r)), q_i = Q_i x_i, k_j = Kk_j x_j, v_j = A_j x_j (all rank r). B = 0: exact at init.
+    The adjacency is no longer fixed: each token chooses which experts each expert listens to."""
+    def __init__(self, lin, K, r, chunks=1):
+        super().__init__(lin, K, r, chunks)
+        self.Q = nn.Parameter(torch.randn(K, r, self.din) / self.din ** 0.5)
+        self.Kk = nn.Parameter(torch.randn(K, r, self.din) / self.din ** 0.5)
+        self.register_buffer("off", (1 - torch.eye(K)).bool())
+
+    def forward(self, x):
+        y = self.lin(x); s = x.shape[:-1]; xg = x.view(*s, self.K, self.din)
+        v = torch.einsum("...kd,krd->...kr", xg, self.A)
+        q = torch.einsum("...kd,krd->...kr", xg, self.Q); k = torch.einsum("...kd,krd->...kr", xg, self.Kk)
+        w = torch.einsum("...ir,...jr->...ij", q, k).div(self.r ** 0.5).masked_fill(~self.off, float("-inf")).softmax(-1)
+        z = torch.einsum("...ij,...jr->...ir", w, v) * (self.K - 1)  # same scale as the uniform bus sum
+        return y + torch.einsum("...kr,ckor->...cko", z, self.B).reshape(*s, -1)
+
+
+def add_attn_bus(big, K, r):
+    ps = []
+    for b in big.blocks:
+        for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
+            m = AttnBusLinear(getattr(b, n), K, r, ch); setattr(b, n, m); ps += [m.A, m.B, m.Q, m.Kk]
+    return ps

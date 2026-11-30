@@ -240,3 +240,8 @@ Each merged linear gets one shared rank-r channel: expert j writes A_j x_j, expe
 (B=0: exact ensemble at init, verified 4e-8). Cost K r (d_in + d_out) vs K(K-1) d^2 for all-to-all.
 PRE-REGISTERED: the local degree law treats the bus as d_in = d_out = K-1 => predicts bus ~ all-to-all (2.03) if link
 rank is not the bottleneck; a parameter-count view predicts bus@8 (1/4 of ring's params) worse than ring (2.144).
+Stage 39b — ATTENTION BUS (abus@r, e2d/bus.py): a per-token DYNAMIC topology. Expert i reads sum_{j!=i} w_ij(x) v_j,
+w = softmax over the other experts of q_i.k_j (rank r). Exact at init (B=0, verified). Hypothesis: with domain-specialist
+experts, the informative neighbour depends on the token, so abus@8 > bus@8 at the same rank. If not, a fixed uniform
+channel is enough (the local law's "everyone reads everyone" is what matters, not selection).
+(Mon 08:44: second container restart; scripts/stages/resume3.sh now runs STRICTLY one experiment at a time.)

@@ -224,9 +224,10 @@ if __name__ == "__main__":
             res[meth + "_edges"] = int(sum(map(sum, A)))
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
-        elif meth.startswith("bus@"):  # BUS connectors (e2d/bus.py): rank-r shared channel, cost linear in K
-            from e2d.bus import add_bus
-            r_ = int(meth[4:]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+        elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
+            from e2d.bus import add_bus, add_attn_bus
+            if meth.startswith("abus@"): add_bus = add_attn_bus
+            r_ = int(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
             masks = {b_.__getattribute__(n).weight: torch.zeros_like(b_.__getattribute__(n).weight, dtype=torch.bool)
                      for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen, exactly as topo_none
             big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
