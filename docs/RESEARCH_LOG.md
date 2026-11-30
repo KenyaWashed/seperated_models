@@ -348,3 +348,7 @@ Its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4) do
 log-likelihood scoring. HellaSwag and WinoGrande are below SmolLM2-360M (54.6, 59.0); BoolQ and MMLU are the strong points.
 ### Kaggle GPU: e2d-experts-01 finished training (expert 0 ppl 110, expert 1 ppl 113), then the session was cancelled
 after training; the checkpoints are in the output. e2d-heal pushed (merge 4 experts -> GPT-2-small shape, heal, evaluate).
+### Stage 43 part 1 (K=32, Kaggle): none 2.2553 | ring 1.9799 (all-to-all and circ2 pending in e2d-s43b). Phase A 1943 s.
+More experts keep helping: none 2.454 (K=8) -> 2.338 (K=16) -> 2.255 (K=32); ring 2.157 -> 2.046 -> 1.980.
+### e2d-hfsmoke (CPU pipeline check of the pretrained merge): the ensemble step works (val 3.246 = exact merge), but the
+two heal processes never finished; Kaggle cancelled the kernel at 12 h. Reproducing locally to find the hang.
