@@ -355,3 +355,5 @@ two heal processes never finished; Kaggle cancelled the kernel at 12 h. Reproduc
 Diagnosis: heal_hf on CPU peaks at ~6 GB while merging, then jumps past 11 GB once FineWeb streaming starts (OOM-killed
 locally). On the Kaggle CPU kernel, two such processes ran side by side in 30 GB, which most likely thrashed instead of
 dying. Fix: heal_hf --data wikitext103 (small parquet files loaded once) for memory-light healing; the generator gains --data.
+Verified: with --data wikitext103 the same CPU heal peaks at 5.4 GB and completes (3 steps in 54 s, val 3.2463 -> 3.2455).
+The pipeline itself (exact merge -> connectors -> healing -> checkpoint) works end to end.
