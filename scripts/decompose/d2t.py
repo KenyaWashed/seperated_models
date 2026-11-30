@@ -6,7 +6,7 @@ import argparse, json, math, os, sys, time
 import torch
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 from e2d.merge import topology  # noqa: E402
-from e2d.decompose import calib_stats, importance, decompose, masks_topology, masks_width, apply_masks, hub_dims  # noqa: E402
+from e2d.decompose import calib_stats, importance, decompose, masks_topology, masks_width, apply_masks, hub_dims, rotate_pca  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
 p.add_argument("--configs", default="dense,w:0.5,K4:cycle,K4:cycle:rand,K8:hypercube,K2:none")
@@ -34,18 +34,23 @@ def ppl(model):
 
 
 resf = f"{a.out}/res_{a.model.split('/')[-1]}.json"; res = json.load(open(resf)) if os.path.exists(resf) else {}
-model = load(); t = time.time()
-with torch.no_grad(): ex2, eh2 = calib_stats(model, cal)
-imp = importance(model, ex2, eh2)
+model = load(); t = time.time(); IMP = {}
+def get_imp(model, rot):  # importance in the original or in the PCA-rotated residual basis (cached)
+    if rot not in IMP:
+        with torch.no_grad(): IMP[rot] = importance(model, *calib_stats(model, cal))
+    return IMP[rot]
 mlp_total = sum(m.gate_proj.weight.numel() * 3 for m in [l.mlp for l in model.model.layers])
-print(f"calibration {time.time()-t:.0f}s; MLP params {mlp_total/1e6:.1f}M of {sum(q.numel() for q in model.parameters())/1e6:.1f}M", flush=True)
+print(f"MLP params {mlp_total/1e6:.1f}M of {sum(q.numel() for q in model.parameters())/1e6:.1f}M", flush=True)
 for c in a.configs.split(","):
     if c in res: continue
-    del model; model = load(); t = time.time(); info = {}
-    if c != "dense":
-        if c.startswith("w:"): kept = apply_masks(model, masks_width(imp, float(c[2:])))
+    del model; model = load(); t = time.time(); info = {}; rot = c.endswith(":rot"); cc = c[:-4] if rot else c
+    if rot:
+        with torch.no_grad(): rotate_pca(model, cal[:8])
+    if cc != "dense":
+        imp = get_imp(model, rot)
+        if cc.startswith("w:"): kept = apply_masks(model, masks_width(imp, float(cc[2:])))
         else:
-            parts = c.split(":"); K = int(parts[0][1:]); A = topology(parts[1], K)
+            parts = cc.split(":"); K = int(parts[0][1:]); A = topology(parts[1], K)
             hub = hub_dims(imp, int(next((q[1:] for q in parts[2:] if q.startswith("h")), 0)))
             rD, rI, mass = decompose(imp, K, A, random_split="rand" in parts[2:])
             kept = apply_masks(model, masks_topology(rD, rI, K, A, hub)); info["mass_kept"] = mass

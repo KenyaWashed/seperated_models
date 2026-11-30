@@ -110,3 +110,34 @@ def apply_masks(model, masks):
         m.gate_proj.weight.mul_(mg.to(m.gate_proj.weight.dtype)); m.up_proj.weight.mul_(mu.to(m.up_proj.weight.dtype))
         m.down_proj.weight.mul_(md.to(m.down_proj.weight.dtype))
     return sum(int(a.sum() + b.sum() + c.sum()) for a, b, c in masks)
+
+
+@torch.no_grad()
+def rotate_pca(model, batches):
+    """Rotate the residual stream of a LLaMA/Qwen-style model by the PCA basis Q of its activations (exact:
+    RMSNorm weights are folded into the next linears; ||Qx|| = ||x||). After this, residual dim 0 carries the most
+    energy. Unties the LM head from the embeddings. Returns the eigenvalues (energy per new dim)."""
+    m = model.model; dev = m.embed_tokens.weight.device
+    if model.lm_head.weight is m.embed_tokens.weight or model.config.tie_word_embeddings:
+        model.lm_head.weight = torch.nn.Parameter(m.embed_tokens.weight.detach().clone()); model.config.tie_word_embeddings = False
+    for l in m.layers:  # fold norm weights
+        g = l.input_layernorm.weight.data.clone()
+        for lin in (l.self_attn.q_proj, l.self_attn.k_proj, l.self_attn.v_proj): lin.weight.data.mul_(g[None, :])
+        l.input_layernorm.weight.data.fill_(1.0)
+        g = l.post_attention_layernorm.weight.data.clone()
+        for lin in (l.mlp.gate_proj, l.mlp.up_proj): lin.weight.data.mul_(g[None, :])
+        l.post_attention_layernorm.weight.data.fill_(1.0)
+    model.lm_head.weight.data.mul_(m.norm.weight.data[None, :]); m.norm.weight.data.fill_(1.0)
+    D = m.embed_tokens.weight.shape[1]; cov = torch.zeros(D, D, dtype=torch.float64)
+    def acc(mod, a):
+        x = a[0].reshape(-1, D).double(); cov.add_(x.T @ x)  # returns None: do not replace the inputs
+    hs = [l.register_forward_pre_hook(acc) for l in m.layers] + [m.norm.register_forward_pre_hook(acc)]
+    for x in batches: model(x)
+    for h in hs: h.remove()
+    ev, Q = torch.linalg.eigh(cov); ev, Q = ev.flip(0), Q.flip(1).float()  # descending energy
+    m.embed_tokens.weight.data = m.embed_tokens.weight.data @ Q
+    for l in m.layers:
+        for lin in (l.self_attn.q_proj, l.self_attn.k_proj, l.self_attn.v_proj, l.mlp.gate_proj, l.mlp.up_proj): lin.weight.data = lin.weight.data @ Q
+        for lin in (l.self_attn.o_proj, l.mlp.down_proj): lin.weight.data = Q.T @ lin.weight.data
+    model.lm_head.weight.data = model.lm_head.weight.data @ Q
+    return ev
