@@ -29,3 +29,4 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 SmolLM2-135M_K2-none-h16: params 95.8M zero-shot ppl 1058652.55
 Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 210/272 [00:00<00:00, 2082.30it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2291.28it/s]
   step 50 kd 4.4270 ppl8k 1759.88 (1720s)
+  step 100 kd 3.6885 ppl8k 1264.37 (2900s)

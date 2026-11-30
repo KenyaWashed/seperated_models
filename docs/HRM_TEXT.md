@@ -19,3 +19,14 @@ hardware (E2D);
 (2) composing existing open small models through the E2D exact merge, keeping the total parameter count fixed;
 (3) HRM's own lever is depth recurrence, and it is complementary to E2D (width composition). A recurrent E2D
 (merged experts looped H/L-style) is a candidate next stage.
+
+## Reference results under OUR protocol (scripts/gpu/evaluate.py, 0-shot log-likelihood, first 500 examples per task)
+Kaggle CPU kernel `e2d-bench-small`; raw: `results/bench_ref/small.json`. Sanity: Qwen2.5-0.5B MMLU 46.8 (published 47.5),
+HellaSwag acc_norm 50.8 (published 52.1), so the evaluator reproduces published 0-shot numbers.
+
+| model | params | ARC-C (norm) | ARC-E | WinoG | BoolQ | MMLU | HellaSwag (norm) |
+|---|---|---|---|---|---|---|---|
+| GPT-2 | 124M | 20.8 | 42.2 | 53.2 | 50.0 | 21.8 | 40.0 |
+| SmolLM2-360M | 362M | 37.8 | 70.0 | 59.0 | 62.2 | 24.2 | 54.6 |
+| Qwen2.5-0.5B | 494M | 32.6 | 63.6 | 57.2 | 65.0 | 46.8 | 50.8 |
+| HRM-Text-1B | ~1B | running (`e2d-bench-hrm`) | | | | | |
