@@ -16,3 +16,15 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 SmolLM2-135M_K4-cycle-h16: params 95.8M zero-shot ppl 1446120.42
 Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  47%|████▋     | 127/272 [00:00<00:00, 1265.85it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1673.45it/s]
   step 50 kd 4.4767 ppl8k 1866.21 (1235s)
+  step 100 kd 3.7104 ppl8k 1230.60 (2411s)
+  step 150 kd 3.4791 ppl8k 970.75 (3702s)
+  step 200 kd 3.1004 ppl8k 742.97 (4861s)
+  step 250 kd 3.2805 ppl8k 652.31 (6056s)
+  step 300 kd 2.9422 ppl8k 596.89 (7217s)
+SmolLM2-135M_K4-cycle-h16: healed ppl 379.85
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (304986 > 8192). Running this sequence through the model will result in indexing errors
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3623.47it/s]
+SmolLM2-135M_K2-none-h16: params 95.8M zero-shot ppl 1058652.55
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 210/272 [00:00<00:00, 2082.30it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2291.28it/s]

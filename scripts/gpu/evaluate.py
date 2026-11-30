@@ -16,14 +16,21 @@ p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit"
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
 a = p.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
-if a.model.endswith(".pt"): tok = tokenizer()
+CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
+HFM = CK is not None and CK.get("e2d_hf", False)  # an E2D merge of pretrained HF models (scripts/gpu/heal_hf.py)
+if CK is not None and not HFM: tok = tokenizer()
 else:
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(a.model)  # each HF model is scored with ITS OWN tokenizer
+    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
-if a.model.endswith(".pt"):
-    ck = torch.load(a.model, map_location="cpu"); m = GPT(**ck["cfg"]); m.load_state_dict(ck["state"]); CTX = ck["cfg"]["T"]
+if HFM:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    from e2d.hf_merge import load_merged
+    m = load_merged(CK, torch.float16 if dev == "cuda" else torch.float32, dev); CTX = 2048
+    fwd = lambda x, tt=None: m(x).logits
+elif CK is not None:
+    ck = CK; m = GPT(**ck["cfg"]); m.load_state_dict(ck["state"]); CTX = ck["cfg"]["T"]
     fwd = lambda x, tt=None: m(x)
 else:
     from transformers import AutoModelForCausalLM
@@ -32,6 +39,9 @@ else:
     PREFIX = bool(getattr(m.config, "prefix_lm", False))  # e.g. HRM-Text: the context is a bidirectional prefix
     fwd = lambda x, tt=None: m(x, token_type_ids=tt).logits if (PREFIX and tt is not None) else m(x).logits
 m = m.to(dev).eval(); NP = sum(p.numel() for p in m.parameters())
+if HFM:  # merged members: count the members' weights (diagonal blocks), the connectors' live blocks, embeddings and head
+    NP = sum(p.numel() for n_, p in m.named_parameters() if not n_.endswith(".B")) + sum(b.numel() for n_, b in m.named_buffers() if n_.endswith("Wb")) \
+        + sum(int(mod.M.sum()) * mod.dout * mod.r for mod in m.modules() if hasattr(mod, "M"))
 
 
 @torch.no_grad()

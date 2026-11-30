@@ -1,0 +1,16 @@
+=== Mon Nov 30 05:13:19 2026 args {'name': 's33_role_K4', 'K': 4, 'd': 64, 'L': 4, 'h': 2, 'seq': 128, 'bs': 32, 'T': 1500, 'H': 600, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,topo_none,topo_star,topo_hubin,topo_hubout,topo_ring,topo_all', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 1, 'seed_steps': 0}
+phase A done 329s
+smalls [2.342017087752314, 2.4552909956584403, 2.529898514256994, 2.5287890369780133]
+ens: 2.2131328019115477 (140s)
+  step 120 train 2.053 val 2.1748 (441s)
+  step 240 train 1.805 val 2.1638 (881s)
+  step 360 train 1.826 val 2.1563 (1320s)
+  step 480 train 1.775 val 2.1506 (1759s)
+  step 600 train 1.821 val 2.1479 (2214s)
+topo_none: (600, 2.1479227191921546) (2215s)
+  step 120 train 1.853 val 2.1710 (455s)
+  step 240 train 2.026 val 2.1018 (893s)
+  step 360 train 1.854 val 2.0550 (1339s)
+  step 480 train 1.780 val 2.0001 (1784s)
+  step 600 train 1.716 val 1.9812 (2302s)
+topo_star: (600, 1.981244448971337) (2302s)

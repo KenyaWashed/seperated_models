@@ -1,0 +1,71 @@
+"""E2D on pretrained HF models (GPU). Width-merge K same-architecture checkpoints (exact logit ensemble at init) and
+heal ONLY low-rank connectors on FineWeb-Edu; the members stay frozen.
+  python scripts/gpu/heal_hf.py --members Qwen/Qwen2.5-0.5B,Qwen/Qwen2.5-0.5B-Instruct --kind cross --r 64 --steps 2000
+  --kind diag spends the same connector budget on per-member LoRA (the control); --steps 0 saves the plain ensemble.
+Writes <out>.pt (connector weights + recipe); evaluate it with  python scripts/gpu/evaluate.py <out>.pt"""
+import argparse, json, math, os, sys, time
+import torch, torch.nn.functional as F
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from e2d.hf_merge import merge_hf, add_connectors  # noqa: E402
+
+p = argparse.ArgumentParser(); p.add_argument("--members", required=True); p.add_argument("--kind", default="cross")
+p.add_argument("--r", type=int, default=64); p.add_argument("--steps", type=int, default=2000)
+p.add_argument("--bs", type=int, default=8); p.add_argument("--T", type=int, default=1024); p.add_argument("--accum", type=int, default=2)
+p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--out", default="/kaggle/working/hf_cross")
+p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT"); p.add_argument("--hours", type=float, default=8.5)
+p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from datasets import load_dataset
+dev = a.device; torch.manual_seed(0); names = a.members.split(",")
+tok = AutoTokenizer.from_pretrained(names[0])
+big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=torch.float32) for n in names])
+half = torch.float16 if dev == "cuda" else torch.float32
+big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind)
+for q in params: q.data = q.data.float()
+n_eff = sum(m.M.sum().item() * m.dout * m.r + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))
+print(f"merged {len(names)} members; connector params (effective) {n_eff/1e6:.2f}M", flush=True)
+
+w = load_dataset("Salesforce/wikitext", data_files={"validation": "wikitext-103-raw-v1/validation-*.parquet"}, split="validation")
+vt = torch.tensor(tok("".join(w["text"][:4000]))["input_ids"][:a.val_tokens + 1])
+
+
+@torch.no_grad()
+def val():
+    big.eval(); n = (len(vt) - 1) // a.T; tot = 0.0
+    for i in range(n):
+        x, y = vt[i * a.T:(i + 1) * a.T][None].to(dev), vt[i * a.T + 1:(i + 1) * a.T + 1].to(dev)
+        with torch.autocast(dev, dtype=half, enabled=dev == "cuda"): lg = big(x).logits[0]
+        tot += F.cross_entropy(lg.float(), y).item()
+    big.train(); return tot / n
+
+
+def stream():
+    name, cfg = (a.data.split(":") + [None])[:2]
+    ds = load_dataset(name, name=cfg, split="train", streaming=True).shuffle(seed=0, buffer_size=1000)
+    buf, need = [], a.bs * (a.T + 1); eot = tok.eos_token_id or 0
+    for ex in ds:
+        buf += tok(ex["text"])["input_ids"] + [eot]
+        while len(buf) >= need:
+            t = torch.tensor(buf[:need]).view(a.bs, a.T + 1); buf = buf[need:]; yield t[:, :-1], t[:, 1:]
+
+
+res = {"members": names, "kind": a.kind, "r": a.r, "connector_params": n_eff, "val0": val(), "hist": []}
+print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True)
+opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0)
+scaler = torch.amp.GradScaler(enabled=dev == "cuda"); it = stream(); t0 = time.time(); step = 0
+for step in range(a.steps):
+    if time.time() - t0 > a.hours * 3600: print("time budget reached", flush=True); break
+    lr = a.lr * min(1, (step + 1) / 50) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / a.steps)))
+    for g in opt.param_groups: g["lr"] = lr
+    for _ in range(a.accum):
+        x, y = next(it); x, y = x.to(dev), y.to(dev)
+        with torch.autocast(dev, dtype=half, enabled=dev == "cuda"):
+            loss = F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), y.reshape(-1)) / a.accum
+        scaler.scale(loss).backward()
+    scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
+    if (step + 1) % 100 == 0 or step + 1 == a.steps:
+        v = val(); res["hist"].append((step + 1, v)); print(f"step {step+1} train {loss.item()*a.accum:.4f} val {v:.4f} ({time.time()-t0:.0f}s)", flush=True)
+res["val"] = val() if a.steps else res["val0"]; res["steps_done"] = step + 1 if a.steps else 0
+state = {k: v.cpu() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
+torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "state": state}, a.out + ".pt")
+json.dump(res, open(a.out + ".json", "w"), indent=1); print("RESULT", json.dumps({k: v for k, v in res.items() if k != "hist"}), flush=True)
