@@ -220,3 +220,16 @@ HRM-Text-1B) healed on FineWeb-Edu on Kaggle 2xT4 (scripts/gpu/heal_hf.py, scrip
 ## Kaggle GPU: expert pretraining for the GPT-2-small-shape merge (gpt2s preset: 4 experts d192 x 12 layers)
 e2d-experts-23 (2xT4, ~4.8 h, ~1.2e9 FineWeb-Edu tokens per expert): expert 2 val loss 4.755 (ppl 116),
 expert 3 val loss 4.761 (ppl 117) on the WikiText-103 val slice. e2d-experts-01 still running.
+## Stage 37 — what graph property predicts healing? (analysis of 40+ stored wirings, no new training)
+Hypothesis: global mixing (algebraic connectivity lambda2 / spectral gap). FALSIFIED: Spearman(lambda2, gap) = -0.36 at
+K=8; ring (lambda2 0.59) == random 2-regular graphs (lambda2 up to 2.6). Local degree is what matters
+(min out-degree rho -0.74, edges -0.60 at K=8; edges -0.95 at K=4; edges/min-degree -1.00 on the hub run).
+**Local additive degree law** (analysis/local_law.py): gap(A) = (1/K) sum_i [alpha e^{-a d_in(i)} + (1-alpha) e^{-a d_out(i)}],
+normalised none=1, all=0. Fit on s4_K8 (23 wirings, 2 params): a = 0.670, alpha = 0.77, R2 0.93.
+Zero-shot transfer: generalist-hub run s33_role_K8 R2 0.95, Spearman 1.00; K=4 T6k R2 0.69 (gaps there are within noise).
+Consequences: (i) Jensen (e^{-ax} convex) => for a fixed edge budget, in/out-REGULAR graphs minimise the gap: the
+Stage 32 "degree balance" finding is a theorem of the law. (ii) Each extra degree multiplies an expert's remaining
+error by e^{-0.67} ~ 0.51. (iii) Reading matters ~3x more than being read (alpha 0.77; matches Stage 31 hub_reads > read_hub).
+Residuals: hubs do better than additive (star 0.296 vs 0.444 predicted) -> an interaction term for high-degree nodes;
+the unbalanced learned graph also beats its prediction (edge identity matters only when degrees are unbalanced).
+Stage 38 (queued after Stage 35): pre-registered predictions for new 24-edge unbalanced graphs (see stage38.sh).

@@ -96,6 +96,15 @@ def topology(name, G, seed=0):
         for i in range(1, G): e(i, 0)
     elif name == "starring":  # star around hub 0 plus a ring among the spokes 1..G-1
         for i in range(1, G): e(0, i); e(i, 0); j = 1 + (i % (G - 1)); e(i, j); e(j, i)
+    elif name == "bistar":  # two hubs (0, 1) <-> every spoke 2..G-1; hubs not linked (2*2*(G-2) edges; G=8: 24)
+        for h in (0, 1):
+            for i in range(2, G): e(h, i); e(i, h)
+    elif name == "inheavy":  # half the experts read 5 others, half read 1 (G=8: 24 edges, in-degree 5/1)
+        for i in range(G):
+            for o in range(1, (6 if i < G // 2 else 2)): e(i, (i + o) % G)
+    elif name == "outheavy":  # transpose of inheavy: in-degree balanced-ish, out-degree concentrated
+        for i in range(G):
+            for o in range(1, (6 if i < G // 2 else 2)): e((i + o) % G, i)
     elif name == "chain":
         for i in range(1, G): e(i, i - 1)
     elif name == "hypercube":
