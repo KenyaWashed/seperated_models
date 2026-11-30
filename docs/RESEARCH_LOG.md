@@ -324,3 +324,27 @@ cycle/circ2 at K=16 are pending (e2d-s39c40b).
 Sharding at K=32: a single file is larger than 1/32 of the corpus, so all 32 shards are contiguous byte ranges in
 package order (326 KB each); K<=16 sharding is unchanged. PRE-REGISTERED normalised gaps (law1 / law2):
 cycle 0.512/0.532 | ring 0.262/0.284 | circ2 0.069/0.082. Ring reads 2 of 31 experts. Fraction-based rival: much larger.
+### Stage 39c (Kaggle K=8; none 2.4535, all 2.0261) — bus/attention bus at higher rank
+circ2 0.109 (1.57M) | abus@16 0.323 (0.49M) | **bus@64 0.070 (1.05M = 38% of all-to-all)** | **abus@64 -0.051 (1.97M)**
+=> A rank-64 plain bus beats the 4-regular circulant with 2/3 of its parameters. The rank-64 attention bus BEATS
+   all-to-all (2.004 vs 2.026) with 72% of its parameters. At equal params the uniform bus wins (bus@64 0.070 @1.05M vs
+   abus@32 0.127 @0.98M), as the pre-registered power-law extrapolation said: dynamic routing pays only at the top end.
+   Bus connectors now dominate the parameter/quality Pareto frontier of all wirings tested.
+### Stage 40 complete + Stage 41 (K=16, Kaggle; none 2.3378, all 1.9432) — measured vs PRE-REGISTERED law1
+cycle 0.447 (0.512) | ring 0.261 (0.262) | circ2 0.128 (0.069) | tree 0.334 (0.339) | debruijn 0.317 (0.293) |
+smallworld 0.132 (0.076) | scalefree 0.208 (0.169) | kgsim2 0.298 (0.343) | kgcomp2 0.420 (0.382)
+=> Rank order predicted correctly except one swap (kgsim); MAE 0.037. Fixed-degree gaps are about the same at K=8 and K=16
+   (d=1: 0.494 vs 0.447; d=2: 0.305 vs 0.261; d=4: 0.109 vs 0.128), so the gap depends on the degree, not on K (Prop. 2).
+   At K=16 the curve is flatter than e^{-0.67d}: cycle is better and degree-4 graphs worse than predicted.
+=> Famous graph families add nothing beyond their degree sequence: de Bruijn (diameter log K) ~ ring and slightly worse
+   (two nodes lose a link to self-loops); Watts-Strogatz small-world ~ circ2 (same edges); binary tree loses to the ring
+   (its leaves read one expert), exactly as predicted (0.334 vs 0.339); scale-free hubs land between.
+=> KNOWLEDGE-GRAPH wiring: semantic relations matter, modestly. Reading the experts that know your domain best
+   (kgsim) beats its degree prediction by 0.045. Reading those that know it worst (kgcomp) loses 0.038. Both graphs have
+   very unbalanced out-degree (one expert read by 13-14 others), so the law, with a small relatedness term, accounts for both.
+### HRM-Text-1B under OUR protocol (e2d-bench-hrm; 0-shot log-likelihood, first 500 examples per task)
+ARC-C 40.2 (norm 44.2) | ARC-E 66.8 (70.0) | WinoGrande 54.2 | BoolQ 86.2 | MMLU 53.8 | HellaSwag 36.0 (42.0); 1.18B params.
+Its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4) do not reproduce under standard 0-shot
+log-likelihood scoring. HellaSwag and WinoGrande are below SmolLM2-360M (54.6, 59.0); BoolQ and MMLU are the strong points.
+### Kaggle GPU: e2d-experts-01 finished training (expert 0 ppl 110, expert 1 ppl 113), then the session was cancelled
+after training; the checkpoints are in the output. e2d-heal pushed (merge 4 experts -> GPT-2-small shape, heal, evaluate).

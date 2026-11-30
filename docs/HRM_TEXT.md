@@ -29,4 +29,8 @@ HellaSwag acc_norm 50.8 (published 52.1), so the evaluator reproduces published 
 | GPT-2 | 124M | 20.8 | 42.2 | 53.2 | 50.0 | 21.8 | 40.0 |
 | SmolLM2-360M | 362M | 37.8 | 70.0 | 59.0 | 62.2 | 24.2 | 54.6 |
 | Qwen2.5-0.5B | 494M | 32.6 | 63.6 | 57.2 | 65.0 | 46.8 | 50.8 |
-| HRM-Text-1B | ~1B | running (`e2d-bench-hrm`) | | | | | |
+| HRM-Text-1B | 1183M | 44.2 | 70.0 | 54.2 | **86.2** | **53.8** | 42.0 |
+
+HRM-Text-1B under this protocol is far below its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4).
+Its strong points are BoolQ and MMLU. On HellaSwag and WinoGrande, SmolLM2-360M is better. Raw: `results/bench_ref/hrm.json`.
+Targets for our ~1B pretrained merge (e2d-hfmerge): ARC-C > 44.2, ARC-E > 70.0, WG > 54.2, BoolQ > 86.2, MMLU > 53.8, HS > 42.0.
