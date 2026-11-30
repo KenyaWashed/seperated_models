@@ -233,3 +233,5 @@ error by e^{-0.67} ~ 0.51. (iii) Reading matters ~3x more than being read (alpha
 Residuals: hubs do better than additive (star 0.296 vs 0.444 predicted) -> an interaction term for high-degree nodes;
 the unbalanced learned graph also beats its prediction (edge identity matters only when degrees are unbalanced).
 Stage 38 (queued after Stage 35): pre-registered predictions for new 24-edge unbalanced graphs (see stage38.sh).
+(Mon 08:32 UTC: container restart killed all local jobs. scripts/stages/resume2.sh resumes them SEQUENTIALLY:
+Stage 33 K4 tail -> Stage 35 -> Stage 38 -> Stage 34 heals. The paused PTB dense run is dropped: lowest priority.)
