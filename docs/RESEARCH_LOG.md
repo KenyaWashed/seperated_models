@@ -357,3 +357,6 @@ locally). On the Kaggle CPU kernel, two such processes ran side by side in 30 GB
 dying. Fix: heal_hf --data wikitext103 (small parquet files loaded once) for memory-light healing; the generator gains --data.
 Verified: with --data wikitext103 the same CPU heal peaks at 5.4 GB and completes (3 steps in 54 s, val 3.2463 -> 3.2455).
 The pipeline itself (exact merge -> connectors -> healing -> checkpoint) works end to end.
+(Mon 21:00: e2d-heal v1 failed at the merge: the experts glob /kaggle/input/*/experts/expert*.pt found nothing, because
+kernel outputs mount deeper. Fixed with a recursive glob (merge_heal.py) and a 'find' printout. v2 had a quoting bug and
+failed at once; v3 pushed.)
