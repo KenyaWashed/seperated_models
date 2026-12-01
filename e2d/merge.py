@@ -96,6 +96,15 @@ def topology(name, G, seed=0):
         for i in range(1, G): e(i, 0)
     elif name == "starring":  # star around hub 0 plus a ring among the spokes 1..G-1
         for i in range(1, G): e(0, i); e(i, 0); j = 1 + (i % (G - 1)); e(i, j); e(j, i)
+    elif name == "bistar":  # two hubs (0, 1) <-> every spoke 2..G-1; hubs not linked (2*2*(G-2) edges; G=8: 24)
+        for h in (0, 1):
+            for i in range(2, G): e(h, i); e(i, h)
+    elif name == "inheavy":  # half the experts read 5 others, half read 1 (G=8: 24 edges, in-degree 5/1)
+        for i in range(G):
+            for o in range(1, (6 if i < G // 2 else 2)): e(i, (i + o) % G)
+    elif name == "outheavy":  # transpose of inheavy: in-degree balanced-ish, out-degree concentrated
+        for i in range(G):
+            for o in range(1, (6 if i < G // 2 else 2)): e((i + o) % G, i)
     elif name == "chain":
         for i in range(1, G): e(i, i - 1)
     elif name == "hypercube":
@@ -108,6 +117,29 @@ def topology(name, G, seed=0):
     elif name.startswith("circ"):  # circulant: reads i+-1 ... i+-k (degree 2k, regular); circ1 == ring
         for i in range(G):
             for o in range(1, int(name[4:]) + 1): e(i, (i + o) % G); e(i, (i - o) % G)
+    # ---- well-known graph families (Stage 41) ----
+    elif name == "tree":  # binary tree, links both ways: parent (i-1)//2 <-> children 2i+1, 2i+2 (leaves have degree 1)
+        for i in range(1, G): p_ = (i - 1) // 2; e(i, p_); e(p_, i)
+    elif name == "debruijn":  # binary de Bruijn digraph: i reads 2i, 2i+1 (mod G); in/out-degree 2, diameter log2 G
+        for i in range(G):
+            for j in ((2 * i) % G, (2 * i + 1) % G):
+                if j != i: e(i, j)
+    elif name.startswith("smallworld"):  # Watts-Strogatz: circulant +-1,+-2, each edge rewired with p = 0.2 (undirected)
+        r = random.Random(3000 + int(name[10:] or 0)); S = set()
+        for i in range(G):
+            for o in (1, 2):
+                j = (i + o) % G
+                if r.random() < 0.2:
+                    j = r.choice([k for k in range(G) if k != i and (min(i, k), max(i, k)) not in S])
+                S.add((min(i, j), max(i, j)))
+        for i, j in S: e(i, j); e(j, i)
+    elif name.startswith("scalefree"):  # Barabasi-Albert, m = 2 (undirected; hubs emerge by preferential attachment)
+        r = random.Random(4000 + int(name[9:] or 0)); S = {(0, 1), (0, 2), (1, 2)}; deg = [2, 2, 2] + [0] * (G - 3)
+        for n in range(3, G):
+            tg = set()
+            while len(tg) < 2: tg.add(r.choices(range(n), weights=deg[:n])[0])
+            for t in tg: S.add((t, n)); deg[t] += 1; deg[n] += 1
+        for i, j in S: e(i, j); e(j, i)
     elif name.startswith("ringperm"):  # ring over a random permutation of the experts (seed = suffix)
         perm = list(range(G)); random.Random(1000 + int(name[8:] or 0)).shuffle(perm)
         for i in range(G): e(perm[i], perm[(i + 1) % G]); e(perm[(i + 1) % G], perm[i])

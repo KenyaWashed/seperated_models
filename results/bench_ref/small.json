@@ -1,0 +1,41 @@
+{
+ "Qwen/Qwen2.5-0.5B": {
+  "model": "Qwen/Qwen2.5-0.5B",
+  "params": 494032768,
+  "arc_challenge_acc": 0.27,
+  "arc_challenge_acc_norm": 0.326,
+  "arc_easy_acc": 0.636,
+  "arc_easy_acc_norm": 0.586,
+  "winogrande_acc": 0.572,
+  "boolq_acc": 0.65,
+  "mmlu_acc": 0.468,
+  "hellaswag_acc": 0.41,
+  "hellaswag_acc_norm": 0.508
+ },
+ "HuggingFaceTB/SmolLM2-360M": {
+  "model": "HuggingFaceTB/SmolLM2-360M",
+  "params": 361821120,
+  "arc_challenge_acc": 0.334,
+  "arc_challenge_acc_norm": 0.378,
+  "arc_easy_acc": 0.7,
+  "arc_easy_acc_norm": 0.686,
+  "winogrande_acc": 0.59,
+  "boolq_acc": 0.622,
+  "mmlu_acc": 0.242,
+  "hellaswag_acc": 0.442,
+  "hellaswag_acc_norm": 0.546
+ },
+ "openai-community/gpt2": {
+  "model": "openai-community/gpt2",
+  "params": 124439808,
+  "arc_challenge_acc": 0.184,
+  "arc_challenge_acc_norm": 0.208,
+  "arc_easy_acc": 0.422,
+  "arc_easy_acc_norm": 0.41,
+  "winogrande_acc": 0.532,
+  "boolq_acc": 0.5,
+  "mmlu_acc": 0.218,
+  "hellaswag_acc": 0.346,
+  "hellaswag_acc_norm": 0.4
+ }
+}

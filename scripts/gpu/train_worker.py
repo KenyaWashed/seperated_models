@@ -37,6 +37,7 @@ def run(i, ks):
     torch.save({"cfg": m.cfg, "state": {n: t.cpu() for n, t in m.state_dict().items()}, "hist": hist,
                 "tokens": done * a.bs * a.accum * P["T"], "k": k, "preset": a.preset}, f"{a.out}/expert{k}.pt")
     log("done")
+    if len(ks) > 1: sys.stdout.flush(); os._exit(0)  # streaming-data threads can keep a spawned child alive forever (e2d-experts-01 hung 6 h after "done")
 
 
 if __name__ == "__main__":

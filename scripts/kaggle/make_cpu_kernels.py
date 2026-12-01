@@ -1,0 +1,82 @@
+"""Toy-scale topology / bus stages as Kaggle CPU kernels (they survive cloud-container restarts and run in parallel).
+Each kernel copies the shared byte corpus (private dataset <user>/e2d-toy-data = this repo's data/), runs
+scripts/run_experiment.py for ONE run name with a subset of methods (each kernel includes its own reference wirings),
+and prints the final res.json as a line 'RESJSON <name> {...}' so results can be read back from the kernel log.
+  python scripts/kaggle/make_cpu_kernels.py --user <kaggle-username> [--only e2d-s39a,...]
+  cd scripts/kaggle/kernels && for k in e2d-s39a ...; do kaggle kernels push -p $k; done"""
+import argparse, json, os
+p = argparse.ArgumentParser(); p.add_argument("--user", required=True); p.add_argument("--only", default="")
+p.add_argument("--branch", default="ccr-930d032e-oleun3"); a = p.parse_args()
+K8 = "--K 8 --d 32 --h 1 --T 1500 --H 600"
+STAGES = {  # kernel -> (run name, args, methods)
+    "e2d-s39a": ("s39_bus_K8", K8, "topo_none,topo_all,bus@8,abus@8"),
+    "e2d-s39b": ("s39_bus_K8", K8, "topo_ring,bus@32,bus@2,abus@32"),
+    "e2d-s38a": ("s4_K8", K8, "topo_none,topo_all,topo_hypercube,topo_bistar,topo_inheavy"),
+    "e2d-s38b": ("s4_K8", K8, "topo_ring,topo_outheavy,topo_ring@loop2,topo_cycle,topo_cycle@loop2"),
+    # fresh run names: every comparison stays inside the Kaggle environment (local vs Kaggle drift ~0.01 bpb)
+    "e2d-s38c": ("s38_K8", K8, "topo_none,topo_all,topo_hypercube,topo_bistar"),
+    "e2d-s38d": ("s38_K8", K8, "topo_ring,topo_inheavy,topo_outheavy,topo_ring@loop2,topo_cycle,topo_cycle@loop2"),
+    "e2d-s39c": ("s39_bus_K8", K8, "topo_circ2,abus@16,abus@64,bus@64,topo_hypercube"),
+    "e2d-s40a": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_all,topo_ring"),
+    "e2d-s40b": ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_cycle,topo_circ2"),
+    # multi-run kernels (list of runs, executed one after another in ONE CPU session)
+    "e2d-s39c40b": [("s39_bus_K8", K8, "topo_circ2,abus@16,bus@64,abus@64"),
+                    ("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_cycle,topo_circ2")],
+    # Stage 41: famous graph families + knowledge-graph wiring, same deterministic K=16 experts as s40_K16
+    "e2d-s41": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "topo_tree,topo_debruijn,topo_smallworld,topo_scalefree,topo_kgsim2,topo_kgcomp2")],
+    # Stage 42: sequential (boosting) vs independent experts, K=8, same healing
+    # Stage 43: K=32 (merged width 1024), split in two kernels over the same deterministic experts
+    "e2d-s43a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_none,topo_ring")],
+    "e2d-s43b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "topo_circ2,topo_all")],
+    # Stage 44: does the BUS scale where all-to-all collapses (K=32)? and is the collapse a healing-budget effect?
+    "e2d-s44a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "bus@32,bus@64")],
+    "e2d-s44b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "abus@32")],
+    "e2d-s44c": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "topo_all,topo_ring")],
+    # Stage 45: HYBRID local + global = full-rank ring links + a low-rank (attention) bus, same K=8 Kaggle experts as s39
+    "e2d-s45a": [("s39_bus_K8", K8, "bus@16+ring,bus@32+ring")],
+    "e2d-s45b": [("s39_bus_K8", K8, "abus@32+ring,bus@8+cycle")],
+    # Stage 46: seed replication of the main K=8 claims (independent experts, seed 1)
+    "e2d-s46": [("s46_seed1_K8", K8 + " --seed 1", "topo_none,topo_all,topo_ring,topo_hypercube,topo_bistar,topo_inheavy,bus@32")],
+    # Stage 47: ITERATIVE REFINEMENT (diffusion / HRM inspired), same K=8 Kaggle experts as s39
+    "e2d-s47a": [("s39_bus_K8", K8, "topo_none@sc2,topo_ring@sc2,topo_none@sc3")],  # answer-space refinement
+    "e2d-s47b": [("s39_bus_K8", K8, "bus@32@loop2,bus@32@sc2")],                 # global bus + recurrence (HRM H/L)
+    # Stage 48: DENOISING composition (expert dropout while healing) and robustness to a MISSING expert
+    "e2d-s48a": [("s48_K8", K8 + " --miss", "ens,topo_ring,topo_ring@xdrop,topo_all")],
+    "e2d-s48b": [("s48_K8", K8 + " --miss", "bus@32,bus@32@xdrop,topo_all@xdrop")],
+    # Stage 49: K=32 at the LONG budget (H=1200): where do the bus and the circulant land next to all-to-all 1.837 / ring 1.880?
+    "e2d-s49a": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "bus@64")],
+    "e2d-s49b": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "topo_circ2")],
+    # Stage 50: HEALING-BUDGET curves at K=8 (H=300 and H=1200; H=600 is s39/s38): which wiring wins at which budget?
+    "e2d-s50a": [("s50_K8_H300", "--K 8 --d 32 --h 1 --T 1500 --H 300", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
+    "e2d-s50b": [("s50_K8_H1200", "--K 8 --d 32 --h 1 --T 1500 --H 1200", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
+    # Stage 51: bus scaling at K=16 (completes K=8/16/32), and the "recommended" efficient + robust composition
+    "e2d-s51a": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "bus@32,bus@64")],
+    "e2d-s51b": [("s48_K8", K8 + " --miss", "bus@64,bus@64@xdrop,abus@64@xdrop")],
+    # Stage 52: how far does bus rank keep paying at large K? (bus@128 at K=32; attention bus at K=16)
+    "e2d-s52a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "bus@128")],
+    "e2d-s52b": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "abus@64")],
+    "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
+}
+only = set(filter(None, a.only.split(",")))
+for k, runs in STAGES.items():
+    if only and k not in only: continue
+    runs = runs if isinstance(runs, list) else [runs]
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", k); os.makedirs(d, exist_ok=True)
+    open(f"{d}/run.py", "w").write(f'''import os, subprocess, json, glob
+def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
+sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d")
+os.chdir("/kaggle/tmp_e2d"); os.makedirs("data", exist_ok=True)
+src = (glob.glob("/kaggle/input/**/train.bin", recursive=True) or [""])[0]; print("corpus", src, flush=True)
+sh(f"cp {{os.path.dirname(src)}}/* data/")
+RUNS = {[list(r_) for r_ in runs]!r}
+for name, args, meths in RUNS:
+    sh(f"python scripts/run_experiment.py --name {{name}} {{args}} --methods {{meths}}")
+    try: print("RESJSON", name, json.dumps(json.load(open(f"results/{{name}}/res.json"))), flush=True)
+    except Exception as ex: print("NORES", name, ex, flush=True)
+sh("cp -r results /kaggle/working/"); print("CPU_STAGE_DONE")
+''')
+    json.dump({"id": f"{a.user}/{k}", "title": k, "code_file": "run.py", "language": "python", "kernel_type": "script",
+               "is_private": True, "enable_gpu": False, "enable_tpu": False, "enable_internet": True,
+               "dataset_sources": [f"{a.user}/e2d-toy-data"], "competition_sources": [], "kernel_sources": [], "model_sources": []},
+              open(f"{d}/kernel-metadata.json", "w"), indent=1)
+    print("wrote", k)

@@ -34,12 +34,13 @@ if a.mode == "dense":
     model = GPT(G=1, d=P["K"] * P["d"], L=P["L"], h=P["K"] * P["h"], V=V, T=P["T"]); hook = None
     lr = a.lr or 6e-4
     if a.match_experts:  # equal total FLOPs: experts' (measured) tokens + heal tokens, converted to dense tokens
-        E = [torch.load(f, map_location="cpu") for f in sorted(glob.glob(a.match_experts))]
+        E = [torch.load(f, map_location="cpu") for f in sorted(glob.glob(a.match_experts, recursive=True), key=os.path.basename)]
         fA = sum(e["tokens"] * flops_per_token(e["cfg"]) for e in E)
         a.tokens = (fA + a.heal_tokens * flops_per_token(model.cfg)) / flops_per_token(model.cfg)
         log(f"dense equal-FLOP budget: {a.tokens:.3e} tokens")
 else:
-    E = [torch.load(f, map_location="cpu") for f in sorted(glob.glob(a.experts))]
+    F_ = sorted(glob.glob(a.experts, recursive=True), key=os.path.basename); print("experts:", F_, flush=True)
+    E = [torch.load(f, map_location="cpu") for f in F_]
     smalls = []
     for e in E:
         m = GPT(**e["cfg"]); m.load_state_dict(e["state"]); smalls.append(m)

@@ -1,0 +1,44 @@
+
+== s4_K8 (K=8, n=21 wirings; none 2.452, all 2.032)
+  topo_circ3             gap  0.005  edges=48.00 min_in=6.00 min_out=6.00 deg_var=0.00 lambda2_sym=6.00 lambda2_dir=6.00 mix_gap=0.86
+  topo_circ2             gap  0.096  edges=32.00 min_in=4.00 min_out=4.00 deg_var=0.00 lambda2_sym=2.59 lambda2_dir=2.59 mix_gap=0.52
+  topo_hypercube         gap  0.167  edges=24.00 min_in=3.00 min_out=3.00 deg_var=0.00 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.50
+  topo_ringperm3         gap  0.255  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.59 mix_gap=0.20
+  topo_reg3              gap  0.266  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.59 lambda2_dir=2.00 mix_gap=0.53
+  topo_ring              gap  0.267  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.59 mix_gap=0.20
+  topo_learnB@1e-3       gap  0.272  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=1.44 lambda2_dir=2.00 mix_gap=0.67
+  topo_learn@1e-3        gap  0.275  edges=16.00 min_in=0.00 min_out=0.00 deg_var=5.25 lambda2_sym=0.00 lambda2_dir=0.00 mix_gap=0.00
+  topo_learnA@1e-3       gap  0.275  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=1.15 lambda2_dir=1.00 mix_gap=0.33
+  topo_ringperm2         gap  0.282  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.59 mix_gap=0.20
+  topo_reg2              gap  0.282  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=1.79 lambda2_dir=1.52 mix_gap=0.37
+  topo_rand2             gap  0.284  edges=16.00 min_in=1.00 min_out=1.00 deg_var=1.25 lambda2_sym=1.07 lambda2_dir=0.83 mix_gap=0.35
+  topo_ringperm1         gap  0.289  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.59 mix_gap=0.20
+  topo_reg1              gap  0.289  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.18 lambda2_dir=1.68 mix_gap=0.38
+  topo_star              gap  0.296  edges=14.00 min_in=1.00 min_out=1.00 deg_var=7.88 lambda2_sym=1.00 lambda2_dir=1.00 mix_gap=0.50
+  topo_learnR@1e-3       gap  0.297  edges=16.00 min_in=2.00 min_out=0.00 deg_var=5.75 lambda2_sym=1.47 lambda2_dir=2.00 mix_gap=0.67
+  topo_reg4              gap  0.300  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=1.41 lambda2_dir=1.31 mix_gap=0.38
+  topo_rand              gap  0.326  edges=16.00 min_in=1.00 min_out=1.00 deg_var=1.75 lambda2_sym=1.78 lambda2_dir=1.34 mix_gap=0.46
+  topo_rand1             gap  0.336  edges=16.00 min_in=0.00 min_out=0.00 deg_var=3.00 lambda2_sym=1.32 lambda2_dir=0.59 mix_gap=0.20
+  topo_cycle             gap  0.484  edges=8.00 min_in=1.00 min_out=1.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.29 mix_gap=0.08
+  topo_chain             gap  0.522  edges=7.00 min_in=0.00 min_out=0.00 deg_var=0.22 lambda2_sym=0.15 lambda2_dir=1.00 mix_gap=0.50
+  Spearman rho vs gap: edges -0.60  min_in -0.61  min_out -0.74  deg_var +0.45  lambda2_sym -0.36  lambda2_dir -0.36  mix_gap -0.24
+
+== s4_T6000 (K=4, n=9 wirings; none 1.782, all 1.706)
+  topo_learnA@1e-3       gap -0.062  edges=8.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=4.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_learnB@1e-3       gap -0.019  edges=8.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_ringperm2         gap  0.003  edges=8.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_learnR@1e-3       gap  0.036  edges=8.00 min_in=2.00 min_out=1.00 deg_var=0.50 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_learn@1e-3        gap  0.037  edges=8.00 min_in=1.00 min_out=1.00 deg_var=1.50 lambda2_sym=4.00 lambda2_dir=2.00 mix_gap=0.65
+  topo_ringperm1         gap  0.050  edges=8.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_star              gap  0.135  edges=6.00 min_in=1.00 min_out=1.00 deg_var=1.50 lambda2_sym=1.00 lambda2_dir=1.00 mix_gap=0.50
+  topo_ring              gap  0.150  edges=8.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=2.00 lambda2_dir=2.00 mix_gap=0.67
+  topo_chain             gap  0.270  edges=3.00 min_in=0.00 min_out=0.00 deg_var=0.38 lambda2_sym=0.59 lambda2_dir=1.00 mix_gap=0.50
+  Spearman rho vs gap: edges -0.95  min_in -0.90  min_out -0.82  deg_var +0.17  lambda2_sym -0.70  lambda2_dir -0.33  mix_gap -0.85
+
+== s33_role_K8 (K=8, n=5 wirings; none 2.463, all 2.052)
+  topo_starring          gap  0.148  edges=28.00 min_in=3.00 min_out=3.00 deg_var=3.50 lambda2_sym=1.75 lambda2_dir=1.75 mix_gap=0.44
+  topo_ring              gap  0.300  edges=16.00 min_in=2.00 min_out=2.00 deg_var=0.00 lambda2_sym=0.59 lambda2_dir=0.59 mix_gap=0.20
+  topo_star              gap  0.309  edges=14.00 min_in=1.00 min_out=1.00 deg_var=7.88 lambda2_sym=1.00 lambda2_dir=1.00 mix_gap=0.50
+  topo_hubout            gap  0.612  edges=7.00 min_in=0.00 min_out=0.00 deg_var=5.47 lambda2_sym=1.00 lambda2_dir=1.00 mix_gap=0.50
+  topo_hubin             gap  0.701  edges=7.00 min_in=0.00 min_out=0.00 deg_var=5.47 lambda2_sym=1.00 lambda2_dir=0.00 mix_gap=0.00
+  Spearman rho vs gap: edges -1.00  min_in -1.00  min_out -1.00  deg_var +0.60  lambda2_sym -0.10  lambda2_dir -0.60  mix_gap -0.10

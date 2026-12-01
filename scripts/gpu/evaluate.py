@@ -2,6 +2,8 @@
   * HellaSwag (val, 10042): acc and acc_norm (byte-length normalised, as lm-eval-harness)
   * LAMBADA (OpenAI version, 5153): last-word accuracy (greedy) and target perplexity
   * WikiText-103 test: token perplexity and bits/byte (sliding window 1024 / stride 512)
+  * HRM-Text's multiple-choice suite (0-shot log-likelihood, as lm-eval-harness): ARC-Challenge/Easy (acc, acc_norm),
+    WinoGrande (partial scoring), BoolQ, MMLU (letter answer)
   python scripts/gpu/evaluate.py merged/cross.pt          python scripts/gpu/evaluate.py openai-community/gpt2
   --limit N evaluates the first N examples of each task (quick checks).
 """
@@ -11,31 +13,51 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
-p.add_argument("--tasks", default="hellaswag,lambada,wikitext"); p.add_argument("--out", default=None)
+p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
 a = p.parse_args()
-dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev); tok = tokenizer(); EOT = tok.eos_token_id
-if a.model.endswith(".pt"):
-    ck = torch.load(a.model, map_location="cpu"); m = GPT(**ck["cfg"]); m.load_state_dict(ck["state"]); CTX = ck["cfg"]["T"]
-    fwd = lambda x: m(x)
+dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
+CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
+HFM = CK is not None and CK.get("e2d_hf", False)  # an E2D merge of pretrained HF models (scripts/gpu/heal_hf.py)
+if CK is not None and not HFM: tok = tokenizer()
+else:
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
+EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
+ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
+if HFM:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    from e2d.hf_merge import load_merged
+    m = load_merged(CK, torch.float16 if dev == "cuda" else torch.float32, dev); CTX = 2048
+    fwd = lambda x, tt=None: m(x).logits
+elif CK is not None:
+    ck = CK; m = GPT(**ck["cfg"]); m.load_state_dict(ck["state"]); CTX = ck["cfg"]["T"]
+    fwd = lambda x, tt=None: m(x)
 else:
     from transformers import AutoModelForCausalLM
-    m = AutoModelForCausalLM.from_pretrained(a.model); CTX = m.config.max_position_embeddings
-    fwd = lambda x: m(x).logits
+    m = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if dev == "cuda" else torch.float32)
+    CTX = min(getattr(m.config, "max_position_embeddings", 2048), 2048)
+    PREFIX = bool(getattr(m.config, "prefix_lm", False))  # e.g. HRM-Text: the context is a bidirectional prefix
+    fwd = lambda x, tt=None: m(x, token_type_ids=tt).logits if (PREFIX and tt is not None) else m(x).logits
 m = m.to(dev).eval(); NP = sum(p.numel() for p in m.parameters())
+if HFM:  # merged members: count the members' weights (diagonal blocks), the connectors' live blocks, embeddings and head
+    NP = sum(p.numel() for n_, p in m.named_parameters() if not n_.endswith(".B")) + sum(b.numel() for n_, b in m.named_buffers() if n_.endswith("Wb")) \
+        + sum((mod.B.numel() if mod.bus else int(mod.M.sum()) * mod.dout * mod.r) for mod in m.modules() if hasattr(mod, "M"))
 
 
 @torch.no_grad()
-def cont_logprobs(pairs, bs=16):
-    """pairs of (context_ids, continuation_ids) -> list of (sum logprob, all-greedy-correct)."""
+def cont_logprobs(pairs, bs=16, want_dist=False):
+    """pairs of (context_ids, continuation_ids) -> list of (sum logprob, all-greedy-correct);
+    want_dist=True: the full next-token log-distribution at the first continuation position instead."""
     out = []
     for i in range(0, len(pairs), bs):
         P = pairs[i:i + bs]; seqs = [(c + t)[-(CTX + 1):] for c, t in P]; L = max(map(len, seqs))
-        x = torch.full((len(P), L - 1), EOT, dtype=torch.long)
-        for j, s in enumerate(seqs): x[j, :len(s) - 1] = torch.tensor(s[:-1])
-        with amp: lp = F.log_softmax(fwd(x.to(dev)).float(), -1).cpu()
+        x = torch.full((len(P), L - 1), EOT, dtype=torch.long); tt = torch.zeros_like(x)
+        for j, ((c, t), s) in enumerate(zip(P, seqs)): x[j, :len(s) - 1] = torch.tensor(s[:-1]); tt[j, :max(1, len(s) - len(t))] = 1
+        with amp: lp = F.log_softmax(fwd(x.to(dev), tt.to(dev)).float(), -1).cpu()
         for j, ((c, t), s) in enumerate(zip(P, seqs)):
             n = len(t); pos = torch.arange(len(s) - 1 - n, len(s) - 1); tgt = torch.tensor(t)
-            l = lp[j, pos]; out.append((l.gather(-1, tgt[:, None]).sum().item(), bool((l.argmax(-1) == tgt).all())))
+            l = lp[j, pos]
+            out.append(l[0] if want_dist else (l.gather(-1, tgt[:, None]).sum().item(), bool((l.argmax(-1) == tgt).all())))
     return out
 
 
@@ -48,7 +70,7 @@ def hellaswag():
     for ex in D:
         ctx = pre(ex["activity_label"] + ": " + ex["ctx_a"] + " " + ex["ctx_b"].capitalize())
         for e in ex["endings"]:
-            e = " " + pre(e); pairs.append((tok(ctx)["input_ids"], tok(e)["input_ids"])); meta.append(len(e.encode()))
+            e = " " + pre(e); pairs.append((tok(ctx)["input_ids"], ct(e))); meta.append(len(e.encode()))
     R = cont_logprobs(pairs); acc = accn = 0
     for i, ex in enumerate(D):
         s = [R[4 * i + j][0] for j in range(4)]; sn = [s[j] / meta[4 * i + j] for j in range(4)]; lab = int(ex["label"])
@@ -62,7 +84,7 @@ def lambada():
     if a.limit: D = D.select(range(a.limit))
     pairs = []
     for ex in D:
-        c, w = ex["text"].rsplit(" ", 1); pairs.append((tok(c)["input_ids"], tok(" " + w)["input_ids"]))
+        c, w = ex["text"].rsplit(" ", 1); pairs.append((tok(c)["input_ids"], ct(" " + w)))
     R = cont_logprobs(pairs)
     return {"lambada_acc": sum(r[1] for r in R) / len(R), "lambada_ppl": math.exp(-sum(r[0] for r in R) / len(R))}
 
@@ -82,8 +104,62 @@ def wikitext():
     return {"wikitext103_token_ppl": math.exp(tot / n), "wikitext103_bpb": tot / math.log(2) / len(text.encode())}
 
 
+def mc(items, name, norm=True):
+    """items: (context, [continuations], gold). 0-shot log-likelihood multiple choice -> acc (+ byte-normalised acc)."""
+    ids = [[ct(e) for e in conts] for _, conts, _ in items]
+    if all(len(t) == 1 for q in ids for t in q):  # single-token answers (MMLU letters, yes/no): one forward per question
+        R = cont_logprobs([(tok(c)["input_ids"], [q[0][0]]) for (c, _, _), q in zip(items, ids)], want_dist=True); acc = 0
+        for (c, conts, g), q, lp in zip(items, ids, R): acc += max(range(len(q)), key=lambda j: lp[q[j][0]]) == g
+        return {f"{name}_acc": acc / len(items)}
+    pairs, meta = [], []
+    for c, conts, _ in items:
+        for e in conts: pairs.append((tok(c)["input_ids"], ct(e))); meta.append(len(e.encode()))
+    R = cont_logprobs(pairs); k = 0; acc = accn = 0
+    for c, conts, g in items:
+        s = [R[k + j][0] for j in range(len(conts))]; sn = [s[j] / meta[k + j] for j in range(len(conts))]; k += len(conts)
+        acc += max(range(len(s)), key=lambda j: s[j]) == g; accn += max(range(len(s)), key=lambda j: sn[j]) == g
+    out = {f"{name}_acc": acc / len(items)}
+    if norm: out[f"{name}_acc_norm"] = accn / len(items)
+    return out
+
+
+def _ds(*args, **kw):
+    from datasets import load_dataset
+    D = load_dataset(*args, **kw)
+    return D.select(range(min(a.limit, len(D)))) if a.limit else D
+
+
+def arc(sub):
+    D = _ds("allenai/ai2_arc", "ARC-Challenge" if sub == "challenge" else "ARC-Easy", split="test")
+    items = [(f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"])) for ex in D]
+    return mc(items, f"arc_{sub}")
+
+
+def winogrande():
+    D = _ds("allenai/winogrande", "winogrande_xl", split="validation"); pairs, gold = [], []
+    for ex in D:  # partial scoring: P(text after the blank | text before the blank with option filled in)
+        i = ex["sentence"].index("_"); after = " " + ex["sentence"][i + 1:].strip()
+        for o in (ex["option1"], ex["option2"]): pairs.append((tok(ex["sentence"][:i] + o)["input_ids"], ct(after)))
+        gold.append(int(ex["answer"]) - 1)
+    R = cont_logprobs(pairs)
+    return {"winogrande_acc": sum((R[2 * i][0] < R[2 * i + 1][0]) == bool(g) for i, g in enumerate(gold)) / len(gold)}
+
+
+def boolq():
+    D = _ds("google/boolq", split="validation")
+    return mc([(f"{ex['passage']}\nQuestion: {ex['question']}?\nAnswer:", [" no", " yes"], int(ex["answer"])) for ex in D], "boolq", norm=False)
+
+
+def mmlu():
+    D = _ds("cais/mmlu", "all", split="test")
+    items = [(f"{ex['question'].strip()}\n" + "".join(f"{l}. {c}\n" for l, c in zip("ABCD", ex["choices"])) + "Answer:",
+              [" A", " B", " C", " D"], ex["answer"]) for ex in D]
+    return mc(items, "mmlu", norm=False)
+
+
 res = {"model": a.model, "params": NP}
 for t in a.tasks.split(","):
-    res.update({"hellaswag": hellaswag, "lambada": lambada, "wikitext": wikitext}[t]()); print(json.dumps(res), flush=True)
+    res.update({"hellaswag": hellaswag, "lambada": lambada, "wikitext": wikitext, "arc_challenge": lambda: arc("challenge"),
+                "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu}[t]()); print(json.dumps(res), flush=True)
 out = a.out or (os.path.splitext(a.model)[0] if a.model.endswith(".pt") else "eval_" + a.model.split("/")[-1]) + ".eval.json"
 json.dump(res, open(out, "w"), indent=1); print("saved", out)

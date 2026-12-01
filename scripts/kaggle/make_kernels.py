@@ -22,16 +22,18 @@ W = "/kaggle/working"
 BODY = {
  "e2d-experts-01": f'sh("python scripts/gpu/train_worker.py --preset {a.preset} --ks 0,1 --tokens {a.tokens} --max_hours {a.hours} --out " + W + "/experts")',
  "e2d-experts-23": f'sh("python scripts/gpu/train_worker.py --preset {a.preset} --ks 2,3 --tokens {a.tokens} --max_hours {a.hours} --out " + W + "/experts")',
- "e2d-heal": f'''EX = "/kaggle/input/*/experts/expert*.pt"
+ "e2d-heal": f'''EX = "/kaggle/input/**/expert[0-9].pt"; sh('find /kaggle/input -name "expert*.pt"')
 sh(f"torchrun --nproc_per_node $(nvidia-smi -L | wc -l) scripts/gpu/merge_heal.py --experts '{{EX}}' --mode cross --tokens {a.heal_tokens} --max_hours {a.hours - 1.5} --out " + W + "/merged")
-sh("python scripts/gpu/evaluate.py " + W + "/merged/cross.pt")
-sh("python scripts/gpu/evaluate.py openai-community/gpt2 --out " + W + "/gpt2.eval.json")
+B = "--limit 500 --tasks arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"  # same protocol as e2d-bench-*
+sh("python scripts/gpu/evaluate.py " + W + "/merged/cross.pt " + B + " --out " + W + "/cross.bench.json")
+sh("python scripts/gpu/evaluate.py " + W + "/merged/cross.pt --tasks wikitext,lambada --out " + W + "/cross.lm.json")
+sh("python scripts/gpu/evaluate.py openai-community/gpt2 --tasks wikitext,lambada --out " + W + "/gpt2.lm.json")
 try:
     from kaggle_secrets import UserSecretsClient
     os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
     if {a.hf_repo!r}: sh("python scripts/gpu/push_to_hub.py " + W + "/merged/cross.pt --repo {a.hf_repo}")
 except Exception as e: print("HF push skipped:", e)''',
- "e2d-dense": f'''EX = "/kaggle/input/*/experts/expert*.pt"
+ "e2d-dense": f'''EX = "/kaggle/input/**/expert[0-9].pt"; sh('find /kaggle/input -name "expert*.pt"')
 sh(f"torchrun --nproc_per_node $(nvidia-smi -L | wc -l) scripts/gpu/merge_heal.py --mode dense --preset {a.preset} --match_experts '{{EX}}' --heal_tokens {a.heal_tokens} --max_hours {a.hours - 1} --out " + W + "/dense")
 sh("python scripts/gpu/evaluate.py " + W + "/dense/dense.pt")''',
 }

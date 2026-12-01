@@ -198,3 +198,298 @@ K=4 T6k: learned 1.709 | R 1.709 | B 1.705 | A 1.702 | ring 1.718 | all 1.707
 => once in- AND out-degree are balanced, WHICH edges are chosen does not matter (anti-learned = learned).
    in-degree-only regularity is not enough (R: out-degree concentrates on 2 experts -> worse).
    Degree balance is the operative principle for peer experts; roles (hub) are the exception (Stage 31/33).
+## Stage 34 — DECOMPOSING a pretrained LLM (Dense-to-Topology, D2T), models <= 0.5B on the cloud box
+MLP of every layer split into K modules (balanced activation-weighted assignment of neurons + one shared residual
+partition); module i keeps blocks to itself and to its topology neighbours. Masking verified exact (all-to-all = dense).
+Zero-shot, ~50% of MLP weights: SmolLM2-135M dense 24.5 ppl | width pruning (Wanda-style neurons) 146 |
+K4 cycle 1.2e7 | + hub of 16 residual dims 3.0e6 | K2 block-diag + hub 2.6e5 | K8 hypercube + hub 3.1e8.
+Qwen2.5-0.5B: dense 17.4 | width 861 | K4 cycle 4.6e5.
+Exact PCA rotation of the residual stream (top-1 dim = 90% energy, top-16 = 99%) does NOT help (6e5-3e6).
+=> NEGATIVE: block-sparsifying a dense pretrained model destroys it without retraining: every neuron loses part of
+   its informative (low-energy) input, whereas width pruning removes whole unimportant neurons and keeps the rest exact.
+   Pretrained weights have no latent block/topology structure. -> D2T needs healing; KD healing comparison in progress.
+Healing (KD from the dense model, 300 steps x 2k tokens, all weights train under the mask): K4 cycle + hub16:
+1.45e6 -> 380 ppl, vs width pruning 98.8 zero-shot (-> 48.8 after 200 steps). D2T stays ~8x worse after healing.
+## Stage 36 — E2D for PRETRAINED models (the positive counterpart of Stage 34): compose, don't decompose
+e2d/hf_merge.py: exact width merge of K same-architecture HF checkpoints (LLaMA/Qwen2: block-diagonal q/k/v/o and MLP,
+concatenated heads/KV heads so GQA stays per member, GroupRMSNorm, head [U_1..U_K]/K). Verified: merged logits ==
+mean of members' logits (max diff 5e-5, SmolLM2-135M + -Instruct). Members frozen (only the diagonal blocks are stored);
+trainable low-rank connectors y_i += sum_j M_ij B_ij A_j x_j, B = 0 (still exact). kind=cross (members read each other)
+vs diag (same budget as per-member LoRA, control). Target: Qwen2.5-0.5B + Qwen2.5-0.5B-Instruct (~1B, matched to
+HRM-Text-1B) healed on FineWeb-Edu on Kaggle 2xT4 (scripts/gpu/heal_hf.py, scripts/kaggle/make_hf_kernels.py).
+## Kaggle GPU: expert pretraining for the GPT-2-small-shape merge (gpt2s preset: 4 experts d192 x 12 layers)
+e2d-experts-23 (2xT4, ~4.8 h, ~1.2e9 FineWeb-Edu tokens per expert): expert 2 val loss 4.755 (ppl 116),
+expert 3 val loss 4.761 (ppl 117) on the WikiText-103 val slice. e2d-experts-01 still running.
+## Stage 37 — what graph property predicts healing? (analysis of 40+ stored wirings, no new training)
+Hypothesis: global mixing (algebraic connectivity lambda2 / spectral gap). FALSIFIED: Spearman(lambda2, gap) = -0.36 at
+K=8; ring (lambda2 0.59) == random 2-regular graphs (lambda2 up to 2.6). Local degree is what matters
+(min out-degree rho -0.74, edges -0.60 at K=8; edges -0.95 at K=4; edges/min-degree -1.00 on the hub run).
+**Local additive degree law** (analysis/local_law.py): gap(A) = (1/K) sum_i [alpha e^{-a d_in(i)} + (1-alpha) e^{-a d_out(i)}],
+normalised none=1, all=0. Fit on s4_K8 (23 wirings, 2 params): a = 0.670, alpha = 0.77, R2 0.93.
+Zero-shot transfer: generalist-hub run s33_role_K8 R2 0.95, Spearman 1.00; K=4 T6k R2 0.69 (gaps there are within noise).
+Consequences: (i) Jensen (e^{-ax} convex) => for a fixed edge budget, in/out-REGULAR graphs minimise the gap: the
+Stage 32 "degree balance" finding is a theorem of the law. (ii) Each extra degree multiplies an expert's remaining
+error by e^{-0.67} ~ 0.51. (iii) Reading matters ~3x more than being read (alpha 0.77; matches Stage 31 hub_reads > read_hub).
+Residuals: hubs do better than additive (star 0.296 vs 0.444 predicted) -> an interaction term for high-degree nodes;
+the unbalanced learned graph also beats its prediction (edge identity matters only when degrees are unbalanced).
+Stage 38 (queued after Stage 35): pre-registered predictions for new 24-edge unbalanced graphs (see stage38.sh).
+(Mon 08:32 UTC: container restart killed all local jobs. scripts/stages/resume2.sh resumes them SEQUENTIALLY:
+Stage 33 K4 tail -> Stage 35 -> Stage 38 -> Stage 34 heals. The paused PTB dense run is dropped: lowest priority.)
+## Stage 39 — BUS connectors: composition at cost LINEAR in K (e2d/bus.py; running)
+Each merged linear gets one shared rank-r channel: expert j writes A_j x_j, expert i reads B_i * sum_{j!=i} A_j x_j
+(B=0: exact ensemble at init, verified 4e-8). Cost K r (d_in + d_out) vs K(K-1) d^2 for all-to-all.
+PRE-REGISTERED: the local degree law treats the bus as d_in = d_out = K-1 => predicts bus ~ all-to-all (2.03) if link
+rank is not the bottleneck; a parameter-count view predicts bus@8 (1/4 of ring's params) worse than ring (2.144).
+Stage 39b — ATTENTION BUS (abus@r, e2d/bus.py): a per-token DYNAMIC topology. Expert i reads sum_{j!=i} w_ij(x) v_j,
+w = softmax over the other experts of q_i.k_j (rank r). Exact at init (B=0, verified). Hypothesis: with domain-specialist
+experts, the informative neighbour depends on the token, so abus@8 > bus@8 at the same rank. If not, a fixed uniform
+channel is enough (the local law's "everyone reads everyone" is what matters, not selection).
+(Mon 08:44: second container restart; scripts/stages/resume3.sh now runs STRICTLY one experiment at a time.)
+## Stage 40 — PRE-REGISTERED K-scaling test of Proposition 2 (queued after Stage 38)
+K=16 experts (d=32, merged width 512). Predicted normalised gaps: cycle 0.512 | ring 0.262 | circ2 0.069
+(K=8 measured 0.484 | 0.267 | 0.096). The rival hypothesis (the fraction d/(K-1) of experts read sets the gap)
+predicts much larger gaps at K=16 (ring there reads 2/15 of the experts instead of 2/7).
+(Mon 08:58: the cloud container now restarts at almost every new turn, so long local runs die. Stages 38-40 moved to
+Kaggle CPU kernels: scripts/kaggle/make_cpu_kernels.py; the shared corpus is the private dataset e2d-toy-data (= data/).
+Pushed e2d-s39a/b, e2d-s38a; e2d-s38b, e2d-s40a/b wait for a CPU slot (limit 5 concurrent CPU sessions).
+The first local Stage 39 attempt crashed on a bug (masks via __getattribute__); fixed and verified on a tiny run.)
+### Stage 39 results (Kaggle CPU, e2d-s39a/b; one environment, deterministic experts; results/kaggle/)
+none 2.454 | bus@2 2.390 (gap 0.85, 0.03M) | bus@8 2.296 (0.63, 0.13M) | abus@8 2.262 (0.55, 0.25M) |
+bus@32 2.139 (0.27, 0.52M) | ring 2.157 (0.31, 0.79M) | **abus@32 2.080 (0.13, 0.98M)** | all 2.026 (0, 2.75M)
+=> PRE-REGISTERED "bus ~ all" FALSIFIED: link bandwidth limits. In the degree law the bus acts as an effective
+   degree d_eff = ln(1/gap)/a: 0.24 / 0.68 / 1.98 at r = 2 / 8 / 32, i.e. d_eff ~ r^0.76 (a bandwidth power law).
+=> bus@32 beats the ring with 2/3 of its params; the attention bus (dynamic per-token topology) recovers 87% of the
+   all-to-all gain with 36% of its params and beats the uniform bus at equal RANK (0.13 vs 0.27).
+   Open: equal PARAMS (abus@r has ~2x the params of bus@r). The power law predicts bus@64 ~ 0.105 vs abus@32 0.127
+   -> e2d-s39c (bus@64, abus@16, abus@64) decides whether dynamic routing beats plain bandwidth.
+Kaggle vs local drift: same seeds, but one expert differs (4.024 vs 4.007), so final bpb differs by ~0.01.
+Cross-environment comparisons are therefore invalid. Stage 38 is re-run fully inside Kaggle (e2d-s38c/d, run s38_K8).
+Partial (mixed environment, indicative only): bistar 2.0965 (pred 2.113), inheavy 2.1443 (pred 2.135).
+### Stage 37c — local law + TWO-HOP term (analysis/local_law2.py)
+Effective sources of expert i = d_in(i) + beta * h2(i), with h2 = experts reachable only in two read-hops.
+Fit on s4_K8: a 0.55, alpha 0.74, **beta 0.20** (a two-hop source is worth 1/5 of a direct one). R2 0.93 -> 0.954 (fit);
+zero-shot on the hub run 0.95 -> 0.972. This explains part of the hub super-additivity (spokes reach every expert in 2 hops).
+PRE-REGISTERED for Stage 38, normalised gaps within the Kaggle run s38_K8 (law1 / law2):
+hypercube 0.126 / 0.134 | bistar 0.193 / 0.162 | outheavy 0.198 / 0.208 | inheavy 0.246 / 0.240 | ring 0.255 / 0.269 | cycle 0.507 / 0.522
+Both laws predict the order hypercube < bistar < outheavy < inheavy.
+## Stage 41 — famous graph families and KNOWLEDGE-GRAPH wiring (K=16, same experts as s40_K16; kernel e2d-s41)
+New topologies (e2d/merge.py): tree (binary, both ways), debruijn (binary de Bruijn digraph), smallworld (Watts-Strogatz
+on circ2, p=0.2), scalefree (Barabasi-Albert m=2). Knowledge-graph wiring (run_experiment topo_kgsim<d>/kgcomp<d>):
+C[i][j] = loss of expert j on expert i's shard; kgsim: i reads the d experts that know its domain best; kgcomp: the d
+that know it worst (complementary). PRE-REGISTERED normalised gaps (law1 / law2), K=16:
+cycle 0.512/0.532 | ring 0.262/0.284 | debruijn 0.293/0.283 | tree 0.339/0.338 | circ2 0.069/0.081 |
+smallworld 0.076/0.079 | scalefree 0.169/0.118. kgsim/kgcomp: degree law predicts ~ring-like (in-degree 2) minus a
+penalty for unbalanced out-degree; a "semantic structure matters" hypothesis predicts kgsim or kgcomp << ring.
+Note: with h=1 every expert contributes exactly ONE attention head per layer, so the merged model is a transformer whose
+heads are independently trained small models, and the wiring decides which heads talk to which.
+## Stage 42 — SEQUENTIAL (boosting) vs independent experts (K=8; kernel e2d-s42)
+--boost: expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k (experts
+0..k-1 frozen), so it learns what the earlier experts miss. It costs sequential time and k extra forwards per step.
+Compare ens / heal_cross / ring for s42_indep_K8 vs s42_boost_K8.
+### Stage 38 result, part 1 (e2d-s38c, entirely inside Kaggle: none 2.4535, all 2.0261, the same deterministic experts as s39)
+hypercube 2.0953 -> gap 0.162 (pred law1 0.126 / law2 0.134) | bistar 2.1065 -> gap 0.188 (pred 0.193 / 0.162).
+=> The pre-registered ORDER holds: balanced hypercube < two-hub at equal edges (24). Law1 is accurate for bistar (0.193 vs
+   0.188); law2 overcorrects hubs. The earlier mixed-environment hint "bistar beats hypercube" was an artifact of the
+   ~0.01 drift between local and Kaggle experts, which is why everything was re-run inside one environment.
+### Stage 38 complete (all inside Kaggle; none 2.4535, all 2.0261) — PRE-REGISTERED PREDICTIONS vs MEASURED (normalised gap)
+| wiring (24 edges unless noted) | measured | law1 | law2 |
+| hypercube (balanced) | 0.162 | 0.126 | 0.134 |
+| bistar (two hubs)    | 0.188 | 0.193 | 0.162 |
+| outheavy             | 0.204 | 0.198 | 0.208 |
+| inheavy              | 0.277 | 0.246 | 0.240 |
+| ring (16 edges)      | 0.305 | 0.255 | 0.269 |
+| cycle (8 edges)      | 0.494 | 0.507 | 0.522 |
+=> The pre-registered ORDER hypercube < bistar < outheavy < inheavy holds exactly. Law1 MAE 0.024 out of sample.
+   In-degree imbalance (inheavy) costs more than out-degree imbalance (outheavy): reading > being read, as alpha=0.77 says.
+**Recurrence x topology:** ring@loop2 0.308 vs ring 0.305; cycle@loop2 0.487 vs cycle 0.494. Reusing the stack twice does
+NOT turn a sparse graph into a denser one (circ2 would be ~0.10). Pre-registered: the LOCAL law predicted "~ring";
+the multi-hop view predicted "~circ2". LOCAL confirmed.
+### Stage 40 (K=16, Kaggle; none 2.3378, all 1.9432) — Proposition 2 test, part 1
+ring at K=16: 2.0461 -> gap 0.261; **pre-registered law1 prediction 0.262**. The gap at fixed degree does not grow with K
+(K=8 Kaggle ring 0.305), which REJECTS the rival hypothesis that the fraction of experts read sets the gap
+(ring reads 2/15 at K=16 vs 2/7 at K=8). Each expert needs a fixed number of neighbours => O(K) composition holds.
+cycle/circ2 at K=16 are pending (e2d-s39c40b).
+### Stage 42 result — SEQUENTIAL (boosting) vs INDEPENDENT experts (Kaggle, K=8, domain shards): NEGATIVE
+| | indep | boost |
+| experts alone (bpb) | 2.95-4.02 | 3.04, 3.71, 8.35, 10.7, 6.77, 50.1, 8.40, 19.4 |
+| ensemble (logit mean) | 2.681 | 2.885 |
+| merge + heal_cross | 2.027 | 2.150 |
+| merge + ring | 2.151 | 2.340 |
+| phase-A wall time | 498 s (parallel) | 1577 s (sequential) |
+=> Boosted experts stop being models: they become residual correctors (useless alone, up to 50 bpb), and each one only
+   fixes the running ensemble on ITS OWN domain shard, distorting it elsewhere. The composition is worse at every
+   stage (ensemble, healed merge, ring), and training is 3.2x slower and cannot be parallelised.
+   Independent, self-contained experts are the right units for composition: modularity beats sequential coordination.
+## Stage 43 — K=32 (merged width 1024): strongest test of Proposition 2 (kernels e2d-s43a/b)
+Sharding at K=32: a single file is larger than 1/32 of the corpus, so all 32 shards are contiguous byte ranges in
+package order (326 KB each); K<=16 sharding is unchanged. PRE-REGISTERED normalised gaps (law1 / law2):
+cycle 0.512/0.532 | ring 0.262/0.284 | circ2 0.069/0.082. Ring reads 2 of 31 experts. Fraction-based rival: much larger.
+### Stage 39c (Kaggle K=8; none 2.4535, all 2.0261) — bus/attention bus at higher rank
+circ2 0.109 (1.57M) | abus@16 0.323 (0.49M) | **bus@64 0.070 (1.05M = 38% of all-to-all)** | **abus@64 -0.051 (1.97M)**
+=> A rank-64 plain bus beats the 4-regular circulant with 2/3 of its parameters. The rank-64 attention bus BEATS
+   all-to-all (2.004 vs 2.026) with 72% of its parameters. At equal params the uniform bus wins (bus@64 0.070 @1.05M vs
+   abus@32 0.127 @0.98M), as the pre-registered power-law extrapolation said: dynamic routing pays only at the top end.
+   Bus connectors now dominate the parameter/quality Pareto frontier of all wirings tested.
+### Stage 40 complete + Stage 41 (K=16, Kaggle; none 2.3378, all 1.9432) — measured vs PRE-REGISTERED law1
+cycle 0.447 (0.512) | ring 0.261 (0.262) | circ2 0.128 (0.069) | tree 0.334 (0.339) | debruijn 0.317 (0.293) |
+smallworld 0.132 (0.076) | scalefree 0.208 (0.169) | kgsim2 0.298 (0.343) | kgcomp2 0.420 (0.382)
+=> Rank order predicted correctly except one swap (kgsim); MAE 0.037. Fixed-degree gaps are about the same at K=8 and K=16
+   (d=1: 0.494 vs 0.447; d=2: 0.305 vs 0.261; d=4: 0.109 vs 0.128), so the gap depends on the degree, not on K (Prop. 2).
+   At K=16 the curve is flatter than e^{-0.67d}: cycle is better and degree-4 graphs worse than predicted.
+=> Famous graph families add nothing beyond their degree sequence: de Bruijn (diameter log K) ~ ring and slightly worse
+   (two nodes lose a link to self-loops); Watts-Strogatz small-world ~ circ2 (same edges); binary tree loses to the ring
+   (its leaves read one expert), exactly as predicted (0.334 vs 0.339); scale-free hubs land between.
+=> KNOWLEDGE-GRAPH wiring: semantic relations matter, modestly. Reading the experts that know your domain best
+   (kgsim) beats its degree prediction by 0.045. Reading those that know it worst (kgcomp) loses 0.038. Both graphs have
+   very unbalanced out-degree (one expert read by 13-14 others), so the law, with a small relatedness term, accounts for both.
+### HRM-Text-1B under OUR protocol (e2d-bench-hrm; 0-shot log-likelihood, first 500 examples per task)
+ARC-C 40.2 (norm 44.2) | ARC-E 66.8 (70.0) | WinoGrande 54.2 | BoolQ 86.2 | MMLU 53.8 | HellaSwag 36.0 (42.0); 1.18B params.
+Its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4) do not reproduce under standard 0-shot
+log-likelihood scoring. HellaSwag and WinoGrande are below SmolLM2-360M (54.6, 59.0); BoolQ and MMLU are the strong points.
+### Kaggle GPU: e2d-experts-01 finished training (expert 0 ppl 110, expert 1 ppl 113), then the session was cancelled
+after training; the checkpoints are in the output. e2d-heal pushed (merge 4 experts -> GPT-2-small shape, heal, evaluate).
+### Stage 43 part 1 (K=32, Kaggle): none 2.2553 | ring 1.9799 (all-to-all and circ2 pending in e2d-s43b). Phase A 1943 s.
+More experts keep helping: none 2.454 (K=8) -> 2.338 (K=16) -> 2.255 (K=32); ring 2.157 -> 2.046 -> 1.980.
+### e2d-hfsmoke (CPU pipeline check of the pretrained merge): the ensemble step works (val 3.246 = exact merge), but the
+two heal processes never finished; Kaggle cancelled the kernel at 12 h. Reproducing locally to find the hang.
+Diagnosis: heal_hf on CPU peaks at ~6 GB while merging, then jumps past 11 GB once FineWeb streaming starts (OOM-killed
+locally). On the Kaggle CPU kernel, two such processes ran side by side in 30 GB, which most likely thrashed instead of
+dying. Fix: heal_hf --data wikitext103 (small parquet files loaded once) for memory-light healing; the generator gains --data.
+Verified: with --data wikitext103 the same CPU heal peaks at 5.4 GB and completes (3 steps in 54 s, val 3.2463 -> 3.2455).
+The pipeline itself (exact merge -> connectors -> healing -> checkpoint) works end to end.
+(Mon 21:00: e2d-heal v1 failed at the merge: the experts glob /kaggle/input/*/experts/expert*.pt found nothing, because
+kernel outputs mount deeper. Fixed with a recursive glob (merge_heal.py) and a 'find' printout. v2 had a quoting bug and
+failed at once; v3 pushed.)
+### Stage 43 complete (K=32, Kaggle): none 2.2553 | ring 1.9799 | circ2 1.9462 | **all-to-all 2.0010**
+=> At K=32 all-to-all is WORSE than the ring and the circulant: its ~K^2 connector blocks (31/32 of every 1024x1024
+   linear) cannot be healed in the same 600 steps, while fixed-degree wirings keep a constant cost per expert.
+   bpb gained over "none" by a degree-2 ring: 0.297 (K=8) | 0.292 (K=16) | 0.275 (K=32), nearly constant;
+   circ2: 0.381 | 0.344 | 0.309; all-to-all: 0.427 | 0.395 | 0.254 (collapses at K=32).
+   Proposition 2 holds in its strongest form: a fixed number of neighbours per expert suffices at any K, and beyond
+   K~16 dense wiring is not just costlier but worse. Normalising by all-to-all stops making sense once all-to-all is no
+   longer the ceiling (the pre-registered K=32 gaps assumed it would be).
+### e2d-hfmerge (Qwen2.5-0.5B + Instruct): exact merge confirmed on GPU (val 2.591 = ensemble), but both heal processes
+hung until Kaggle's 12 h limit. Cause: each process merged ~2B dense params in fp32 on the CPU (~12 GB), two at once,
+plus the FineWeb streaming spike, all in 29 GB RAM. Fix: build the merge directly in fp16 (verified exact to fp16
+precision, 2.4e-4), --data wikitext103, start the second process 4 min later. Re-pushed (r=64, 1500 steps, 5 h).
+(Mon 23:10: Kaggle weekly GPU quota of 30 h is used up. e2d-heal is still running. The fixed Qwen merge kernel is ready
+in the repo and will be pushed after the weekly reset. CPU kernels continue.)
+## Stage 44 (Kaggle CPU) — K=32 follow-ups: e2d-s44a bus@32, bus@64 | e2d-s44b abus@32 | e2d-s44c all/ring with H=1200
+Questions: does the O(K) bus keep its advantage where all-to-all collapses? Does all-to-all recover with twice the
+healing steps (an optimisation-budget effect) or not (a capacity/interference effect)?
+### e2d-heal (Kaggle 2xT4): only experts 2 and 3 were mounted. e2d-experts-01 ended "cancelAcknowledged" (it hung after
+training until the 12 h limit), and Kaggle does not attach the outputs of a cancelled run as a kernel source. So this is a
+K=2 merge (2 x d192 x 12 layers -> width 384, 60.3M params), not the planned K=4 GPT-2-small shape.
+Healing (cross connectors, 3051 steps x 128 x 1024 = 400M tokens, about 2 h):
+val loss: experts alone 4.740 / 4.755 (ppl 114 / 116) | merge = logit ensemble 4.632 (ppl 103) | healed 4.342 (ppl 76.9).
+=> The healed merge cuts perplexity by 25% vs the ensemble and by 34% vs each expert. That is the E2D result at GPU
+   scale on FineWeb-Edu.
+Downstream (our protocol, 500 per task): ARC-C 21.4 | ARC-E 41.8 | WinoGrande 49.4 | BoolQ 57.4 | MMLU 21.4 |
+HellaSwag 36.6; WikiText-103 ppl 65.1 (GPT-2 124M: 24.8), LAMBADA 12.6% (GPT-2 32.1%).
+A 60M model from 2 x 1.2B tokens plus 0.4B healing tokens is far below GPT-2, which saw many times more data.
+TODO after the GPU quota reset: re-run e2d-experts-01 so it exits cleanly, then the K=4 merge (GPT-2-small shape).
+### Stage 44b (K=32): abus@32 1.9859 with 3.93M connector params. For comparison: ring 1.9799 (~3.1M, 64 edges),
+circ2 1.9462 (~6.3M), all-to-all 2.0010 (~48M). The attention bus ties the ring at similar cost and beats all-to-all
+with ~8% of its connector params. bus@32/64 (s44a) and the H=1200 all-to-all test (s44c) are pending.
+(Tue 03:10: Kaggle's weekly GPU quota is used up, so GPU work moves to Colab. notebooks/e2d_colab.ipynb gains
+ROLE='hfmerge' (the default): exact merge of Qwen2.5-0.5B + Instruct, ensemble eval, then cross and diag healing
+(1000 steps, r=64, wikitext103 + 50% benchmark-train docs), each scored on HRM's suite; results to MyDrive/e2d/hf/.
+merge_hf now writes each merged tensor in place, with no second full copy, to fit Colab's 12.7 GB RAM.)
+## Stage 45 — HYBRID local + global wiring (kernels e2d-s45a/b; same K=8 Kaggle experts as Stage 39)
+bus@r+<topology>: the full-rank blocks of a sparse graph (local, high bandwidth) plus a rank-r bus that every expert reads
+(global, low bandwidth); exact at init (verified). Runs: ring+bus16, ring+bus32, ring+abus32, cycle+bus8.
+References (Kaggle K=8): ring 0.305 (0.79M) | bus@32 0.265 (0.52M) | circ2 0.109 (1.57M) | bus@64 0.070 (1.05M).
+Question: are local and global channels complementary (hybrid < both parts at equal params)?
+## Stage 46 — seed replication (seed 1) of the K=8 claims: none/all/ring/hypercube/bistar/inheavy/bus@32 (e2d-s46)
+(Also: e2d-tpuprobe checks whether Kaggle's TPU, whose quota is separate from the GPU quota, can run our PyTorch code via torch_xla.)
+## Stage 47 — ITERATIVE REFINEMENT of a composition (inspired by diffusion self-conditioning and HRM)
+Motivation: Stage 38 showed that recurrence over the SAME sparse wiring does not help, because healing is local per pass.
+(a) **Consensus self-conditioning** (GPT.set_selfcond, topo_<g>@scR): round 1 predicts; in round r>1 every position also
+    gets softmax(previous logits).detach() @ E_merged through a zero-init per-channel gate. E_merged concatenates the
+    experts' embeddings, so each expert reads the GROUP's previous answer in its own input space. Exact at init (4e-8).
+    topo_none@sc2 is the purest test: experts share NO hidden-state connectors and interact only through their answers.
+(b) **Global bus + recurrence** (bus@r@loopR), the HRM H/L analogue: looping did not help a LOCAL ring, but with a
+    GLOBAL channel every pass lets each expert read the others' refined states. bus@r@scR combines bus and self-conditioning.
+Kernels e2d-s47a (none@sc2, ring@sc2, none@sc3) and e2d-s47b (bus32@loop2, bus32@sc2), queued.
+References (Kaggle K=8): none 2.4535 | ring 2.1565 | bus@32 2.1392 | all 2.0261.
+### Stage 44a (K=32): **bus@64 1.9294 (4.2M connector params) is the best wiring at K=32**: it beats circ2 (1.9462, ~6.3M)
+and all-to-all (2.0010, ~48M) with 9% of all-to-all's params. bus@32 1.9783 (2.1M) beats the ring (1.9799, ~3.1M).
+The O(K) bus scales exactly where O(K^2) all-to-all collapses.
+### Stage 45 (K=8, Kaggle; none 2.4535, all 2.0261) — HYBRID local (full-rank ring/cycle) + global (low-rank bus)
+ring+bus16 2.0984 (gap 0.169, 1.05M) | ring+bus32 2.0695 (0.101, 1.31M) | ring+abus32 2.0116 (-0.034, 1.77M) |
+cycle+bus8 2.1787 (0.358, 0.52M). Pure references: bus@64 0.070 (1.05M) | bus@32 0.265 (0.52M) | abus@64 -0.051 (1.97M).
+=> Hybrids are NOT better than a pure bus at equal parameters (ring+bus32 at 1.31M is worse than bus@64 at 1.05M;
+   cycle+bus8 at 0.52M is worse than bus@32 at 0.52M). A parameter spent on a low-rank GLOBAL channel buys more than one
+   spent on a full-rank LOCAL link: rank beats locality. The bus family is the Pareto frontier at K=8 and K=32.
+### Stage 46 — SEED REPLICATION (independent experts, seed 1; Kaggle K=8; none 2.4398, all 2.0281). Normalised gaps:
+ring 0.326 (seed 0: 0.305) | hypercube 0.183 (0.162) | bistar 0.172 (0.188) | inheavy 0.300 (0.277) | bus@32 0.285 (0.265)
+=> Replicated: in-degree imbalance hurts (inheavy is the worst 24-edge graph in both seeds); bus@32 beats the ring with
+   2/3 of its params in both seeds; gaps shift by ~0.02 between seeds. NOT robust: hypercube vs bistar swaps
+   (difference 0.01-0.02, within seed noise). The paper states the balanced-vs-two-hub order as within noise.
+### Stage 47 — ITERATIVE REFINEMENT (Kaggle K=8, seed 0; none 2.4535, ring 2.1565, bus@32 2.1392): mostly NEGATIVE
+none@sc2 2.4484 | none@sc3 2.4488 (vs none 2.4535): communicating ONLY through answers gives 0.005 bpb, against 0.297 for
+a ring. Experts cannot compose through their outputs alone; hidden-state connectors are what matter.
+ring@sc2 2.1456 (-0.011 vs ring) | bus@32@sc2 2.1339 (-0.005 vs bus@32): self-conditioning adds a small gain on top.
+bus@32@loop2 2.1433 (+0.004 vs bus@32): recurrence does not help even with a GLOBAL channel. The pre-registered expectation
+"recurrence helps once each pass carries global information" is FALSIFIED. At this scale extra passes over frozen
+experts are not where the gains are; width connectivity is.
+## Stage 48 — DENOISING composition / robustness to a missing expert (kernels e2d-s48a/b, K=8, --miss)
+miss1 = val bpb when one expert's stream is zeroed at block 0, averaged over which expert is missing; ens_miss1 = the
+ensemble of the remaining K-1 experts. @xdrop = while healing, with prob 0.5 a random expert is zeroed (expert dropout).
+Questions: do wired compositions degrade gracefully, or does a missing expert break the experts that read it?
+Does expert dropout buy robustness (modular, hot-swappable experts) at little cost in full-team quality?
+### Stage 44c — K=32 with TWICE the healing steps (H=1200; same deterministic experts): **all-to-all 1.8367 | ring 1.8802**
+=> CORRECTION of the Stage 43 reading. All-to-all's loss at K=32 with H=600 (2.001 vs ring 1.980) was a healing-BUDGET
+   effect, not a ceiling: with 1200 steps all-to-all is best again. Per step both cost the same here (masked dense
+   matmuls), so the fair statement is: at a SHORT healing budget fixed-degree wirings (and the bus) win, while dense wiring
+   needs more steps to exploit its extra capacity, and that need grows with K (its K^2 connectors). The paper is revised.
+### Stage 48 — robustness to a MISSING expert + DENOISING composition (expert dropout while healing), K=8 Kaggle
+| method | full team | one expert missing | degradation |
+| ensemble | 2.681 | 2.691 | +0.010 |
+| ring | 2.157 | 2.405 | +0.248 |
+| bus@32 | 2.144 | 2.513 | +0.369 |
+| all-to-all | 2.024 | 2.205 | +0.181 |
+| ring@xdrop | 2.209 | 2.281 | +0.072 |
+| bus@32@xdrop | 2.215 | 2.304 | +0.089 |
+| **all@xdrop** | 2.096 | **2.142** | +0.046 |
+=> Wired compositions are FRAGILE: an expert that others read becomes a dependency (the bus, which sums everyone, is the
+   most fragile). The plain ensemble is robust but weak.
+=> Expert dropout during healing ("denoising composition") cuts the degradation 3-5x for +0.05-0.07 bpb on the full
+   team. all@xdrop with an expert MISSING (2.142) still beats the plain ring with ALL experts present (2.157): the
+   composition becomes modular, so experts can be dropped or hot-swapped.
+## Stage 49 — K=32 at the long budget (H=1200): bus@64 (e2d-s49a), circ2 (e2d-s49b) vs all 1.837 / ring 1.880.
+Question: does the O(K) bus keep pace with all-to-all once healing is long enough? Is its advantage budget-specific too?
+## Stage 50 — HEALING-BUDGET curves at K=8 (e2d-s50a: H=300, e2d-s50b: H=1200; H=600 known from s39/s38)
+none / ring / bus@32 / bus@64 / all at each budget. Goal: a budget-aware degree law gap(d, H) and the crossover budget
+where dense wiring overtakes the bus and fixed-degree graphs (at K=32 it lies between H=600 and H=1200).
+### Stage 50a (K=8, H=300): none 2.4887 | ring 2.2660 | bus@32 2.2556 | bus@64 2.2006 | all 2.1833
+Normalised gaps at H=300 (H=600): ring 0.271 (0.305) | bus@32 0.237 (0.265) | bus@64 0.057 (0.070).
+=> At K=8 the ORDER and even the normalised gaps are nearly budget-invariant between 300 and 600 steps; what grows is
+   the all-to-all gain itself (0.305 -> 0.427 bpb). The budget crossover seen at K=32 does not appear at K=8 in this
+   range. The H=1200 run (s50b) is pending.
+### Stage 49 (K=32, H=1200): **bus@64 1.8169 | circ2 1.8166** | all 1.8367 | ring 1.8802
+=> With the long budget, the rank-64 bus (4.2M params, ~9% of all-to-all) and the degree-4 circulant (~6.3M) still beat
+   all-to-all (~48M). Only the degree-2 ring falls behind it. Refined K=32 statement: dense wiring catches up with weak
+   sparse graphs once healing is long, but a wide-enough fixed-degree graph or bus beats it at BOTH budgets, with a
+   fraction of the parameters.
+### Stage 50b (K=8, H=1200): none 2.4310 | ring 2.0298 | bus@32 2.0222 | bus@64 1.9241 | all 1.8676
+Normalised gaps at H = 300 / 600 / 1200: ring 0.271 / 0.305 / 0.288 | bus@32 0.237 / 0.265 / 0.275 |
+bus@64 0.057 / 0.070 / 0.101. At K=8 the ring's gap is budget-invariant, while all-to-all gains a little more from
+long budgets than the bus (bus@64's gap grows from 0.06 to 0.10). The absolute all-to-all gain grows 0.305 -> 0.427 -> 0.563 bpb.
+## Stage 51 — bus at K=16 (e2d-s51a: bus@32, bus@64 on the s40_K16 experts) and the efficient + robust composition
+(e2d-s51b: bus@64 / bus@64@xdrop / abus@64@xdrop with missing-expert eval, s48_K8 experts).
+### Stage 51a (K=16, s40_K16 experts; none 2.3378, all 1.9432): bus@32 2.0271 (gap 0.213; ring 0.261) | **bus@64 1.9593 (gap 0.041)**
+Rank-64 bus across scales: gap 0.070 (K=8) -> 0.041 (K=16) -> beats all-to-all (K=32). The O(K) bus approaches, then
+overtakes, the O(K^2) wiring as K grows (bus params ~2.1M vs all-to-all ~11.8M at K=16).
+### Stage 51b (K=8, s48 experts, --miss): efficient + robust composition
+bus@64 2.064 / missing-one 2.422 (+0.358) | bus@64@xdrop 2.139 / 2.216 (+0.078) |
+**abus@64@xdrop 2.058 / 2.142 (+0.084)** | (all 2.024 / 2.205; all@xdrop 2.096 / 2.142)
+=> Recommended composition: an attention bus trained with expert dropout. It matches the most robust all-to-all
+   (2.142 with an expert missing), is better with the full team (2.058 vs 2.096), and uses ~72% of the connector
+   parameters at K=8 (far fewer at larger K).
+### Kaggle TPU works for our code: e2d-tpuprobe ran torch_xla 2.8.0 on 8 TPU cores (JAX 0.11 also present); the toy
+GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is separate from the exhausted GPU quota.
+(Tue 17:20: scripts/tpu/train_experts_xla.py trains experts in parallel, one per TPU core, with the same model, data
+shards and schedule as the GPU script. Kernel e2d-experts-01-tpu re-trains experts 0 and 1 (1.2e9 tokens each) for
+the K=4 GPT-2-small-shape merge.)
+## Stage 52 — bus@128 at K=32 (e2d-s52a), abus@64 at K=16 (e2d-s52b): does bus rank keep paying at large K?

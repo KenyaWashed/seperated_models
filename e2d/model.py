@@ -61,13 +61,32 @@ class GPT(nn.Module):
         if isinstance(m, (nn.Linear, nn.Embedding)):
             nn.init.normal_(m.weight, std=0.02)
 
-    def hidden(self, idx):
+    def set_loops(self, R):
+        """Depth recurrence (HRM-style weight reuse): run the block stack R times. Extra passes are gated per layer by
+        zero-initialised scalars, x <- x + g * (block(x) - x), so the function is unchanged at initialisation."""
+        self.loops = R; self.loop_gate = nn.Parameter(torch.zeros(max(R - 1, 0), len(self.blocks)))
+
+    def set_selfcond(self, R):
+        """CONSENSUS SELF-CONDITIONING (answer-space refinement, diffusion/HRM-inspired). Round 1 predicts as usual. In round
+        r > 1, every position also receives the EXPECTED EMBEDDING of the previous round's predicted next-token distribution,
+        e = softmax(logits).detach() @ E, added through a zero-initialised per-channel gate. In a merged model E is the
+        concatenation of the experts' embeddings, so each expert reads the GROUP's previous answer in its own input space,
+        and the experts can interact through their answers alone. Causal: position t only uses the prediction made at t."""
+        self.sc_R = R; self.sc_gate = nn.Parameter(torch.zeros(self.emb.weight.shape[1]))
+
+    def hidden(self, idx, extra=None):
         x = self.emb(idx) + self.pos[: idx.shape[1]]
+        if extra is not None: x = x + extra
         for b in self.blocks: x = b(x)
+        for r in range(getattr(self, "loops", 1) - 1):
+            for li, b in enumerate(self.blocks): x = x + self.loop_gate[r, li] * (b(x) - x)
         return self.nf(x)
 
     def forward(self, idx, y=None):
         logits = self.head(self.hidden(idx))
+        for _ in range(getattr(self, "sc_R", 1) - 1):  # refine the answer: condition on the previous round's prediction
+            e = torch.softmax(logits.detach().float(), -1).to(self.emb.weight.dtype) @ self.emb.weight
+            logits = self.head(self.hidden(idx, self.sc_gate * e))
         if y is None: return logits
         return F.cross_entropy(logits.view(-1, logits.size(-1)), y.view(-1))
 

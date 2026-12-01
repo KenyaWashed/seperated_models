@@ -21,6 +21,8 @@ p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, 
 p.add_argument("--data_dir", default="data"); p.add_argument("--data_glob", default="/usr/lib/python3.13/**/*.py")
 p.add_argument("--save", action="store_true")
 p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train on ALL data, the rest on K-g domain shards (role study)")
+p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
+p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
@@ -29,14 +31,44 @@ def log(s): print(s); logf.write(s + "\n"); logf.flush()
 
 
 def worker(k):
-    torch.set_num_threads(1); torch.manual_seed(1000 * a.seed + k)
+    torch.set_num_threads(4 if a.boost else 1); torch.manual_seed(1000 * a.seed + k)
     if k < a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1, shard_mode=a.shard, seed=k)
     elif a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=k - a.generalist, n_shards=a.K - a.generalist, shard_mode=a.shard, seed=k)
     else: D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=k)
     m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
     if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
-    train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
+    if a.boost and k > 0:  # experts 0..k-1 are frozen; only the new expert learns what the running ensemble misses
+        prev = load_smalls(k)
+        for q in prev: q.eval(); [p_.requires_grad_(False) for p_ in q.parameters()]
+        class Boost(torch.nn.Module):
+            def __init__(s_): super().__init__(); s_.m = m
+            def forward(s_, x, y=None):
+                with torch.no_grad(): base = sum(q(x) for q in prev)
+                lg = (base + s_.m(x)) / (k + 1)
+                return lg if y is None else F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
+        train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
+    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def expert_dropout(big, K, d, p=0.5):
+    """DENOISING composition: while training, with prob p zero one random expert's residual stream at the input of
+    block 0 (that expert is 'missing'), so the connectors learn to cope without it. Returns the hook handle."""
+    def pre(mod, args):
+        if not mod.training or torch.rand(()) > p: return None
+        x = args[0].clone(); j = int(torch.randint(K, ())); x[..., j * d:(j + 1) * d] = 0; return (x,)
+    return big.blocks[0].register_forward_pre_hook(pre)
+
+
+@torch.no_grad()
+def miss_one(big, K, d, vb):
+    """Mean val bpb when one expert is removed (its stream zeroed at block 0), averaged over which expert is missing."""
+    out = []
+    for j in range(K):
+        def pre(mod, args, j=j):
+            x = args[0].clone(); x[..., j * d:(j + 1) * d] = 0; return (x,)
+        h = big.blocks[0].register_forward_pre_hook(pre); big.eval(); out.append(evaluate(big, vb)); h.remove()
+    return sum(out) / K
 
 
 def cross_only(big, G):
@@ -52,9 +84,9 @@ def cross_only(big, G):
     return hook, [q for q in big.parameters() if q.requires_grad]
 
 
-def load_smalls():
+def load_smalls(n=None):
     ms = []
-    for k in range(a.K):
+    for k in range(a.K if n is None else n):
         m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); m.load_state_dict(torch.load(f"{OUT}/small{k}.pt")); ms.append(m)
     return ms
 
@@ -68,8 +100,12 @@ if __name__ == "__main__":
             torch.set_num_threads(4); torch.manual_seed(a.seed + 77)
             sm_ = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); train(sm_, Data(d=a.data_dir, seq=a.seq, seed=77), a.seed_steps, bs=a.bs, lr=a.lr)
             torch.save(sm_.state_dict(), f"{OUT}/seed.pt"); log(f"seed model trained {time.time()-t:.0f}s")
-        ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
-        [q.start() for q in ps]; [q.join() for q in ps]
+        if a.boost:  # sequential: expert k needs experts 0..k-1 (no parallelism; costs k extra forwards per step)
+            for k in range(a.K):
+                if not os.path.exists(f"{OUT}/small{k}.pt"): q = mp.Process(target=worker, args=(k,)); q.start(); q.join()
+        else:
+            ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
+            [q.start() for q in ps]; [q.join() for q in ps]
         log(f"phase A done {time.time()-t:.0f}s")
     torch.set_num_threads(4)
     D = Data(d=a.data_dir, seq=a.seq, seed=a.seed + 7); vb = D.val_batches(bs=32, n=30)
@@ -86,10 +122,12 @@ if __name__ == "__main__":
         t = time.time(); torch.manual_seed(a.seed)
         if meth == "ens":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
+            if a.miss: res["ens_miss1"] = sum(evaluate(lambda x, j=j: sum(m(x) for i, m in enumerate(S) if i != j) / (a.K - 1), vb) for j in range(a.K)) / a.K
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
         elif meth.startswith("heal"):
             mb, _, hopt = meth.partition("@"); hl_ = float(hopt[3:]) if hopt.startswith("hlr") else a.hlr
             big = merge_width(S); res["params_big"] = big.nparams()
+            if hopt.startswith("loop"): big.set_loops(int(hopt[4:]))  # e.g. heal_cross@loop2: width merge + depth recurrence
             res[meth + "_init"] = evaluate(big, vb)
             hook, params = None, None
             if mb in ("heal_cross", "heal_diag"):  # freeze experts: only off-diagonal blocks (+norms, head) learn
@@ -206,9 +244,27 @@ if __name__ == "__main__":
                               params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
             # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
-            tn, _, lay = meth[5:].partition("@")
-            lo, hi = (map(int, lay[1:].split("-")) if lay else (0, a.L))
-            A = topology(tn, a.K, seed=a.seed); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            tn, _, lay = meth[5:].partition("@"); R = int(lay[4:]) if lay.startswith("loop") else 1
+            SC = int(lay[2:]) if lay.startswith("sc") else 1  # topo_<name>@sc<R>: consensus self-conditioning, R rounds
+            lo, hi = (map(int, lay[1:].split("-")) if lay.startswith("L") else (0, a.L))
+            if tn.startswith(("kgsim", "kgcomp")):  # KNOWLEDGE-GRAPH wiring from the experts' cross-domain losses:
+                # C[i][j] = loss of expert j on expert i's own shard; kgsim<d>: i reads the d experts that know i's domain
+                # best (most related); kgcomp<d>: the d that know it worst (most complementary).
+                dd = int(tn.lstrip("kgsimcop")); C = [[0.0] * a.K for _ in range(a.K)]
+                for i in range(a.K):
+                    Di = Data(d=a.data_dir, seq=a.seq, shard=i, n_shards=a.K, shard_mode=a.shard, seed=500 + i)
+                    bi = [Di.batch(32) for _ in range(4)]
+                    for j in range(a.K):
+                        if i != j: C[i][j] = evaluate(S[j], bi)
+                A = [[0] * a.K for _ in range(a.K)]
+                for i in range(a.K):
+                    js = sorted((j for j in range(a.K) if j != i), key=lambda j: C[i][j], reverse=tn.startswith("kgcomp"))[:dd]
+                    for j in js: A[i][j] = 1
+                res[meth + "_cross_loss"] = C; res[meth + "_adj"] = A
+            else: A = topology(tn, a.K, seed=a.seed)
+            big = merge_width(S); torch.manual_seed(a.seed + 7)
+            if R > 1: big.set_loops(R)  # topo_<name>@loopR: same wiring, block stack reused R times (multi-hop per pass)
+            if SC > 1: big.set_selfcond(SC)
             masks = {}
             for l, b in enumerate(big.blocks):
                 for n in ("qkv", "o", "fc", "pr"):
@@ -220,8 +276,34 @@ if __name__ == "__main__":
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
             res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
             res[meth + "_edges"] = int(sum(map(sum, A)))
+            hd_ = expert_dropout(big, a.K, a.d) if lay == "xdrop" else None  # topo_<name>@xdrop: denoising composition
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if hd_ is not None: hd_.remove()
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
+        elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
+            from e2d.bus import add_bus, add_attn_bus
+            if meth.startswith("abus@"): add_bus = add_attn_bus
+            parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
+            rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
+            r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
+            masks = {getattr(b_, n).weight: (topo_mask(getattr(b_, n).weight, a.K, At, 3 if n == "qkv" else 1) if At else
+                     torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool))
+                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen; only topology blocks (if any) train
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            bus_ps = add_bus(big, a.K, r_)
+            if ext.startswith("loop"): big.set_loops(int(ext[4:]))  # HRM-style: global bus + recurrence
+            if ext.startswith("sc"): big.set_selfcond(int(ext[2:]))
+            res[meth + "_init"] = evaluate(big, vb)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps) + sum(M.sum().item() for M in masks.values()))
+            hd_ = expert_dropout(big, a.K, a.d) if ext == "xdrop" else None
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if hd_ is not None: hd_.remove()
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)

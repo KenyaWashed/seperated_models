@@ -45,3 +45,10 @@ Workaround: open the notebook on kaggle.com > Edit > Accelerator "GPU T4 x2", In
 "Save & Run All". Cancel stale queued versions first (Versions tab). Status, outputs and the next notebooks can still
 be driven by the API (`kaggle kernels status/output`).
 Note: Kaggle CLI 2.x talks to api.kaggle.com; CLI 1.6.17 (www.kaggle.com/api/v1) works with a KGAT bearer token.
+
+## Status (Nov 30): API-pushed GPU kernels now RUN (2x T4)
+`e2d-smoke` completed end to end on 2x Tesla T4: experts at ~54k tokens/s per GPU, merge = ensemble, healing,
+HellaSwag/LAMBADA/WT103 eval. After a container restart, re-point the CLI at the current proxy:
+`kaggle config set -n proxy -v "$HTTPS_PROXY"`. Output *files* live on www.kaggleusercontent.com (not on the
+network allowlist); read results from the kernel log instead:
+`curl -s "https://www.kaggle.com/api/v1/kernels/output?userName=<user>&kernelSlug=<slug>"` (JSON field `log`).
