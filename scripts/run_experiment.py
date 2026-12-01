@@ -257,15 +257,17 @@ if __name__ == "__main__":
         elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
-            r_ = int(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
-            masks = {getattr(b_, n).weight: torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool)
-                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen, exactly as topo_none
+            rr, _, tp = meth.split("@")[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
+            r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
+            masks = {getattr(b_, n).weight: (topo_mask(getattr(b_, n).weight, a.K, At, 3 if n == "qkv" else 1) if At else
+                     torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool))
+                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen; only topology blocks (if any) train
             big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
             bus_ps = add_bus(big, a.K, r_); res[meth + "_init"] = evaluate(big, vb)
             def hook():
                 for w, M in masks.items():
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
-            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps))
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps) + sum(M.sum().item() for M in masks.values()))
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything

@@ -395,3 +395,10 @@ with ~8% of its connector params. bus@32/64 (s44a) and the H=1200 all-to-all tes
 ROLE='hfmerge' (the default): exact merge of Qwen2.5-0.5B + Instruct, ensemble eval, then cross and diag healing
 (1000 steps, r=64, wikitext103 + 50% benchmark-train docs), each scored on HRM's suite; results to MyDrive/e2d/hf/.
 merge_hf now writes each merged tensor in place, with no second full copy, to fit Colab's 12.7 GB RAM.)
+## Stage 45 — HYBRID local + global wiring (kernels e2d-s45a/b; same K=8 Kaggle experts as Stage 39)
+bus@r+<topology>: the full-rank blocks of a sparse graph (local, high bandwidth) plus a rank-r bus that every expert reads
+(global, low bandwidth); exact at init (verified). Runs: ring+bus16, ring+bus32, ring+abus32, cycle+bus8.
+References (Kaggle K=8): ring 0.305 (0.79M) | bus@32 0.265 (0.52M) | circ2 0.109 (1.57M) | bus@64 0.070 (1.05M).
+Question: are local and global channels complementary (hybrid < both parts at equal params)?
+## Stage 46 — seed replication (seed 1) of the K=8 claims: none/all/ring/hypercube/bistar/inheavy/bus@32 (e2d-s46)
+(Also: e2d-tpuprobe checks whether Kaggle's TPU, whose quota is separate from the GPU quota, can run our PyTorch code via torch_xla.)

@@ -32,6 +32,11 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s44a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "bus@32,bus@64")],
     "e2d-s44b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "abus@32")],
     "e2d-s44c": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "topo_all,topo_ring")],
+    # Stage 45: HYBRID local + global = full-rank ring links + a low-rank (attention) bus, same K=8 Kaggle experts as s39
+    "e2d-s45a": [("s39_bus_K8", K8, "bus@16+ring,bus@32+ring")],
+    "e2d-s45b": [("s39_bus_K8", K8, "abus@32+ring,bus@8+cycle")],
+    # Stage 46: seed replication of the main K=8 claims (independent experts, seed 1)
+    "e2d-s46": [("s46_seed1_K8", K8 + " --seed 1", "topo_none,topo_all,topo_ring,topo_hypercube,topo_bistar,topo_inheavy,bus@32")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
