@@ -467,3 +467,12 @@ Normalised gaps at H=300 (H=600): ring 0.271 (0.305) | bus@32 0.237 (0.265) | bu
 => At K=8 the ORDER and even the normalised gaps are nearly budget-invariant between 300 and 600 steps; what grows is
    the all-to-all gain itself (0.305 -> 0.427 bpb). The budget crossover seen at K=32 does not appear at K=8 in this
    range. The H=1200 run (s50b) is pending.
+### Stage 49 (K=32, H=1200): **bus@64 1.8169 | circ2 1.8166** | all 1.8367 | ring 1.8802
+=> With the long budget, the rank-64 bus (4.2M params, ~9% of all-to-all) and the degree-4 circulant (~6.3M) still beat
+   all-to-all (~48M). Only the degree-2 ring falls behind it. Refined K=32 statement: dense wiring catches up with weak
+   sparse graphs once healing is long, but a wide-enough fixed-degree graph or bus beats it at BOTH budgets, with a
+   fraction of the parameters.
+### Stage 50b (K=8, H=1200): none 2.4310 | ring 2.0298 | bus@32 2.0222 | bus@64 1.9241 | all 1.8676
+Normalised gaps at H = 300 / 600 / 1200: ring 0.271 / 0.305 / 0.288 | bus@32 0.237 / 0.265 / 0.275 |
+bus@64 0.057 / 0.070 / 0.101. At K=8 the ring's gap is budget-invariant, while all-to-all gains a little more from
+long budgets than the bus (bus@64's gap grows from 0.06 to 0.10). The absolute all-to-all gain grows 0.305 -> 0.427 -> 0.563 bpb.
