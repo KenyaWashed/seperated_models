@@ -81,3 +81,4 @@ res["val"] = val() if a.steps else res["val0"]; res["steps_done"] = step + 1 if 
 state = {k: v.cpu() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
 torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "state": state}, a.out + ".pt")
 json.dump(res, open(a.out + ".json", "w"), indent=1); print("RESULT", json.dumps({k: v for k, v in res.items() if k != "hist"}), flush=True)
+sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads at interpreter exit
