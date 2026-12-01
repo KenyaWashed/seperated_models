@@ -462,3 +462,8 @@ Question: does the O(K) bus keep pace with all-to-all once healing is long enoug
 ## Stage 50 — HEALING-BUDGET curves at K=8 (e2d-s50a: H=300, e2d-s50b: H=1200; H=600 known from s39/s38)
 none / ring / bus@32 / bus@64 / all at each budget. Goal: a budget-aware degree law gap(d, H) and the crossover budget
 where dense wiring overtakes the bus and fixed-degree graphs (at K=32 it lies between H=600 and H=1200).
+### Stage 50a (K=8, H=300): none 2.4887 | ring 2.2660 | bus@32 2.2556 | bus@64 2.2006 | all 2.1833
+Normalised gaps at H=300 (H=600): ring 0.271 (0.305) | bus@32 0.237 (0.265) | bus@64 0.057 (0.070).
+=> At K=8 the ORDER and even the normalised gaps are nearly budget-invariant between 300 and 600 steps; what grows is
+   the all-to-all gain itself (0.305 -> 0.427 bpb). The budget crossover seen at K=32 does not appear at K=8 in this
+   range. The H=1200 run (s50b) is pending.
