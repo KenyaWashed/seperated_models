@@ -46,6 +46,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 49: K=32 at the LONG budget (H=1200): where do the bus and the circulant land next to all-to-all 1.837 / ring 1.880?
     "e2d-s49a": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "bus@64")],
     "e2d-s49b": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "topo_circ2")],
+    # Stage 50: HEALING-BUDGET curves at K=8 (H=300 and H=1200; H=600 is s39/s38): which wiring wins at which budget?
+    "e2d-s50a": [("s50_K8_H300", "--K 8 --d 32 --h 1 --T 1500 --H 300", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
+    "e2d-s50b": [("s50_K8_H1200", "--K 8 --d 32 --h 1 --T 1500 --H 1200", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

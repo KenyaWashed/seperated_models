@@ -459,3 +459,6 @@ Does expert dropout buy robustness (modular, hot-swappable experts) at little co
    composition becomes modular, so experts can be dropped or hot-swapped.
 ## Stage 49 — K=32 at the long budget (H=1200): bus@64 (e2d-s49a), circ2 (e2d-s49b) vs all 1.837 / ring 1.880.
 Question: does the O(K) bus keep pace with all-to-all once healing is long enough? Is its advantage budget-specific too?
+## Stage 50 — HEALING-BUDGET curves at K=8 (e2d-s50a: H=300, e2d-s50b: H=1200; H=600 known from s39/s38)
+none / ring / bus@32 / bus@64 / all at each budget. Goal: a budget-aware degree law gap(d, H) and the crossover budget
+where dense wiring overtakes the bus and fixed-degree graphs (at K=32 it lies between H=600 and H=1200).
