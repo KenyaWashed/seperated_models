@@ -223,6 +223,7 @@ if __name__ == "__main__":
         elif meth.startswith("topo_"):  # connection-topology study: experts frozen, only allowed connectors train
             # topo_<name>[@L<lo>-<hi>]: <name> in none/all/ring/star/chain/hypercube/rand; layers lo..hi-1 only
             tn, _, lay = meth[5:].partition("@"); R = int(lay[4:]) if lay.startswith("loop") else 1
+            SC = int(lay[2:]) if lay.startswith("sc") else 1  # topo_<name>@sc<R>: consensus self-conditioning, R rounds
             lo, hi = (map(int, lay[1:].split("-")) if lay.startswith("L") else (0, a.L))
             if tn.startswith(("kgsim", "kgcomp")):  # KNOWLEDGE-GRAPH wiring from the experts' cross-domain losses:
                 # C[i][j] = loss of expert j on expert i's own shard; kgsim<d>: i reads the d experts that know i's domain
@@ -241,6 +242,7 @@ if __name__ == "__main__":
             else: A = topology(tn, a.K, seed=a.seed)
             big = merge_width(S); torch.manual_seed(a.seed + 7)
             if R > 1: big.set_loops(R)  # topo_<name>@loopR: same wiring, block stack reused R times (multi-hop per pass)
+            if SC > 1: big.set_selfcond(SC)
             masks = {}
             for l, b in enumerate(big.blocks):
                 for n in ("qkv", "o", "fc", "pr"):
@@ -257,13 +259,17 @@ if __name__ == "__main__":
         elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
-            rr, _, tp = meth.split("@")[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
+            parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
+            rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
             r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
             masks = {getattr(b_, n).weight: (topo_mask(getattr(b_, n).weight, a.K, At, 3 if n == "qkv" else 1) if At else
                      torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool))
                      for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen; only topology blocks (if any) train
             big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
-            bus_ps = add_bus(big, a.K, r_); res[meth + "_init"] = evaluate(big, vb)
+            bus_ps = add_bus(big, a.K, r_)
+            if ext.startswith("loop"): big.set_loops(int(ext[4:]))  # HRM-style: global bus + recurrence
+            if ext.startswith("sc"): big.set_selfcond(int(ext[2:]))
+            res[meth + "_init"] = evaluate(big, vb)
             def hook():
                 for w, M in masks.items():
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)

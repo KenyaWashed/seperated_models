@@ -402,3 +402,13 @@ References (Kaggle K=8): ring 0.305 (0.79M) | bus@32 0.265 (0.52M) | circ2 0.109
 Question: are local and global channels complementary (hybrid < both parts at equal params)?
 ## Stage 46 — seed replication (seed 1) of the K=8 claims: none/all/ring/hypercube/bistar/inheavy/bus@32 (e2d-s46)
 (Also: e2d-tpuprobe checks whether Kaggle's TPU, whose quota is separate from the GPU quota, can run our PyTorch code via torch_xla.)
+## Stage 47 — ITERATIVE REFINEMENT of a composition (inspired by diffusion self-conditioning and HRM)
+Motivation: Stage 38 showed that recurrence over the SAME sparse wiring does not help, because healing is local per pass.
+(a) **Consensus self-conditioning** (GPT.set_selfcond, topo_<g>@scR): round 1 predicts; in round r>1 every position also
+    gets softmax(previous logits).detach() @ E_merged through a zero-init per-channel gate. E_merged concatenates the
+    experts' embeddings, so each expert reads the GROUP's previous answer in its own input space. Exact at init (4e-8).
+    topo_none@sc2 is the purest test: experts share NO hidden-state connectors and interact only through their answers.
+(b) **Global bus + recurrence** (bus@r@loopR), the HRM H/L analogue: looping did not help a LOCAL ring, but with a
+    GLOBAL channel every pass lets each expert read the others' refined states. bus@r@scR combines bus and self-conditioning.
+Kernels e2d-s47a (none@sc2, ring@sc2, none@sc3) and e2d-s47b (bus32@loop2, bus32@sc2), queued.
+References (Kaggle K=8): none 2.4535 | ring 2.1565 | bus@32 2.1392 | all 2.0261.
