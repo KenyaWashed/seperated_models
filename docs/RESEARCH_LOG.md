@@ -438,3 +438,22 @@ miss1 = val bpb when one expert's stream is zeroed at block 0, averaged over whi
 ensemble of the remaining K-1 experts. @xdrop = while healing, with prob 0.5 a random expert is zeroed (expert dropout).
 Questions: do wired compositions degrade gracefully, or does a missing expert break the experts that read it?
 Does expert dropout buy robustness (modular, hot-swappable experts) at little cost in full-team quality?
+### Stage 44c — K=32 with TWICE the healing steps (H=1200; same deterministic experts): **all-to-all 1.8367 | ring 1.8802**
+=> CORRECTION of the Stage 43 reading. All-to-all's loss at K=32 with H=600 (2.001 vs ring 1.980) was a healing-BUDGET
+   effect, not a ceiling: with 1200 steps all-to-all is best again. Per step both cost the same here (masked dense
+   matmuls), so the fair statement is: at a SHORT healing budget fixed-degree wirings (and the bus) win, while dense wiring
+   needs more steps to exploit its extra capacity, and that need grows with K (its K^2 connectors). The paper is revised.
+### Stage 48 — robustness to a MISSING expert + DENOISING composition (expert dropout while healing), K=8 Kaggle
+| method | full team | one expert missing | degradation |
+| ensemble | 2.681 | 2.691 | +0.010 |
+| ring | 2.157 | 2.405 | +0.248 |
+| bus@32 | 2.144 | 2.513 | +0.369 |
+| all-to-all | 2.024 | 2.205 | +0.181 |
+| ring@xdrop | 2.209 | 2.281 | +0.072 |
+| bus@32@xdrop | 2.215 | 2.304 | +0.089 |
+| **all@xdrop** | 2.096 | **2.142** | +0.046 |
+=> Wired compositions are FRAGILE: an expert that others read becomes a dependency (the bus, which sums everyone, is the
+   most fragile). The plain ensemble is robust but weak.
+=> Expert dropout during healing ("denoising composition") cuts the degradation 3-5x for +0.05-0.07 bpb on the full
+   team. all@xdrop with an expert MISSING (2.142) still beats the plain ring with ALL experts present (2.157): the
+   composition becomes modular, so experts can be dropped or hot-swapped.
