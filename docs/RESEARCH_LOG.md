@@ -412,3 +412,12 @@ Motivation: Stage 38 showed that recurrence over the SAME sparse wiring does not
     GLOBAL channel every pass lets each expert read the others' refined states. bus@r@scR combines bus and self-conditioning.
 Kernels e2d-s47a (none@sc2, ring@sc2, none@sc3) and e2d-s47b (bus32@loop2, bus32@sc2), queued.
 References (Kaggle K=8): none 2.4535 | ring 2.1565 | bus@32 2.1392 | all 2.0261.
+### Stage 44a (K=32): **bus@64 1.9294 (4.2M connector params) is the best wiring at K=32**: it beats circ2 (1.9462, ~6.3M)
+and all-to-all (2.0010, ~48M) with 9% of all-to-all's params. bus@32 1.9783 (2.1M) beats the ring (1.9799, ~3.1M).
+The O(K) bus scales exactly where O(K^2) all-to-all collapses.
+### Stage 45 (K=8, Kaggle; none 2.4535, all 2.0261) — HYBRID local (full-rank ring/cycle) + global (low-rank bus)
+ring+bus16 2.0984 (gap 0.169, 1.05M) | ring+bus32 2.0695 (0.101, 1.31M) | ring+abus32 2.0116 (-0.034, 1.77M) |
+cycle+bus8 2.1787 (0.358, 0.52M). Pure references: bus@64 0.070 (1.05M) | bus@32 0.265 (0.52M) | abus@64 -0.051 (1.97M).
+=> Hybrids are NOT better than a pure bus at equal parameters (ring+bus32 at 1.31M is worse than bus@64 at 1.05M;
+   cycle+bus8 at 0.52M is worse than bus@32 at 0.52M). A parameter spent on a low-rank GLOBAL channel buys more than one
+   spent on a full-rank LOCAL link: rank beats locality. The bus family is the Pareto frontier at K=8 and K=32.
