@@ -1,0 +1,13 @@
+{
+ "model": "/kaggle/working/merged/cross.pt",
+ "params": 60269952,
+ "arc_challenge_acc": 0.156,
+ "arc_challenge_acc_norm": 0.214,
+ "arc_easy_acc": 0.418,
+ "arc_easy_acc_norm": 0.416,
+ "winogrande_acc": 0.494,
+ "boolq_acc": 0.574,
+ "mmlu_acc": 0.214,
+ "hellaswag_acc": 0.31,
+ "hellaswag_acc_norm": 0.366
+}

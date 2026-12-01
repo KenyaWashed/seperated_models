@@ -377,3 +377,14 @@ in the repo and will be pushed after the weekly reset. CPU kernels continue.)
 ## Stage 44 (Kaggle CPU) — K=32 follow-ups: e2d-s44a bus@32, bus@64 | e2d-s44b abus@32 | e2d-s44c all/ring with H=1200
 Questions: does the O(K) bus keep its advantage where all-to-all collapses? Does all-to-all recover with twice the
 healing steps (an optimisation-budget effect) or not (a capacity/interference effect)?
+### e2d-heal (Kaggle 2xT4): only experts 2 and 3 were mounted. e2d-experts-01 ended "cancelAcknowledged" (it hung after
+training until the 12 h limit), and Kaggle does not attach the outputs of a cancelled run as a kernel source. So this is a
+K=2 merge (2 x d192 x 12 layers -> width 384, 60.3M params), not the planned K=4 GPT-2-small shape.
+Healing (cross connectors, 3051 steps x 128 x 1024 = 400M tokens, about 2 h):
+val loss: experts alone 4.740 / 4.755 (ppl 114 / 116) | merge = logit ensemble 4.632 (ppl 103) | healed 4.342 (ppl 76.9).
+=> The healed merge cuts perplexity by 25% vs the ensemble and by 34% vs each expert. That is the E2D result at GPU
+   scale on FineWeb-Edu.
+Downstream (our protocol, 500 per task): ARC-C 21.4 | ARC-E 41.8 | WinoGrande 49.4 | BoolQ 57.4 | MMLU 21.4 |
+HellaSwag 36.6; WikiText-103 ppl 65.1 (GPT-2 124M: 24.8), LAMBADA 12.6% (GPT-2 32.1%).
+A 60M model from 2 x 1.2B tokens plus 0.4B healing tokens is far below GPT-2, which saw many times more data.
+TODO after the GPU quota reset: re-run e2d-experts-01 so it exits cleanly, then the K=4 merge (GPT-2-small shape).
