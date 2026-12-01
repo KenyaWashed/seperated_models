@@ -492,3 +492,4 @@ GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is sep
 (Tue 17:20: scripts/tpu/train_experts_xla.py trains experts in parallel, one per TPU core, with the same model, data
 shards and schedule as the GPU script. Kernel e2d-experts-01-tpu re-trains experts 0 and 1 (1.2e9 tokens each) for
 the K=4 GPT-2-small-shape merge.)
+## Stage 52 — bus@128 at K=32 (e2d-s52a), abus@64 at K=16 (e2d-s52b): does bus rank keep paying at large K?
