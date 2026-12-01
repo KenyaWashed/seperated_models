@@ -49,6 +49,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 50: HEALING-BUDGET curves at K=8 (H=300 and H=1200; H=600 is s39/s38): which wiring wins at which budget?
     "e2d-s50a": [("s50_K8_H300", "--K 8 --d 32 --h 1 --T 1500 --H 300", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
     "e2d-s50b": [("s50_K8_H1200", "--K 8 --d 32 --h 1 --T 1500 --H 1200", "topo_none,topo_ring,bus@32,bus@64,topo_all")],
+    # Stage 51: bus scaling at K=16 (completes K=8/16/32), and the "recommended" efficient + robust composition
+    "e2d-s51a": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "bus@32,bus@64")],
+    "e2d-s51b": [("s48_K8", K8 + " --miss", "bus@64,bus@64@xdrop,abus@64@xdrop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

@@ -476,3 +476,5 @@ Normalised gaps at H=300 (H=600): ring 0.271 (0.305) | bus@32 0.237 (0.265) | bu
 Normalised gaps at H = 300 / 600 / 1200: ring 0.271 / 0.305 / 0.288 | bus@32 0.237 / 0.265 / 0.275 |
 bus@64 0.057 / 0.070 / 0.101. At K=8 the ring's gap is budget-invariant, while all-to-all gains a little more from
 long budgets than the bus (bus@64's gap grows from 0.06 to 0.10). The absolute all-to-all gain grows 0.305 -> 0.427 -> 0.563 bpb.
+## Stage 51 — bus at K=16 (e2d-s51a: bus@32, bus@64 on the s40_K16 experts) and the efficient + robust composition
+(e2d-s51b: bus@64 / bus@64@xdrop / abus@64@xdrop with missing-expert eval, s48_K8 experts).
