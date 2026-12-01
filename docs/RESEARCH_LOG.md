@@ -457,3 +457,5 @@ Does expert dropout buy robustness (modular, hot-swappable experts) at little co
 => Expert dropout during healing ("denoising composition") cuts the degradation 3-5x for +0.05-0.07 bpb on the full
    team. all@xdrop with an expert MISSING (2.142) still beats the plain ring with ALL experts present (2.157): the
    composition becomes modular, so experts can be dropped or hot-swapped.
+## Stage 49 — K=32 at the long budget (H=1200): bus@64 (e2d-s49a), circ2 (e2d-s49b) vs all 1.837 / ring 1.880.
+Question: does the O(K) bus keep pace with all-to-all once healing is long enough? Is its advantage budget-specific too?

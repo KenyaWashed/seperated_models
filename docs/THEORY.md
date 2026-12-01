@@ -46,3 +46,7 @@ Diffusion models and HRM do refine across passes, so the open question is what h
 - **Denoising composition.** Train the connectors to map a corrupted group state to the clean one: the merged model at
   noise level t sees experts whose hidden states are dropped or noised and must recover the ensemble. This would make
   the composition robust to missing experts (graceful degradation, expert hot-swapping).
+
+**Budget caveat (Stage 44c).** Proposition 2 is about a FIXED healing budget. At K=32 with H=600, fixed-degree wirings
+beat all-to-all. With H=1200 all-to-all is best again (1.837 vs ring 1.880). Dense wiring has more capacity but needs a
+healing budget that grows with K. The degree law describes what a given budget can extract.
