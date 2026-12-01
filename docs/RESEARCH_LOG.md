@@ -388,3 +388,6 @@ Downstream (our protocol, 500 per task): ARC-C 21.4 | ARC-E 41.8 | WinoGrande 49
 HellaSwag 36.6; WikiText-103 ppl 65.1 (GPT-2 124M: 24.8), LAMBADA 12.6% (GPT-2 32.1%).
 A 60M model from 2 x 1.2B tokens plus 0.4B healing tokens is far below GPT-2, which saw many times more data.
 TODO after the GPU quota reset: re-run e2d-experts-01 so it exits cleanly, then the K=4 merge (GPT-2-small shape).
+### Stage 44b (K=32): abus@32 1.9859 with 3.93M connector params. For comparison: ring 1.9799 (~3.1M, 64 edges),
+circ2 1.9462 (~6.3M), all-to-all 2.0010 (~48M). The attention bus ties the ring at similar cost and beats all-to-all
+with ~8% of its connector params. bus@32/64 (s44a) and the H=1200 all-to-all test (s44c) are pending.
