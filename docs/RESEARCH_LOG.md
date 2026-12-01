@@ -421,3 +421,15 @@ cycle+bus8 2.1787 (0.358, 0.52M). Pure references: bus@64 0.070 (1.05M) | bus@32
 => Hybrids are NOT better than a pure bus at equal parameters (ring+bus32 at 1.31M is worse than bus@64 at 1.05M;
    cycle+bus8 at 0.52M is worse than bus@32 at 0.52M). A parameter spent on a low-rank GLOBAL channel buys more than one
    spent on a full-rank LOCAL link: rank beats locality. The bus family is the Pareto frontier at K=8 and K=32.
+### Stage 46 — SEED REPLICATION (independent experts, seed 1; Kaggle K=8; none 2.4398, all 2.0281). Normalised gaps:
+ring 0.326 (seed 0: 0.305) | hypercube 0.183 (0.162) | bistar 0.172 (0.188) | inheavy 0.300 (0.277) | bus@32 0.285 (0.265)
+=> Replicated: in-degree imbalance hurts (inheavy is the worst 24-edge graph in both seeds); bus@32 beats the ring with
+   2/3 of its params in both seeds; gaps shift by ~0.02 between seeds. NOT robust: hypercube vs bistar swaps
+   (difference 0.01-0.02, within seed noise). The paper states the balanced-vs-two-hub order as within noise.
+### Stage 47 — ITERATIVE REFINEMENT (Kaggle K=8, seed 0; none 2.4535, ring 2.1565, bus@32 2.1392): mostly NEGATIVE
+none@sc2 2.4484 | none@sc3 2.4488 (vs none 2.4535): communicating ONLY through answers gives 0.005 bpb, against 0.297 for
+a ring. Experts cannot compose through their outputs alone; hidden-state connectors are what matter.
+ring@sc2 2.1456 (-0.011 vs ring) | bus@32@sc2 2.1339 (-0.005 vs bus@32): self-conditioning adds a small gain on top.
+bus@32@loop2 2.1433 (+0.004 vs bus@32): recurrence does not help even with a GLOBAL channel. The pre-registered expectation
+"recurrence helps once each pass carries global information" is FALSIFIED. At this scale extra passes over frozen
+experts are not where the gains are; width connectivity is.
