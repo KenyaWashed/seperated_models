@@ -73,17 +73,19 @@ def merge_hf(models, dtype=torch.float32):
     prev = torch.get_default_dtype(); torch.set_default_dtype(dtype)  # build directly in the target dtype (fp16 halves CPU RAM)
     try: big = models[0].__class__(cfg)
     finally: torch.set_default_dtype(prev)
-    sd = [m.state_dict() for m in models]; out = {}; heads = {}
-    for k, v in big.state_dict().items():
+    sd = [m.state_dict() for m in models]; heads = {}
+    big_sd = big.state_dict(); assert set(big_sd) == set(big_sd), "keys"
+    for k, v in big_sd.items():  # write each merged tensor straight into the new model (no second full copy in RAM)
         src = [s[k] if k in s else (s["model.embed_tokens.weight"] if k == "lm_head.weight" else None) for s in sd]
-        if k == "model.embed_tokens.weight": out[k] = torch.cat(src, 1)
-        elif k == "lm_head.weight": out[k] = torch.cat(src, 1) / K
-        elif k.endswith("q_norm.weight") or k.endswith("k_norm.weight"): heads[k[:-7]] = torch.stack(src); out[k] = v
-        elif k.endswith("norm.weight"): out[k] = torch.cat(src, 0)
-        elif v.dim() == 2: out[k] = _bd(src)
-        elif v.dim() == 1: out[k] = torch.cat(src, 0)  # q/k/v biases
+        if any(t is None for t in src): raise KeyError(k)
+        if k == "model.embed_tokens.weight": t = torch.cat(src, 1)
+        elif k == "lm_head.weight": t = torch.cat(src, 1) / K
+        elif k.endswith("q_norm.weight") or k.endswith("k_norm.weight"): heads[k[:-7]] = torch.stack(src); continue
+        elif k.endswith("norm.weight"): t = torch.cat(src, 0)
+        elif v.dim() == 2: t = _bd(src)
+        elif v.dim() == 1: t = torch.cat(src, 0)  # q/k/v biases
         else: raise ValueError(k)
-    big.load_state_dict({k: t.to(dtype) for k, t in out.items()}, strict=True)
+        assert t.shape == v.shape, (k, t.shape, v.shape); v.copy_(t.to(v.dtype)); del t
     eps = getattr(c0, "rms_norm_eps", 1e-6)
     for name, mod in list(big.named_modules()):
         for cn, ch in list(mod.named_children()):

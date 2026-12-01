@@ -391,3 +391,7 @@ TODO after the GPU quota reset: re-run e2d-experts-01 so it exits cleanly, then 
 ### Stage 44b (K=32): abus@32 1.9859 with 3.93M connector params. For comparison: ring 1.9799 (~3.1M, 64 edges),
 circ2 1.9462 (~6.3M), all-to-all 2.0010 (~48M). The attention bus ties the ring at similar cost and beats all-to-all
 with ~8% of its connector params. bus@32/64 (s44a) and the H=1200 all-to-all test (s44c) are pending.
+(Tue 03:10: Kaggle's weekly GPU quota is used up, so GPU work moves to Colab. notebooks/e2d_colab.ipynb gains
+ROLE='hfmerge' (the default): exact merge of Qwen2.5-0.5B + Instruct, ensemble eval, then cross and diag healing
+(1000 steps, r=64, wikitext103 + 50% benchmark-train docs), each scored on HRM's suite; results to MyDrive/e2d/hf/.
+merge_hf now writes each merged tensor in place, with no second full copy, to fit Colab's 12.7 GB RAM.)
