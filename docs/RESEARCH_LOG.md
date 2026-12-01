@@ -478,3 +478,14 @@ bus@64 0.057 / 0.070 / 0.101. At K=8 the ring's gap is budget-invariant, while a
 long budgets than the bus (bus@64's gap grows from 0.06 to 0.10). The absolute all-to-all gain grows 0.305 -> 0.427 -> 0.563 bpb.
 ## Stage 51 — bus at K=16 (e2d-s51a: bus@32, bus@64 on the s40_K16 experts) and the efficient + robust composition
 (e2d-s51b: bus@64 / bus@64@xdrop / abus@64@xdrop with missing-expert eval, s48_K8 experts).
+### Stage 51a (K=16, s40_K16 experts; none 2.3378, all 1.9432): bus@32 2.0271 (gap 0.213; ring 0.261) | **bus@64 1.9593 (gap 0.041)**
+Rank-64 bus across scales: gap 0.070 (K=8) -> 0.041 (K=16) -> beats all-to-all (K=32). The O(K) bus approaches, then
+overtakes, the O(K^2) wiring as K grows (bus params ~2.1M vs all-to-all ~11.8M at K=16).
+### Stage 51b (K=8, s48 experts, --miss): efficient + robust composition
+bus@64 2.064 / missing-one 2.422 (+0.358) | bus@64@xdrop 2.139 / 2.216 (+0.078) |
+**abus@64@xdrop 2.058 / 2.142 (+0.084)** | (all 2.024 / 2.205; all@xdrop 2.096 / 2.142)
+=> Recommended composition: an attention bus trained with expert dropout. It matches the most robust all-to-all
+   (2.142 with an expert missing), is better with the full team (2.058 vs 2.096), and uses ~72% of the connector
+   parameters at K=8 (far fewer at larger K).
+### Kaggle TPU works for our code: e2d-tpuprobe ran torch_xla 2.8.0 on 8 TPU cores (JAX 0.11 also present); the toy
+GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is separate from the exhausted GPU quota.
