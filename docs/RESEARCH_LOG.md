@@ -499,3 +499,4 @@ the K=4 GPT-2-small-shape merge.)
 => Bus rank is not monotone at a fixed healing budget: doubling the rank from 64 to 128 costs 0.16 bpb. The same capacity/budget
    trade-off seen for all-to-all at K=32 (Stage 43 vs 44c): wider channels need more healing steps. At H=600 the sweet
    spot is r~64. Open: does bus@128 recover at H=1200, as all-to-all did?
+## Stage 53 — bus@128 at K=32 with H=1200 (e2d-s53): compare bus@64 1.817, circ2 1.817, all 1.837 at the same budget.
