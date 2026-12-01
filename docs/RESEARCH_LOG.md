@@ -495,3 +495,7 @@ the K=4 GPT-2-small-shape merge.)
 ## Stage 52 — bus@128 at K=32 (e2d-s52a), abus@64 at K=16 (e2d-s52b): does bus rank keep paying at large K?
 ### Stage 52b (K=16): **abus@64 1.9338 (3.93M) beats all-to-all 1.9432 (~11.8M)** with a third of its connector params
 (bus@64 1.9593, circ2 1.9939). The attention bus overtakes all-to-all already at K=16, and the plain bus does so at K=32.
+### Stage 52a (K=32, H=600): bus@128 2.0924 (8.4M params): WORSE than bus@64 (1.929, 4.2M), and worse than all-to-all (2.001)
+=> Bus rank is not monotone at a fixed healing budget: doubling the rank from 64 to 128 costs 0.16 bpb. The same capacity/budget
+   trade-off seen for all-to-all at K=32 (Stage 43 vs 44c): wider channels need more healing steps. At H=600 the sweet
+   spot is r~64. Open: does bus@128 recover at H=1200, as all-to-all did?
