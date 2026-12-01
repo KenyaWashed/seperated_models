@@ -489,3 +489,6 @@ bus@64 2.064 / missing-one 2.422 (+0.358) | bus@64@xdrop 2.139 / 2.216 (+0.078) 
    parameters at K=8 (far fewer at larger K).
 ### Kaggle TPU works for our code: e2d-tpuprobe ran torch_xla 2.8.0 on 8 TPU cores (JAX 0.11 also present); the toy
 GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is separate from the exhausted GPU quota.
+(Tue 17:20: scripts/tpu/train_experts_xla.py trains experts in parallel, one per TPU core, with the same model, data
+shards and schedule as the GPU script. Kernel e2d-experts-01-tpu re-trains experts 0 and 1 (1.2e9 tokens each) for
+the K=4 GPT-2-small-shape merge.)
