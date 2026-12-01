@@ -493,3 +493,5 @@ GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is sep
 shards and schedule as the GPU script. Kernel e2d-experts-01-tpu re-trains experts 0 and 1 (1.2e9 tokens each) for
 the K=4 GPT-2-small-shape merge.)
 ## Stage 52 — bus@128 at K=32 (e2d-s52a), abus@64 at K=16 (e2d-s52b): does bus rank keep paying at large K?
+### Stage 52b (K=16): **abus@64 1.9338 (3.93M) beats all-to-all 1.9432 (~11.8M)** with a third of its connector params
+(bus@64 1.9593, circ2 1.9939). The attention bus overtakes all-to-all already at K=16, and the plain bus does so at K=32.
