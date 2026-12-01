@@ -30,3 +30,19 @@ A bus is one shared rank-r channel per merged linear: z = sum_j A_j x_j, and y_i
 In the degree law it is d_in = d_out = K - 1 at cost O(K r d). It is a virtual hub that is not an expert.
 Attention bus: y_i += B_i sum_{j != i} softmax_j(q_i . k_j) A_j x_j, a per-token dynamic topology.
 Prediction from the law: bus ~ all-to-all, if link rank is not the bottleneck.
+
+## 4. Iterative refinement of a composition (proposals, Stage 47)
+Stage 38 measured that recurrence over a fixed sparse wiring does not densify it: healing is local per pass.
+Diffusion models and HRM do refine across passes, so the open question is what has to change between passes.
+- **Consensus self-conditioning (answer space).** Round r feeds softmax(logits_{r-1}) @ E back into the input. With a
+  merged E, every expert reads the group's previous answer. The experts interact through answers instead of hidden
+  states; the cost is K*d gate parameters and R forward passes. It is causal because position t only uses its own
+  previous prediction. Analogue: self-conditioning in diffusion LMs, debate and voting among agents.
+- **Two timescales (HRM H/L).** Fast local passes (ring) alternate with a slow global channel (bus or hub expert).
+  Prediction: recurrence helps only when each pass carries GLOBAL information (bus), not with a local ring.
+- **Butterfly schedule.** Pass p uses the sparse graph i <- i xor 2^p. After log2 K passes every expert has a path to
+  every other at degree 1 per pass, as in an FFT or all-reduce. The local law predicts little gain; it is a direct test
+  of whether multi-pass routing can replace degree.
+- **Denoising composition.** Train the connectors to map a corrupted group state to the clean one: the merged model at
+  noise level t sees experts whose hidden states are dropped or noised and must recover the ensemble. This would make
+  the composition robust to missing experts (graceful degradation, expert hot-swapping).
