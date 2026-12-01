@@ -433,3 +433,8 @@ ring@sc2 2.1456 (-0.011 vs ring) | bus@32@sc2 2.1339 (-0.005 vs bus@32): self-co
 bus@32@loop2 2.1433 (+0.004 vs bus@32): recurrence does not help even with a GLOBAL channel. The pre-registered expectation
 "recurrence helps once each pass carries global information" is FALSIFIED. At this scale extra passes over frozen
 experts are not where the gains are; width connectivity is.
+## Stage 48 — DENOISING composition / robustness to a missing expert (kernels e2d-s48a/b, K=8, --miss)
+miss1 = val bpb when one expert's stream is zeroed at block 0, averaged over which expert is missing; ens_miss1 = the
+ensemble of the remaining K-1 experts. @xdrop = while healing, with prob 0.5 a random expert is zeroed (expert dropout).
+Questions: do wired compositions degrade gracefully, or does a missing expert break the experts that read it?
+Does expert dropout buy robustness (modular, hot-swappable experts) at little cost in full-team quality?

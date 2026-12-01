@@ -40,6 +40,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 47: ITERATIVE REFINEMENT (diffusion / HRM inspired), same K=8 Kaggle experts as s39
     "e2d-s47a": [("s39_bus_K8", K8, "topo_none@sc2,topo_ring@sc2,topo_none@sc3")],  # answer-space refinement
     "e2d-s47b": [("s39_bus_K8", K8, "bus@32@loop2,bus@32@sc2")],                 # global bus + recurrence (HRM H/L)
+    # Stage 48: DENOISING composition (expert dropout while healing) and robustness to a MISSING expert
+    "e2d-s48a": [("s48_K8", K8 + " --miss", "ens,topo_ring,topo_ring@xdrop,topo_all")],
+    "e2d-s48b": [("s48_K8", K8 + " --miss", "bus@32,bus@32@xdrop,topo_all@xdrop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

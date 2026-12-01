@@ -21,6 +21,7 @@ p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, 
 p.add_argument("--data_dir", default="data"); p.add_argument("--data_glob", default="/usr/lib/python3.13/**/*.py")
 p.add_argument("--save", action="store_true")
 p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train on ALL data, the rest on K-g domain shards (role study)")
+p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
@@ -48,6 +49,26 @@ def worker(k):
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
     else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def expert_dropout(big, K, d, p=0.5):
+    """DENOISING composition: while training, with prob p zero one random expert's residual stream at the input of
+    block 0 (that expert is 'missing'), so the connectors learn to cope without it. Returns the hook handle."""
+    def pre(mod, args):
+        if not mod.training or torch.rand(()) > p: return None
+        x = args[0].clone(); j = int(torch.randint(K, ())); x[..., j * d:(j + 1) * d] = 0; return (x,)
+    return big.blocks[0].register_forward_pre_hook(pre)
+
+
+@torch.no_grad()
+def miss_one(big, K, d, vb):
+    """Mean val bpb when one expert is removed (its stream zeroed at block 0), averaged over which expert is missing."""
+    out = []
+    for j in range(K):
+        def pre(mod, args, j=j):
+            x = args[0].clone(); x[..., j * d:(j + 1) * d] = 0; return (x,)
+        h = big.blocks[0].register_forward_pre_hook(pre); big.eval(); out.append(evaluate(big, vb)); h.remove()
+    return sum(out) / K
 
 
 def cross_only(big, G):
@@ -101,6 +122,7 @@ if __name__ == "__main__":
         t = time.time(); torch.manual_seed(a.seed)
         if meth == "ens":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
+            if a.miss: res["ens_miss1"] = sum(evaluate(lambda x, j=j: sum(m(x) for i, m in enumerate(S) if i != j) / (a.K - 1), vb) for j in range(a.K)) / a.K
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
         elif meth.startswith("heal"):
             mb, _, hopt = meth.partition("@"); hl_ = float(hopt[3:]) if hopt.startswith("hlr") else a.hlr
@@ -254,8 +276,11 @@ if __name__ == "__main__":
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
             res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
             res[meth + "_edges"] = int(sum(map(sum, A)))
+            hd_ = expert_dropout(big, a.K, a.d) if lay == "xdrop" else None  # topo_<name>@xdrop: denoising composition
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if hd_ is not None: hd_.remove()
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
         elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
@@ -274,8 +299,11 @@ if __name__ == "__main__":
                 for w, M in masks.items():
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
             res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps) + sum(M.sum().item() for M in masks.values()))
+            hd_ = expert_dropout(big, a.K, a.d) if ext == "xdrop" else None
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if hd_ is not None: hd_.remove()
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
