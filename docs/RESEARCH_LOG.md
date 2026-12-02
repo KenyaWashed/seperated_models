@@ -525,3 +525,8 @@ r=64: sum 1.9294 | sqrt 1.9422 | mean 2.0573.   r=128: sum 2.0924 | **sqrt 1.887
 (Wed 13:00: the user is running their own Kaggle kernels (santa26-elf-*) on the same account, and the 5 CPU sessions
 are shared. The automatic push queue is stopped. e2d-s57b (sbus@128 at H=1200) is held and will only be pushed when
 slots are free, keeping at most 1-2 research kernels at a time.)
+### Stage 57a (K=32, H=600): **sbus@256 1.8554** (16.8M params, ~35% of all-to-all)
+Variance-preserving bus vs rank at K=32, H=600: r=64 1.942 | r=128 1.888 | r=256 1.855 (all-to-all 2.001).
+=> With the right read scale, rank keeps paying with diminishing returns (-0.054, then -0.033 per doubling). At the SHORT
+   budget, sbus@256 nearly reaches what all-to-all gets with TWICE the budget (1.837 at H=1200). e2d-s57b (sbus@128, H=1200)
+   is now running.
