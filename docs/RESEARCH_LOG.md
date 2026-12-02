@@ -506,3 +506,11 @@ bus@64 (1.817) and all-to-all (1.837) at the same budget. So the r=128 loss is n
 Hypothesis: the bus SUMS K-1=31 expert projections, so the read input to B grows with K and the wider B (fan-in r) gets
 larger effective updates, which destabilises healing. Candidate fix: a MEAN bus (z / (K-1)) or a 1/sqrt(r) scale on B.
 ## Stage 55 — MEAN bus (mbus@r: reads the average of the other experts) at K=32, H=600: mbus@128 (e2d-s55a), mbus@64 (e2d-s55b). References: bus@64 1.929, bus@128 2.092, all 2.001.
+### Stage 54 — K=32 SEED REPLICATION (seed 1, H=600): none 2.2608 | **bus@64 1.9366** | ring 1.9753 | all 2.0083
+(seed 0: 2.2553 | 1.9294 | 1.9799 | 2.0010). The K=32 headline replicates exactly in order: rank-64 bus best, the ring
+beats all-to-all at the short budget.
+### Stage 55 — MEAN bus at K=32 (H=600): mbus@128 2.0016 (sum-bus@128 2.0924) | mbus@64 2.0573 (sum-bus@64 1.9294)
+=> Normalising the read by 1/(K-1) rescues the wide bus partly (-0.09) but hurts the r=64 bus (+0.13): the mean shrinks the
+   signal 31x. The right read scale lies between sum and mean (e.g. 1/sqrt(K-1)); the sum bus at r=64 stays the best.
+(e2d-experts-01-tpu failed: Kaggle's TPU VM rejects xmp.spawn ("Expected 8 worker addresses, got 1"). The script now trains
+the experts sequentially in one process, which the probe showed works; re-pushed.)
