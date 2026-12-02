@@ -522,3 +522,6 @@ r=64: sum 1.9294 | sqrt 1.9422 | mean 2.0573.   r=128: sum 2.0924 | **sqrt 1.887
    best earlier bus 1.929), with ~17% of all-to-all's connector params. The degradation of the wide sum-bus was a
    normalisation problem, not a capacity limit. Next: sbus@256, and sbus@128 at H=1200 (vs bus@64 1.817 / all 1.837).
 ## Stage 57 — sbus@256 at K=32 H=600 (e2d-s57a); sbus@128 at K=32 H=1200 (e2d-s57b).
+(Wed 13:00: the user is running their own Kaggle kernels (santa26-elf-*) on the same account, and the 5 CPU sessions
+are shared. The automatic push queue is stopped. e2d-s57b (sbus@128 at H=1200) is held and will only be pushed when
+slots are free, keeping at most 1-2 research kernels at a time.)
