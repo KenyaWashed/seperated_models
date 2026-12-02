@@ -60,6 +60,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 54: seed replication of the K=32 headline (bus@64 vs all-to-all vs ring), H=600, independent experts (seed 1)
     "e2d-s54a": [("s54_K32_seed1", "--K 32 --d 32 --h 1 --T 1500 --H 600 --seed 1", "topo_none,bus@64")],
     "e2d-s54b": [("s54_K32_seed1", "--K 32 --d 32 --h 1 --T 1500 --H 600 --seed 1", "topo_all,topo_ring")],
+    # Stage 55: MEAN bus (z / (K-1)) at K=32, H=600: does normalising the read fix the wide-bus (r=128) degradation?
+    "e2d-s55a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@128")],
+    "e2d-s55b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@64")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

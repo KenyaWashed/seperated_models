@@ -505,3 +505,4 @@ the K=4 GPT-2-small-shape merge.)
 bus@64 (1.817) and all-to-all (1.837) at the same budget. So the r=128 loss is not only a budget effect.
 Hypothesis: the bus SUMS K-1=31 expert projections, so the read input to B grows with K and the wider B (fan-in r) gets
 larger effective updates, which destabilises healing. Candidate fix: a MEAN bus (z / (K-1)) or a 1/sqrt(r) scale on B.
+## Stage 55 — MEAN bus (mbus@r: reads the average of the other experts) at K=32, H=600: mbus@128 (e2d-s55a), mbus@64 (e2d-s55b). References: bus@64 1.929, bus@128 2.092, all 2.001.

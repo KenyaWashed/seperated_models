@@ -11,8 +11,9 @@ import torch.nn as nn
 
 
 class BusLinear(nn.Module):
-    def __init__(self, lin, K, r, chunks=1):
+    def __init__(self, lin, K, r, chunks=1, mean=False):
         super().__init__(); self.lin, self.K, self.r, self.c = lin, K, r, chunks
+        self.scale = 1.0 / (K - 1) if mean else 1.0  # MEAN bus: read the average of the other experts, not their sum
         self.din, self.dout = lin.in_features // K, lin.out_features // (K * chunks)
         self.A = nn.Parameter(torch.randn(K, r, self.din) / self.din ** 0.5)
         self.B = nn.Parameter(torch.zeros(chunks, K, self.dout, r))
@@ -24,16 +25,16 @@ class BusLinear(nn.Module):
     def forward(self, x):
         y = self.lin(x); s = x.shape[:-1]
         zk = torch.einsum("...kd,krd->...kr", x.view(*s, self.K, self.din), self.A)  # each expert writes
-        zc = zk.sum(-2, keepdim=True) - zk                                           # each reads the others' sum
+        zc = (zk.sum(-2, keepdim=True) - zk) * self.scale                            # each reads the others' sum (or mean)
         return y + torch.einsum("...kr,ckor->...cko", zc, self.B).reshape(*s, -1)
 
 
-def add_bus(big, K, r):
+def add_bus(big, K, r, mean=False):
     """Wrap every q/k/v, o, fc, pr of a merged e2d GPT. Returns the bus parameters."""
     ps = []
     for b in big.blocks:
         for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
-            m = BusLinear(getattr(b, n), K, r, ch); setattr(b, n, m); ps += [m.A, m.B]
+            m = BusLinear(getattr(b, n), K, r, ch, mean); setattr(b, n, m); ps += [m.A, m.B]
     return ps
 
 

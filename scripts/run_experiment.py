@@ -281,9 +281,10 @@ if __name__ == "__main__":
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
             if hd_ is not None: hd_.remove()
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
-        elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
+        elif meth.startswith(("bus@", "abus@", "mbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
+            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean=True)
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
             r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
