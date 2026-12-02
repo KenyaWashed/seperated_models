@@ -63,6 +63,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 55: MEAN bus (z / (K-1)) at K=32, H=600: does normalising the read fix the wide-bus (r=128) degradation?
     "e2d-s55a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@128")],
     "e2d-s55b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@64")],
+    # Stage 56: bus read scaled by 1/sqrt(K-1) (between sum and mean), K=32, H=600
+    "e2d-s56a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@64")],
+    "e2d-s56b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@128")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

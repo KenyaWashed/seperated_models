@@ -514,3 +514,4 @@ beats all-to-all at the short budget.
    signal 31x. The right read scale lies between sum and mean (e.g. 1/sqrt(K-1)); the sum bus at r=64 stays the best.
 (e2d-experts-01-tpu failed: Kaggle's TPU VM rejects xmp.spawn ("Expected 8 worker addresses, got 1"). The script now trains
 the experts sequentially in one process, which the probe showed works; re-pushed.)
+## Stage 56 — sbus (read scaled 1/sqrt(K-1)) at K=32, H=600: sbus@64 (e2d-s56a), sbus@128 (e2d-s56b).

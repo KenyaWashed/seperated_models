@@ -13,7 +13,7 @@ import torch.nn as nn
 class BusLinear(nn.Module):
     def __init__(self, lin, K, r, chunks=1, mean=False):
         super().__init__(); self.lin, self.K, self.r, self.c = lin, K, r, chunks
-        self.scale = 1.0 / (K - 1) if mean else 1.0  # MEAN bus: read the average of the other experts, not their sum
+        self.scale = (K - 1) ** -0.5 if mean == "sqrt" else (1.0 / (K - 1) if mean else 1.0)  # mean: average of the others; sqrt: 1/sqrt(K-1)
         self.din, self.dout = lin.in_features // K, lin.out_features // (K * chunks)
         self.A = nn.Parameter(torch.randn(K, r, self.din) / self.din ** 0.5)
         self.B = nn.Parameter(torch.zeros(chunks, K, self.dout, r))
