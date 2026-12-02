@@ -501,3 +501,7 @@ the K=4 GPT-2-small-shape merge.)
    spot is r~64. Open: does bus@128 recover at H=1200, as all-to-all did?
 ## Stage 53 — bus@128 at K=32 with H=1200 (e2d-s53): compare bus@64 1.817, circ2 1.817, all 1.837 at the same budget.
 ## Stage 54 — seed-1 replication of the K=32 headline (bus@64 vs all vs ring, H=600): e2d-s54a/b
+### Stage 53 (K=32, H=1200): bus@128 1.9518 (H=600: 2.0924). It recovers with the longer budget but stays clearly worse than
+bus@64 (1.817) and all-to-all (1.837) at the same budget. So the r=128 loss is not only a budget effect.
+Hypothesis: the bus SUMS K-1=31 expert projections, so the read input to B grows with K and the wider B (fan-in r) gets
+larger effective updates, which destabilises healing. Candidate fix: a MEAN bus (z / (K-1)) or a 1/sqrt(r) scale on B.
