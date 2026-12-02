@@ -515,3 +515,10 @@ beats all-to-all at the short budget.
 (e2d-experts-01-tpu failed: Kaggle's TPU VM rejects xmp.spawn ("Expected 8 worker addresses, got 1"). The script now trains
 the experts sequentially in one process, which the probe showed works; re-pushed.)
 ## Stage 56 — sbus (read scaled 1/sqrt(K-1)) at K=32, H=600: sbus@64 (e2d-s56a), sbus@128 (e2d-s56b).
+### Stage 56 (K=32, H=600) — bus READ SCALE: sum vs 1/sqrt(K-1) ("sbus") vs 1/(K-1) ("mean")
+r=64: sum 1.9294 | sqrt 1.9422 | mean 2.0573.   r=128: sum 2.0924 | **sqrt 1.8875** | mean 2.0016.
+=> The variance-preserving scale 1/sqrt(K-1), the natural normalisation for a sum of K-1 roughly independent signals,
+   is what lets bus rank scale. sbus@128 is the best K=32 wiring at the short budget (1.888, vs all-to-all 2.001 and the
+   best earlier bus 1.929), with ~17% of all-to-all's connector params. The degradation of the wide sum-bus was a
+   normalisation problem, not a capacity limit. Next: sbus@256, and sbus@128 at H=1200 (vs bus@64 1.817 / all 1.837).
+## Stage 57 — sbus@256 at K=32 H=600 (e2d-s57a); sbus@128 at K=32 H=1200 (e2d-s57b).

@@ -66,6 +66,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 56: bus read scaled by 1/sqrt(K-1) (between sum and mean), K=32, H=600
     "e2d-s56a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@64")],
     "e2d-s56b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@128")],
+    # Stage 57: does the variance-preserving bus keep scaling? sbus@256 (H=600) and sbus@128 at the long budget (H=1200)
+    "e2d-s57a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@256")],
+    "e2d-s57b": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "sbus@128")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
