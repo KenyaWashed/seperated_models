@@ -530,3 +530,7 @@ Variance-preserving bus vs rank at K=32, H=600: r=64 1.942 | r=128 1.888 | r=256
 => With the right read scale, rank keeps paying with diminishing returns (-0.054, then -0.033 per doubling). At the SHORT
    budget, sbus@256 nearly reaches what all-to-all gets with TWICE the budget (1.837 at H=1200). e2d-s57b (sbus@128, H=1200)
    is now running.
+### e2d-experts-01-tpu (v2, sequential on TPU): ran and saved expert0.pt / expert1.pt, but the time-budget estimate at step 50
+included the XLA compile (1.14 s/step measured vs ~0.22 s/step real), so the runs were capped at 12,670 / 19,460 steps
+instead of 36,621. The experts got 35-53% of the 1.2e9-token target (expert 1 val ppl 128.6 vs 116 for the GPU experts).
+Fixed: speed is now measured on steps 50-250. Re-running for equal-token experts.

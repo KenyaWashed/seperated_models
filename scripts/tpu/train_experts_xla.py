@@ -46,8 +46,9 @@ def run(index, hours):
         for _ in range(a.accum):
             x, y, _ = next(data); loss = m(x.to(dev), y.to(dev)) / a.accum; loss.backward()
         torch.nn.utils.clip_grad_norm_(ps, 1.0); opt.step(); opt.zero_grad(set_to_none=True); torch_xla.sync(); step += 1
-        if step == 50:  # fit into the session using measured speed (after the XLA compile)
-            per = (time.time() - t0) / 50; fit = int(hours * 3600 / per)
+        if step == 50: t50 = time.time()  # steps 1-50 include the XLA compile: measure speed on steps 50-250 instead
+        if step == 250:
+            per = (time.time() - t50) / 200; fit = int((hours * 3600 - (time.time() - t0)) / per) + step
             if fit < steps: log(f"time budget: {per:.3f}s/step -> capping {steps} -> {fit} steps"); steps = fit
         if step % 200 == 0: log(f"step {step}/{steps} loss {loss.item()*a.accum:.4f} lr {a.lr*f:.2e} {time.time()-t0:.0f}s")
         if step % 2000 == 0 or step == steps:
