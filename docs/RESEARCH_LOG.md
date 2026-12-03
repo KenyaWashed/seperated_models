@@ -568,3 +568,6 @@ pbus@64 2.0672 (sum-bus@64 2.0559: "~ sum") | pbus@128 2.0264 (= all-to-all 2.02
 by 0.042, and abus@64 2.0042). With the step-size-preserving read scale, rank pays monotonically at K=8, whereas with
 1/sqrt(K-1) it did not (sbus@64 2.136). Caveat: at K=8 a rank-256 bus has MORE connector params (~4.2M) than all-to-all
 (2.75M); the bus saves parameters only for K large enough. K=32 check: e2d-s59b (pbus@128; prediction ~ sbus@128 1.888).
+(Thu 07:00: the CPU version of e2d-experts-01 was OOM-killed: two spawned trainers with FineWeb streaming exceeded the
+CPU kernel's RAM. It is not retried, since CPU-trained experts would see a small fraction of the GPU experts' tokens anyway.
+Experts 0/1 wait for the weekly GPU quota reset.)
