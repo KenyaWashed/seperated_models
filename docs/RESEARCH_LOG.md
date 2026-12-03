@@ -537,3 +537,4 @@ Fixed: speed is now measured on steps 50-250. Re-running for equal-token experts
 ### Stage 57b (K=32, H=1200): **sbus@128 1.7679**, the best K=32 wiring at the long budget
 (bus@64 1.8169 | circ2 1.8166 | all-to-all 1.8367 | ring 1.8802). The variance-preserving bus beats all-to-all by 0.069 bpb
 with ~17% of its connector params, and its advantage holds at both budgets (H=600: 1.888 vs 2.001).
+## Stage 58 — sbus@64, sbus@128 at K=8 (e2d-s58): is the 1/sqrt(K-1) read also better at small K?
