@@ -538,3 +538,9 @@ Fixed: speed is now measured on steps 50-250. Re-running for equal-token experts
 (bus@64 1.8169 | circ2 1.8166 | all-to-all 1.8367 | ring 1.8802). The variance-preserving bus beats all-to-all by 0.069 bpb
 with ~17% of its connector params, and its advantage holds at both budgets (H=600: 1.888 vs 2.001).
 ## Stage 58 — sbus@64, sbus@128 at K=8 (e2d-s58): is the 1/sqrt(K-1) read also better at small K?
+### Stage 58 (K=8, s39 experts): sbus@64 2.1362 | sbus@128 2.0638  vs  sum-bus@64 2.0559 | sum-bus@32 2.1392
+=> At small K the 1/sqrt(K-1) read HURTS (r=64: +0.08) and is not needed: the sum read is best at K=8. The read scale must
+   grow weaker with K and r, but neither "sum" nor "1/sqrt(K-1)" is universal. Empirically the good settings keep
+   (K-1)*r*scale^2 in a middle range (K=8 sum r=64: 448; K=32 sum r=64: 1984; K=32 sqrt r=128/256: 128/256), while K=32 sum
+   r=128 (3968) is too large and K=8 sqrt r=64 (64) too small. This is a conjecture to test, not a law. The paper is
+   phrased accordingly.
