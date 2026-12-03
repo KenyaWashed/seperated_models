@@ -82,6 +82,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # rank-r bus at d=32, so gws@512 ~ bus@64 in params (K=8 refs: bus@64 2.0559, pbus@256 1.9845, all 2.0261)
     "e2d-s62a": [("s39_bus_K8", K8, "gws@64,gws@256,gws@512")],
     "e2d-s62b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "gws@1024")],  # params ~ sbus@128 (1.8875)
+    # Stage 63: making hot-swap work: aligned replacement (old expert fine-tuned) vs independent + short connector re-heal
+    "e2d-s63": [("s63_swap_K8", K8 + " --swap", "ens,topo_ring,topo_all,bus@64,abus@64@xdrop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

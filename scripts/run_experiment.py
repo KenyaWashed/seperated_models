@@ -81,6 +81,23 @@ def replacement_expert():
     train(m, D0, a.T, bs=a.bs, lr=a.lr, warm=50); torch.save(m.state_dict(), fn); return m
 
 
+def finetuned_expert(S0):
+    """Aligned replacement: the OLD expert 0 trained further on its shard (other data order) for T/2 steps (cached)."""
+    fn = f"{OUT}/swapft0.pt"; m = copy.deepcopy(S0)
+    if os.path.exists(fn): m.load_state_dict(torch.load(fn)); return m
+    torch.manual_seed(1000 * a.seed + 77777)
+    D0 = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=77777)
+    train(m, D0, a.T // 2, bs=a.bs, lr=a.lr / 3, warm=20); torch.save(m.state_dict(), fn); return m
+
+
+def swap_tests(meth, big, hook, ps):
+    """Hot-swap variants: aligned (fine-tuned) replacement, and an independent replacement + short connector re-heal."""
+    bf = copy.deepcopy(big); insert_expert(bf, finetuned_expert(S[0]), 0, a.K); res[meth + "_swapft"] = evaluate(bf, vb)
+    insert_expert(big, replacement_expert(), 0, a.K)  # in place: the last thing done with this model
+    train(big, D, max(1, a.H // 10), bs=a.bs, lr=a.hlr, warm=5, grad_hook=hook, params=ps)
+    res[meth + "_swaprh"] = evaluate(big, vb)
+
+
 def cross_only(big, G):
     """Freeze everything except cross-group blocks (at granularity G), norms and head."""
     masks = {}
@@ -133,6 +150,7 @@ if __name__ == "__main__":
         if meth == "ens":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
             if a.swap:
+                F0 = finetuned_expert(S[0]); res["ens_swapft"] = evaluate(lambda x: (F0(x) + sum(m(x) for m in S[1:])) / a.K, vb)
                 R0 = replacement_expert(); res["ens_swap0"] = evaluate(lambda x: (R0(x) + sum(m(x) for m in S[1:])) / a.K, vb)
             if a.miss: res["ens_miss1"] = sum(evaluate(lambda x, j=j: sum(m(x) for i, m in enumerate(S) if i != j) / (a.K - 1), vb) for j in range(a.K)) / a.K
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
@@ -295,6 +313,7 @@ if __name__ == "__main__":
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
+                swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
         elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
@@ -323,6 +342,7 @@ if __name__ == "__main__":
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
+                swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)

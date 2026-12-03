@@ -603,3 +603,6 @@ reassembled 3.33 (4.05); healed 2.239 (2.272).
    Every swapped composition still beats the ensemble by a wide margin (2.15-2.30 vs 2.68).
    Hot-swap needs representation ALIGNMENT: a replacement that shares the old expert's basis (fine-tuned from it, or
    distilled), or a short re-heal of only the swapped expert's connectors.
+## Stage 63 — making hot-swap work (e2d-s63, K=8): _swapft = an ALIGNED replacement (the old expert trained T/2 more steps on
+its shard, a new "version" sharing the basis), no re-heal; _swaprh = an independent replacement + a short connector re-heal
+(H/10 = 60 steps). Compare with _swap0 (independent, no re-heal) from Stage 61.
