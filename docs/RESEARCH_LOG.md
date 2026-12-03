@@ -616,3 +616,20 @@ vs bus at the same params: bus@8 2.296 | bus@32 2.139 | bus@64 2.056.
 ## Stage 64 — bus PLACEMENT ablation (e2d-s64, K=8): bus@64 on only qkv / o / fc / pr / attention (qkv+o) / MLP (fc+pr).
 Motivation: Stage 62 says the gains come from which projections read the other experts. This finds where the reading matters
 (attention inputs, attention output, MLP in or out), to design cheaper targeted connectors.
+### Stage 62b (K=32): gws@1024 1.9795 (8.4M) vs pbus@128 1.8775 / sbus@128 1.8875 at the same params. Global workspace loses
+again (still below all-to-all 2.001). Negative confirmed at both K.
+### Stage 63 (K=8) — HOT-SWAP THAT WORKS. Swap cost vs the full team:
+| wiring | full | independent, no re-heal | ALIGNED (old expert fine-tuned) | independent + 60-step re-heal |
+| ring | 2.157 | +0.192 | **+0.014** | +0.084 |
+| all | 2.028 | +0.398 | **+0.006** | +0.089 |
+| bus@64 | 2.061 | +0.446 | **+0.012** | +0.119 |
+| abus@64@xdrop | 2.061 | +0.396 | **+0.007** | +0.102 |
+(ensemble: aligned 2.663 < original 2.681; the fine-tuned expert is simply better.)
+=> An UPDATED version of an expert (trained further from its own weights) can be hot-swapped into a healed composition
+   almost for free (+0.006-0.014). A from-scratch replacement needs a short re-heal, which recovers ~75% of the damage in 10%
+   of the healing budget. The independent-swap cost varies between runs (Stage 61: ring +0.110 vs +0.192 here) because the
+   replacement's init depends on the RNG state; that is the nature of an unaligned basis.
+### Stage 64 (K=8) — WHERE should experts read each other? bus@64 on one group of linears (all linears: 2.056; none 2.4535)
+qkv 2.293 | o 2.327 | **fc 2.188** | pr 2.290 | attention (qkv+o) 2.216 | **MLP (fc+pr) 2.144**
+=> The MLP input (fc) is the most valuable single read point: 67% of the full bus gain with ~31% of its params.
+   The MLP pair gives 78%; attention alone 60%. The parts are sub-additive. Design rule: connect experts at the MLP input first.
