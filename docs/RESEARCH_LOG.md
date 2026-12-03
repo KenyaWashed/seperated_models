@@ -577,3 +577,14 @@ every expert reads ws (x_i += B_{l,i} ws); after the block every expert writes (
 at init (B=0; verified 4e-8). Cost: 2*K*r*d per layer, ~8x less than a rank-r bus at d=32, so gws@512 ~ bus@64 in params.
 Question: does memory ACROSS depth (accumulated, shared state) beat per-linear ephemeral buses at equal parameters?
 Kernels: e2d-s62a (K=8: gws@64/256/512), e2d-s62b (K=32: gws@1024 ~ sbus@128 params).
+### Stage 59b (K=32, H=600): **pbus@128 1.8775** (PRE-REGISTERED ~sbus@128 1.888): CONFIRMED, slightly better.
+One rule, read scale = 20/sqrt((K-1) r) (Adam effective step held constant), works at K=8 (rank pays monotonically) and
+at K=32. The open read-scale question is closed by a muP-style argument.
+### Stage 60 — DIRECT COMPARISON WITH MoT at equal FLOPs (K=4, d=64, T=1500, H=600; Kaggle)
+ens 2.246 | **E2D heal_cross 1.926** | bus@64 1.964 | dense (equal FLOPs) 2.089 | MoT f=0.5 2.239 | MoT f=0.25 2.272
+MoT internals: the scaffold gets 187 (93) target-size steps under E2D's phase-A FLOPs -> scaffold bpb 3.12 (3.43);
+reassembled 3.33 (4.05); healed 2.239 (2.272).
+=> At equal total FLOPs, E2D beats MoT by 0.31 bpb and the dense baseline by 0.16. MoT's handicap is structural: its
+   scaffold must be trained at the TARGET size, so under a fixed budget it gets K^2 fewer tokens per FLOP than E2D's small
+   experts, and the reassembled layers were never trained together. Caveat: MoT is designed for a PRE-EXISTING scaffold
+   (its cost already paid). A "free scaffold" variant would be a different, scaffold-subsidised regime.
