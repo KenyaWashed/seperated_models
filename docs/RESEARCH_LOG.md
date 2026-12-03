@@ -550,3 +550,7 @@ step is ~ lr * scale * |z| * sqrt(r), with |z| ~ sqrt(K-1) for roughly independe
 scales as scale*sqrt((K-1) r), and the good settings so far keep it in ~11-45. pbus holds it at 20 for every K and r.
 PRE-REGISTERED expectation: K=8 pbus@64 ~ sum-bus@64 (2.056), and pbus@128/256 improve on it; K=32 pbus@128 ~ sbus@128 (1.888).
 Kernels: e2d-s59a (K=8: pbus@64,128,256), e2d-s59b (K=32: pbus@128).
+(Thu 03:20: the user reserved the TPU for another project. e2d-experts-01-tpu was still QUEUED on TPU. The Kaggle CLI
+here cannot cancel a session (the cancel endpoint lives on api.kaggle.com, which this environment's network blocks). Its
+kernel was converted to a CPU kernel (enable_tpu=false, scripts/gpu/train_worker.py on CPU, 11 h cap). The push waits in
+push_queue for a free CPU slot. CPU-trained experts will see far fewer tokens than GPU experts 2/3.)
