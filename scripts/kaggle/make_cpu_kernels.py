@@ -55,6 +55,29 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 52: how far does bus rank keep paying at large K? (bus@128 at K=32; attention bus at K=16)
     "e2d-s52a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "bus@128")],
     "e2d-s52b": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "abus@64")],
+    # Stage 53: does the wide bus (r=128) recover with the long budget (H=1200), as all-to-all did?
+    "e2d-s53": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "bus@128")],
+    # Stage 54: seed replication of the K=32 headline (bus@64 vs all-to-all vs ring), H=600, independent experts (seed 1)
+    "e2d-s54a": [("s54_K32_seed1", "--K 32 --d 32 --h 1 --T 1500 --H 600 --seed 1", "topo_none,bus@64")],
+    "e2d-s54b": [("s54_K32_seed1", "--K 32 --d 32 --h 1 --T 1500 --H 600 --seed 1", "topo_all,topo_ring")],
+    # Stage 55: MEAN bus (z / (K-1)) at K=32, H=600: does normalising the read fix the wide-bus (r=128) degradation?
+    "e2d-s55a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@128")],
+    "e2d-s55b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "mbus@64")],
+    # Stage 56: bus read scaled by 1/sqrt(K-1) (between sum and mean), K=32, H=600
+    "e2d-s56a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@64")],
+    "e2d-s56b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@128")],
+    # Stage 57: does the variance-preserving bus keep scaling? sbus@256 (H=600) and sbus@128 at the long budget (H=1200)
+    "e2d-s57a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "sbus@256")],
+    "e2d-s57b": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "sbus@128")],
+    # Stage 58: is the variance-preserving read also better at small K? (K=8, same experts as s39: bus@64 2.0559, all 2.0261)
+    "e2d-s58": [("s39_bus_K8", K8, "sbus@64,sbus@128")],
+    # Stage 59: muP-style bus read scale 20/sqrt((K-1) r) (pbus): one rule for every K and rank?
+    "e2d-s59a": [("s39_bus_K8", K8, "pbus@64,pbus@128,pbus@256")],
+    "e2d-s59b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbus@128")],
+    # Stage 60: direct comparison with MoT (scaffold of target size + per-worker layer training) at E2D's phase-A FLOPs
+    "e2d-s60": [("s60_mot_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "ens,heal_cross,dense_flop,mot@f0.5,mot@f0.25,bus@64")],
+    # Stage 61: HOT-SWAP an expert (independent retrain, other seed) into healed compositions, with/without expert dropout
+    "e2d-s61": [("s61_swap_K8", K8 + " --miss --swap", "ens,topo_ring,topo_ring@xdrop,topo_all,topo_all@xdrop,bus@64,abus@64@xdrop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

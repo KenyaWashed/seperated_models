@@ -21,6 +21,7 @@ p.add_argument("--H1", type=int, default=600); p.add_argument("--H2", type=int, 
 p.add_argument("--data_dir", default="data"); p.add_argument("--data_glob", default="/usr/lib/python3.13/**/*.py")
 p.add_argument("--save", action="store_true")
 p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train on ALL data, the rest on K-g domain shards (role study)")
+p.add_argument("--swap", action="store_true", help="hot-swap test: replace expert 0 by an independently trained one (other seed), no re-healing")
 p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
@@ -69,6 +70,15 @@ def miss_one(big, K, d, vb):
             x = args[0].clone(); x[..., j * d:(j + 1) * d] = 0; return (x,)
         h = big.blocks[0].register_forward_pre_hook(pre); big.eval(); out.append(evaluate(big, vb)); h.remove()
     return sum(out) / K
+
+
+def replacement_expert():
+    """Expert 0's replacement: same shard and budget, different seed (cached)."""
+    fn = f"{OUT}/swap0.pt"; m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+    if os.path.exists(fn): m.load_state_dict(torch.load(fn)); return m
+    torch.manual_seed(1000 * a.seed + 99991)
+    D0 = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=99991)
+    train(m, D0, a.T, bs=a.bs, lr=a.lr, warm=50); torch.save(m.state_dict(), fn); return m
 
 
 def cross_only(big, G):
@@ -122,6 +132,8 @@ if __name__ == "__main__":
         t = time.time(); torch.manual_seed(a.seed)
         if meth == "ens":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
+            if a.swap:
+                R0 = replacement_expert(); res["ens_swap0"] = evaluate(lambda x: (R0(x) + sum(m(x) for m in S[1:])) / a.K, vb)
             if a.miss: res["ens_miss1"] = sum(evaluate(lambda x, j=j: sum(m(x) for i, m in enumerate(S) if i != j) / (a.K - 1), vb) for j in range(a.K)) / a.K
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
         elif meth.startswith("heal"):
@@ -281,9 +293,14 @@ if __name__ == "__main__":
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
             if hd_ is not None: hd_.remove()
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
-        elif meth.startswith("bus@") or meth.startswith("abus@"):  # (attention-)BUS connectors (e2d/bus.py), cost linear in K
+            if a.swap:
+                bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
+        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
+            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean=True)
+            if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="sqrt")
+            if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="mup")
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
             r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
@@ -304,6 +321,8 @@ if __name__ == "__main__":
                               grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
             if hd_ is not None: hd_.remove()
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
+            if a.swap:
+                bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
@@ -337,6 +356,29 @@ if __name__ == "__main__":
                         w = getattr(b, n).weight; w.add_(1e-3 * torch.randn_like(w) * offdiag_mask(w, a.K, 3 if n == "qkv" else 1))
             res[meth + "_init"] = evaluate(big, vb)
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("mot"):  # MoT-style baseline (Mixture of Training, sabry2026mot) at E2D's phase-A FLOPs
+            # 1) scaffold: a dense model of the TARGET size trained on all data; 2) worker k trains only layers l % K == k
+            # inside the frozen scaffold on its own shard; 3) the trained layers are reassembled; 4) the same H heal steps.
+            assert a.K <= a.L, "MoT needs at least one layer per worker"
+            f_ = float(meth.split("@f")[1]) if "@f" in meth else 0.5
+            budget = a.K * a.T * c_s / c_b                     # big-model step-equivalents of E2D's phase A
+            Ts = int(budget * f_)
+            frac = sum(1 for l in range(a.L) if l % a.K == 0) / a.L
+            w_cost = (1 + 2 * frac) / 3                         # worker step: full forward + backward of its layers only (favours MoT)
+            Tw = max(1, int((budget - Ts) / a.K / w_cost))
+            scaf = GPT(d=a.d * a.K, L=a.L, h=a.h * a.K, T=a.seq); torch.manual_seed(a.seed + 11)
+            train(scaf, D, Ts, bs=a.bs, lr=a.lr, log=log); res[meth + "_scaffold"] = evaluate(scaf, vb)
+            asm = copy.deepcopy(scaf)
+            for k in range(a.K):
+                w = copy.deepcopy(scaf); [q.requires_grad_(False) for q in w.parameters()]
+                lay = [l for l in range(a.L) if l % a.K == k]; ps = [q for l in lay for q in w.blocks[l].parameters()]
+                for q in ps: q.requires_grad_(True)
+                Dk = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k)
+                train(w, Dk, Tw, bs=a.bs, lr=a.lr, params=ps)
+                for l in lay: asm.blocks[l].load_state_dict(w.blocks[l].state_dict())
+            res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
+            res[meth + "_assembled"] = evaluate(asm, vb); big = asm
+            res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
         elif meth.startswith("dense"):
             base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
             G = a.K if base == "dense_G" else 1

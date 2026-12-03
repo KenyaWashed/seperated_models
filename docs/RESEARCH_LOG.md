@@ -493,3 +493,73 @@ GPT trained 30 steps (21 s XLA compile, then ~0.03 s/step). The TPU quota is sep
 shards and schedule as the GPU script. Kernel e2d-experts-01-tpu re-trains experts 0 and 1 (1.2e9 tokens each) for
 the K=4 GPT-2-small-shape merge.)
 ## Stage 52 — bus@128 at K=32 (e2d-s52a), abus@64 at K=16 (e2d-s52b): does bus rank keep paying at large K?
+### Stage 52b (K=16): **abus@64 1.9338 (3.93M) beats all-to-all 1.9432 (~11.8M)** with a third of its connector params
+(bus@64 1.9593, circ2 1.9939). The attention bus overtakes all-to-all already at K=16, and the plain bus does so at K=32.
+### Stage 52a (K=32, H=600): bus@128 2.0924 (8.4M params): WORSE than bus@64 (1.929, 4.2M), and worse than all-to-all (2.001)
+=> Bus rank is not monotone at a fixed healing budget: doubling the rank from 64 to 128 costs 0.16 bpb. The same capacity/budget
+   trade-off seen for all-to-all at K=32 (Stage 43 vs 44c): wider channels need more healing steps. At H=600 the sweet
+   spot is r~64. Open: does bus@128 recover at H=1200, as all-to-all did?
+## Stage 53 — bus@128 at K=32 with H=1200 (e2d-s53): compare bus@64 1.817, circ2 1.817, all 1.837 at the same budget.
+## Stage 54 — seed-1 replication of the K=32 headline (bus@64 vs all vs ring, H=600): e2d-s54a/b
+### Stage 53 (K=32, H=1200): bus@128 1.9518 (H=600: 2.0924). It recovers with the longer budget but stays clearly worse than
+bus@64 (1.817) and all-to-all (1.837) at the same budget. So the r=128 loss is not only a budget effect.
+Hypothesis: the bus SUMS K-1=31 expert projections, so the read input to B grows with K and the wider B (fan-in r) gets
+larger effective updates, which destabilises healing. Candidate fix: a MEAN bus (z / (K-1)) or a 1/sqrt(r) scale on B.
+## Stage 55 — MEAN bus (mbus@r: reads the average of the other experts) at K=32, H=600: mbus@128 (e2d-s55a), mbus@64 (e2d-s55b). References: bus@64 1.929, bus@128 2.092, all 2.001.
+### Stage 54 — K=32 SEED REPLICATION (seed 1, H=600): none 2.2608 | **bus@64 1.9366** | ring 1.9753 | all 2.0083
+(seed 0: 2.2553 | 1.9294 | 1.9799 | 2.0010). The K=32 headline replicates exactly in order: rank-64 bus best, the ring
+beats all-to-all at the short budget.
+### Stage 55 — MEAN bus at K=32 (H=600): mbus@128 2.0016 (sum-bus@128 2.0924) | mbus@64 2.0573 (sum-bus@64 1.9294)
+=> Normalising the read by 1/(K-1) rescues the wide bus partly (-0.09) but hurts the r=64 bus (+0.13): the mean shrinks the
+   signal 31x. The right read scale lies between sum and mean (e.g. 1/sqrt(K-1)); the sum bus at r=64 stays the best.
+(e2d-experts-01-tpu failed: Kaggle's TPU VM rejects xmp.spawn ("Expected 8 worker addresses, got 1"). The script now trains
+the experts sequentially in one process, which the probe showed works; re-pushed.)
+## Stage 56 — sbus (read scaled 1/sqrt(K-1)) at K=32, H=600: sbus@64 (e2d-s56a), sbus@128 (e2d-s56b).
+### Stage 56 (K=32, H=600) — bus READ SCALE: sum vs 1/sqrt(K-1) ("sbus") vs 1/(K-1) ("mean")
+r=64: sum 1.9294 | sqrt 1.9422 | mean 2.0573.   r=128: sum 2.0924 | **sqrt 1.8875** | mean 2.0016.
+=> The variance-preserving scale 1/sqrt(K-1), the natural normalisation for a sum of K-1 roughly independent signals,
+   is what lets bus rank scale. sbus@128 is the best K=32 wiring at the short budget (1.888, vs all-to-all 2.001 and the
+   best earlier bus 1.929), with ~17% of all-to-all's connector params. The degradation of the wide sum-bus was a
+   normalisation problem, not a capacity limit. Next: sbus@256, and sbus@128 at H=1200 (vs bus@64 1.817 / all 1.837).
+## Stage 57 — sbus@256 at K=32 H=600 (e2d-s57a); sbus@128 at K=32 H=1200 (e2d-s57b).
+(Wed 13:00: the user is running their own Kaggle kernels (santa26-elf-*) on the same account, and the 5 CPU sessions
+are shared. The automatic push queue is stopped. e2d-s57b (sbus@128 at H=1200) is held and will only be pushed when
+slots are free, keeping at most 1-2 research kernels at a time.)
+### Stage 57a (K=32, H=600): **sbus@256 1.8554** (16.8M params, ~35% of all-to-all)
+Variance-preserving bus vs rank at K=32, H=600: r=64 1.942 | r=128 1.888 | r=256 1.855 (all-to-all 2.001).
+=> With the right read scale, rank keeps paying with diminishing returns (-0.054, then -0.033 per doubling). At the SHORT
+   budget, sbus@256 nearly reaches what all-to-all gets with TWICE the budget (1.837 at H=1200). e2d-s57b (sbus@128, H=1200)
+   is now running.
+### e2d-experts-01-tpu (v2, sequential on TPU): ran and saved expert0.pt / expert1.pt, but the time-budget estimate at step 50
+included the XLA compile (1.14 s/step measured vs ~0.22 s/step real), so the runs were capped at 12,670 / 19,460 steps
+instead of 36,621. The experts got 35-53% of the 1.2e9-token target (expert 1 val ppl 128.6 vs 116 for the GPU experts).
+Fixed: speed is now measured on steps 50-250. Re-running for equal-token experts.
+### Stage 57b (K=32, H=1200): **sbus@128 1.7679**, the best K=32 wiring at the long budget
+(bus@64 1.8169 | circ2 1.8166 | all-to-all 1.8367 | ring 1.8802). The variance-preserving bus beats all-to-all by 0.069 bpb
+with ~17% of its connector params, and its advantage holds at both budgets (H=600: 1.888 vs 2.001).
+## Stage 58 — sbus@64, sbus@128 at K=8 (e2d-s58): is the 1/sqrt(K-1) read also better at small K?
+### Stage 58 (K=8, s39 experts): sbus@64 2.1362 | sbus@128 2.0638  vs  sum-bus@64 2.0559 | sum-bus@32 2.1392
+=> At small K the 1/sqrt(K-1) read HURTS (r=64: +0.08) and is not needed: the sum read is best at K=8. The read scale must
+   grow weaker with K and r, but neither "sum" nor "1/sqrt(K-1)" is universal. Empirically the good settings keep
+   (K-1)*r*scale^2 in a middle range (K=8 sum r=64: 448; K=32 sum r=64: 1984; K=32 sqrt r=128/256: 128/256), while K=32 sum
+   r=128 (3968) is too large and K=8 sqrt r=64 (64) too small. This is a conjecture to test, not a law. The paper is
+   phrased accordingly.
+## Stage 59 — muP-style bus read scale (pbus: scale = 20 / sqrt((K-1) r))
+Reasoning: with Adam, B's update size is ~lr per entry regardless of its input scale, so the change in the bus output per
+step is ~ lr * scale * |z| * sqrt(r), with |z| ~ sqrt(K-1) for roughly independent experts. The effective step therefore
+scales as scale*sqrt((K-1) r), and the good settings so far keep it in ~11-45. pbus holds it at 20 for every K and r.
+PRE-REGISTERED expectation: K=8 pbus@64 ~ sum-bus@64 (2.056), and pbus@128/256 improve on it; K=32 pbus@128 ~ sbus@128 (1.888).
+Kernels: e2d-s59a (K=8: pbus@64,128,256), e2d-s59b (K=32: pbus@128).
+(Thu 03:20: the user reserved the TPU for another project. e2d-experts-01-tpu was still QUEUED on TPU. The Kaggle CLI
+here cannot cancel a session (the cancel endpoint lives on api.kaggle.com, which this environment's network blocks). Its
+kernel was converted to a CPU kernel (enable_tpu=false, scripts/gpu/train_worker.py on CPU, 11 h cap). The push waits in
+push_queue for a free CPU slot. CPU-trained experts will see far fewer tokens than GPU experts 2/3.)
+## Review response (Thu): MoT baseline, inference cost, read scale, modularity
+- Inference cost (analysis/inference_cost.py, paper "Inference cost"): at K=32 all-to-all needs 50.3M projection
+  MACs/token; bus@64 5.8M (11.5%) and sbus@128 10.0M (19.8%), with LOWER bpb. The bus becomes the default connector for K>=16.
+- Stage 60 (e2d-s60): MoT-style baseline (run_experiment mot@f): a target-size scaffold trained on all data, then worker k
+  trains layers l%K==k inside the frozen scaffold on its shard, then reassembly and the same healing. FLOP-matched to
+  E2D's phase A, with the worker step cost counted favourably for MoT (forward + backward of its own layers only).
+- Stage 61 (e2d-s61): HOT-SWAP. insert_expert (e2d/merge.py, verified exact) replaces expert 0 of a healed composition
+  by an independently retrained expert (same shard, other seed), without re-healing; with and without expert dropout.
+- Read-scale theory: Stage 59 (muP-style pbus) is the test.

@@ -1,4 +1,4 @@
-"""Phase A on a Kaggle TPU (torch_xla): train several E2D experts IN PARALLEL, one per TPU core, with no communication
+"""Phase A on a Kaggle TPU (torch_xla): train E2D experts one after another on the TPU, with no communication
 between them. Same model, data shards and schedule as scripts/gpu/train_worker.py, so TPU experts can be merged with
 GPU experts.
   python scripts/tpu/train_experts_xla.py --preset gpt2s --ks 0,1 --tokens 1.2e9 --max_hours 8 --out /kaggle/working/experts
@@ -17,10 +17,9 @@ p.add_argument("--out", default="experts"); a = p.parse_args()
 P = PRESETS[a.preset]
 
 
-def run(index):
-    import torch_xla, torch_xla.core.xla_model as xm
+def run(index, hours):
+    import torch_xla
     ks = [int(x) for x in a.ks.split(",")]
-    if index >= len(ks): return  # spare TPU cores stay idle (no collectives are used, so this is safe)
     k = ks[index]; dev = torch_xla.device(); torch.manual_seed(1000 + k)
     m = GPT(d=P["d"], L=P["L"], h=P["h"], V=V, T=P["T"]).to(dev)
     steps = int(a.tokens // (a.bs * a.accum * P["T"]))
@@ -47,8 +46,9 @@ def run(index):
         for _ in range(a.accum):
             x, y, _ = next(data); loss = m(x.to(dev), y.to(dev)) / a.accum; loss.backward()
         torch.nn.utils.clip_grad_norm_(ps, 1.0); opt.step(); opt.zero_grad(set_to_none=True); torch_xla.sync(); step += 1
-        if step == 50:  # fit into the session using measured speed (after the XLA compile)
-            per = (time.time() - t0) / 50; fit = int(a.max_hours * 3600 / per)
+        if step == 50: t50 = time.time()  # steps 1-50 include the XLA compile: measure speed on steps 50-250 instead
+        if step == 250:
+            per = (time.time() - t50) / 200; fit = int((hours * 3600 - (time.time() - t0)) / per) + step
             if fit < steps: log(f"time budget: {per:.3f}s/step -> capping {steps} -> {fit} steps"); steps = fit
         if step % 200 == 0: log(f"step {step}/{steps} loss {loss.item()*a.accum:.4f} lr {a.lr*f:.2e} {time.time()-t0:.0f}s")
         if step % 2000 == 0 or step == steps:
@@ -56,10 +56,14 @@ def run(index):
     state = {n: t.detach().cpu() for n, t in m.state_dict().items()}
     torch.save({"cfg": m.cfg, "state": state, "hist": hist, "tokens": step * a.bs * a.accum * P["T"], "k": k,
                 "preset": a.preset, "device": "tpu"}, f"{a.out}/expert{k}.pt")
-    log("done"); sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads
+    log("done"); sys.stdout.flush()
 
 
 if __name__ == "__main__":
-    os.makedirs(a.out, exist_ok=True)
-    import torch_xla.distributed.xla_multiprocessing as xmp
-    xmp.spawn(run, args=())
+    # Kaggle's TPU VM rejects xmp.spawn ("Expected 8 worker addresses, got 1"), while a single process works (e2d-tpuprobe).
+    # So the experts are trained ONE AFTER ANOTHER in one process, splitting the time budget; still no communication.
+    os.makedirs(a.out, exist_ok=True); ks = [int(x) for x in a.ks.split(",")]
+    for i, k in enumerate(ks):
+        if os.path.exists(f"{a.out}/expert{k}.pt"): continue
+        run(i, a.max_hours / len(ks))
+    sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads

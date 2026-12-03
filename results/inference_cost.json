@@ -1,0 +1,93 @@
+[
+ {
+  "K": 8,
+  "wiring": "none",
+  "proj_MACs_per_token": 393216,
+  "vs_all": 0.125,
+  "val_bpb": 2.4535
+ },
+ {
+  "K": 8,
+  "wiring": "ring",
+  "proj_MACs_per_token": 1179648,
+  "vs_all": 0.375,
+  "val_bpb": 2.1565
+ },
+ {
+  "K": 8,
+  "wiring": "circ2",
+  "proj_MACs_per_token": 1966080,
+  "vs_all": 0.625,
+  "val_bpb": 2.0728
+ },
+ {
+  "K": 8,
+  "wiring": "all",
+  "proj_MACs_per_token": 3145728,
+  "vs_all": 1.0,
+  "val_bpb": 2.0261
+ },
+ {
+  "K": 8,
+  "wiring": "bus@64",
+  "proj_MACs_per_token": 1441792,
+  "vs_all": 0.4583333333333333,
+  "val_bpb": 2.0559
+ },
+ {
+  "K": 8,
+  "wiring": "abus@64",
+  "proj_MACs_per_token": 2359296,
+  "vs_all": 0.75,
+  "val_bpb": 2.0042
+ },
+ {
+  "K": 32,
+  "wiring": "none",
+  "proj_MACs_per_token": 1572864,
+  "vs_all": 0.03125,
+  "val_bpb": 2.2553
+ },
+ {
+  "K": 32,
+  "wiring": "ring",
+  "proj_MACs_per_token": 4718592,
+  "vs_all": 0.09375,
+  "val_bpb": 1.9799
+ },
+ {
+  "K": 32,
+  "wiring": "circ2",
+  "proj_MACs_per_token": 7864320,
+  "vs_all": 0.15625,
+  "val_bpb": 1.9462
+ },
+ {
+  "K": 32,
+  "wiring": "all",
+  "proj_MACs_per_token": 50331648,
+  "vs_all": 1.0,
+  "val_bpb": 2.001
+ },
+ {
+  "K": 32,
+  "wiring": "bus@64",
+  "proj_MACs_per_token": 5767168,
+  "vs_all": 0.11458333333333333,
+  "val_bpb": 1.9294
+ },
+ {
+  "K": 32,
+  "wiring": "sbus@128",
+  "proj_MACs_per_token": 9961472,
+  "vs_all": 0.19791666666666666,
+  "val_bpb": 1.8875
+ },
+ {
+  "K": 32,
+  "wiring": "sbus@256",
+  "proj_MACs_per_token": 18350080,
+  "vs_all": 0.3645833333333333,
+  "val_bpb": 1.8554
+ }
+]
