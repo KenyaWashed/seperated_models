@@ -606,3 +606,10 @@ reassembled 3.33 (4.05); healed 2.239 (2.272).
 ## Stage 63 — making hot-swap work (e2d-s63, K=8): _swapft = an ALIGNED replacement (the old expert trained T/2 more steps on
 its shard, a new "version" sharing the basis), no re-heal; _swaprh = an independent replacement + a short connector re-heal
 (H/10 = 60 steps). Compare with _swap0 (independent, no re-heal) from Stage 61.
+### Stage 62a (K=8) — GLOBAL WORKSPACE: NEGATIVE at equal params
+gws@64 2.361 (0.13M) | gws@256 2.279 (0.52M) | gws@512 2.244 (1.05M)
+vs bus at the same params: bus@8 2.296 | bus@32 2.139 | bus@64 2.056.
+=> A persistent cross-layer shared stream is clearly worse than per-linear buses at every budget (-0.19 at 1.05M). What
+   matters is how many PROJECTIONS can read the other experts (q/k/v and both MLP matmuls in every layer), not memory
+   across depth. This matches the earlier negatives on recurrence and answer-space refinement: composition gains come
+   from width connectivity inside each computation, not from extra state or extra passes. (K=32 gws@1024: e2d-s62b pending.)
