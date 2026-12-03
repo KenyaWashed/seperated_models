@@ -71,6 +71,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s57b": [("s44_K32_H1200", "--K 32 --d 32 --h 1 --T 1500 --H 1200", "sbus@128")],
     # Stage 58: is the variance-preserving read also better at small K? (K=8, same experts as s39: bus@64 2.0559, all 2.0261)
     "e2d-s58": [("s39_bus_K8", K8, "sbus@64,sbus@128")],
+    # Stage 59: muP-style bus read scale 20/sqrt((K-1) r) (pbus): one rule for every K and rank?
+    "e2d-s59a": [("s39_bus_K8", K8, "pbus@64,pbus@128,pbus@256")],
+    "e2d-s59b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbus@128")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

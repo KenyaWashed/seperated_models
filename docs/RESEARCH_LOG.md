@@ -544,3 +544,9 @@ with ~17% of its connector params, and its advantage holds at both budgets (H=60
    (K-1)*r*scale^2 in a middle range (K=8 sum r=64: 448; K=32 sum r=64: 1984; K=32 sqrt r=128/256: 128/256), while K=32 sum
    r=128 (3968) is too large and K=8 sqrt r=64 (64) too small. This is a conjecture to test, not a law. The paper is
    phrased accordingly.
+## Stage 59 — muP-style bus read scale (pbus: scale = 20 / sqrt((K-1) r))
+Reasoning: with Adam, B's update size is ~lr per entry regardless of its input scale, so the change in the bus output per
+step is ~ lr * scale * |z| * sqrt(r), with |z| ~ sqrt(K-1) for roughly independent experts. The effective step therefore
+scales as scale*sqrt((K-1) r), and the good settings so far keep it in ~11-45. pbus holds it at 20 for every K and r.
+PRE-REGISTERED expectation: K=8 pbus@64 ~ sum-bus@64 (2.056), and pbus@128/256 improve on it; K=32 pbus@128 ~ sbus@128 (1.888).
+Kernels: e2d-s59a (K=8: pbus@64,128,256), e2d-s59b (K=32: pbus@128).
