@@ -534,3 +534,6 @@ Variance-preserving bus vs rank at K=32, H=600: r=64 1.942 | r=128 1.888 | r=256
 included the XLA compile (1.14 s/step measured vs ~0.22 s/step real), so the runs were capped at 12,670 / 19,460 steps
 instead of 36,621. The experts got 35-53% of the 1.2e9-token target (expert 1 val ppl 128.6 vs 116 for the GPU experts).
 Fixed: speed is now measured on steps 50-250. Re-running for equal-token experts.
+### Stage 57b (K=32, H=1200): **sbus@128 1.7679**, the best K=32 wiring at the long budget
+(bus@64 1.8169 | circ2 1.8166 | all-to-all 1.8367 | ring 1.8802). The variance-preserving bus beats all-to-all by 0.069 bpb
+with ~17% of its connector params, and its advantage holds at both budgets (H=600: 1.888 vs 2.001).
