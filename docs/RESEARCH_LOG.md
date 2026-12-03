@@ -633,3 +633,4 @@ again (still below all-to-all 2.001). Negative confirmed at both K.
 qkv 2.293 | o 2.327 | **fc 2.188** | pr 2.290 | attention (qkv+o) 2.216 | **MLP (fc+pr) 2.144**
 => The MLP input (fc) is the most valuable single read point: 67% of the full bus gain with ~31% of its params.
    The MLP pair gives 78%; attention alone 60%. The parts are sub-additive. Design rule: connect experts at the MLP input first.
+## Stage 65 — K=32 combined design rules: pbus@256 on MLP only (fc+pr) and on fc only (e2d-s65); ref pbus@128 on all linears 1.8775 (8.4M).

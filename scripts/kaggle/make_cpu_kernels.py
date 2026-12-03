@@ -86,6 +86,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s63": [("s63_swap_K8", K8 + " --swap", "ens,topo_ring,topo_all,bus@64,abus@64@xdrop")],
     # Stage 64: WHERE should the bus read other experts? per-linear placement ablation (K=8, s39 experts; bus@64 all = 2.0559)
     "e2d-s64": [("s39_bus_K8", K8, "bus@64~qkv,bus@64~o,bus@64~fc,bus@64~pr,bus@64~qkv.o,bus@64~fc.pr")],
+    # Stage 65: combine the design rules at K=32: muP-scaled bus on the MLP only, at higher rank (ref: pbus@128 all linears 1.8775)
+    "e2d-s65": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbus@256~fc.pr,pbus@256~fc")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
