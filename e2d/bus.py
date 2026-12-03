@@ -30,11 +30,12 @@ class BusLinear(nn.Module):
         return y + torch.einsum("...kr,ckor->...cko", zc, self.B).reshape(*s, -1)
 
 
-def add_bus(big, K, r, mean=False):
-    """Wrap every q/k/v, o, fc, pr of a merged e2d GPT. Returns the bus parameters."""
+def add_bus(big, K, r, mean=False, where=("qkv", "o", "fc", "pr")):
+    """Wrap the q/k/v, o, fc, pr linears named in `where` of a merged e2d GPT. Returns the bus parameters."""
     ps = []
     for b in big.blocks:
         for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
+            if n not in where: continue
             m = BusLinear(getattr(b, n), K, r, ch, mean); setattr(b, n, m); ps += [m.A, m.B]
     return ps
 

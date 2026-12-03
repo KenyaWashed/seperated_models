@@ -613,3 +613,6 @@ vs bus at the same params: bus@8 2.296 | bus@32 2.139 | bus@64 2.056.
    matters is how many PROJECTIONS can read the other experts (q/k/v and both MLP matmuls in every layer), not memory
    across depth. This matches the earlier negatives on recurrence and answer-space refinement: composition gains come
    from width connectivity inside each computation, not from extra state or extra passes. (K=32 gws@1024: e2d-s62b pending.)
+## Stage 64 — bus PLACEMENT ablation (e2d-s64, K=8): bus@64 on only qkv / o / fc / pr / attention (qkv+o) / MLP (fc+pr).
+Motivation: Stage 62 says the gains come from which projections read the other experts. This finds where the reading matters
+(attention inputs, attention output, MLP in or out), to design cheaper targeted connectors.

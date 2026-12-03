@@ -322,6 +322,8 @@ if __name__ == "__main__":
             if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="mup")
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
+            rr, _, wh = rr.partition("~")  # bus@r~qkv.fc: put the bus only on these linears (placement ablation)
+            if wh: add_bus = (lambda f_, w_: (lambda big_, K_, r__: f_(big_, K_, r__, where=tuple(w_.split(".")))))(add_bus, wh)
             r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
             masks = {getattr(b_, n).weight: (topo_mask(getattr(b_, n).weight, a.K, At, 3 if n == "qkv" else 1) if At else
                      torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool))
