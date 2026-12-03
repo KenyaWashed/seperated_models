@@ -211,3 +211,19 @@ def topo_mask_sizes(W, A, ins, outs, chunks=1):
             for b in range(len(A)):
                 if A[a][b]: M[c * sum(outs) + oi[a]: c * sum(outs) + oi[a + 1], ii[b]:ii[b + 1]] = True
     return M
+
+
+@torch.no_grad()
+def insert_expert(big, s, j, G):
+    """Hot-swap: write small model `s` into expert slot j of a width-merged model (inverse of merge_width for one group).
+    Connectors (off-diagonal blocks, bus A/B) are left untouched, so the swapped-in expert is read through the
+    connectors healed for its predecessor."""
+    d = s.cfg["d"]; sl = slice(j * d, (j + 1) * d)
+    big.emb.weight[:, sl] = s.emb.weight; big.pos[:, sl] = s.pos; big.nf.w[sl] = s.nf.w
+    big.head.weight[:, sl] = s.head.weight / G
+    for B, S in zip(big.blocks, s.blocks):
+        B.n1.w[sl] = S.n1.w; B.n2.w[sl] = S.n2.w
+        for c in range(3): B.qkv.weight[c * G * d + j * d:c * G * d + (j + 1) * d, sl] = S.qkv.weight[c * d:(c + 1) * d]
+        B.o.weight[sl, sl] = S.o.weight
+        B.fc.weight[j * 4 * d:(j + 1) * 4 * d, sl] = S.fc.weight
+        B.pr.weight[sl, j * 4 * d:(j + 1) * 4 * d] = S.pr.weight

@@ -554,3 +554,12 @@ Kernels: e2d-s59a (K=8: pbus@64,128,256), e2d-s59b (K=32: pbus@128).
 here cannot cancel a session (the cancel endpoint lives on api.kaggle.com, which this environment's network blocks). Its
 kernel was converted to a CPU kernel (enable_tpu=false, scripts/gpu/train_worker.py on CPU, 11 h cap). The push waits in
 push_queue for a free CPU slot. CPU-trained experts will see far fewer tokens than GPU experts 2/3.)
+## Review response (Thu): MoT baseline, inference cost, read scale, modularity
+- Inference cost (analysis/inference_cost.py, paper "Inference cost"): at K=32 all-to-all needs 50.3M projection
+  MACs/token; bus@64 5.8M (11.5%) and sbus@128 10.0M (19.8%), with LOWER bpb. The bus becomes the default connector for K>=16.
+- Stage 60 (e2d-s60): MoT-style baseline (run_experiment mot@f): a target-size scaffold trained on all data, then worker k
+  trains layers l%K==k inside the frozen scaffold on its shard, then reassembly and the same healing. FLOP-matched to
+  E2D's phase A, with the worker step cost counted favourably for MoT (forward + backward of its own layers only).
+- Stage 61 (e2d-s61): HOT-SWAP. insert_expert (e2d/merge.py, verified exact) replaces expert 0 of a healed composition
+  by an independently retrained expert (same shard, other seed), without re-healing; with and without expert dropout.
+- Read-scale theory: Stage 59 (muP-style pbus) is the test.

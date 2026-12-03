@@ -74,6 +74,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 59: muP-style bus read scale 20/sqrt((K-1) r) (pbus): one rule for every K and rank?
     "e2d-s59a": [("s39_bus_K8", K8, "pbus@64,pbus@128,pbus@256")],
     "e2d-s59b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbus@128")],
+    # Stage 60: direct comparison with MoT (scaffold of target size + per-worker layer training) at E2D's phase-A FLOPs
+    "e2d-s60": [("s60_mot_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "ens,heal_cross,dense_flop,mot@f0.5,mot@f0.25,bus@64")],
+    # Stage 61: HOT-SWAP an expert (independent retrain, other seed) into healed compositions, with/without expert dropout
+    "e2d-s61": [("s61_swap_K8", K8 + " --miss --swap", "ens,topo_ring,topo_ring@xdrop,topo_all,topo_all@xdrop,bus@64,abus@64@xdrop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
