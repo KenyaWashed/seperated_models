@@ -588,3 +588,18 @@ reassembled 3.33 (4.05); healed 2.239 (2.272).
    scaffold must be trained at the TARGET size, so under a fixed budget it gets K^2 fewer tokens per FLOP than E2D's small
    experts, and the reassembled layers were never trained together. Caveat: MoT is designed for a PRE-EXISTING scaffold
    (its cost already paid). A "free scaffold" variant would be a different, scaffold-subsidised regime.
+### Stage 61 — HOT-SWAP (K=8, Kaggle): replace expert 0 by an independently retrained one (same shard, other seed), no re-healing
+| wiring | full team | expert missing | expert swapped |
+| ensemble | 2.681 | 2.691 | 2.681 |
+| ring | 2.157 | 2.405 (+0.248) | 2.266 (+0.110) |
+| ring@xdrop | 2.209 | 2.281 (+0.072) | 2.297 (+0.088) |
+| all | 2.024 | 2.205 (+0.181) | 2.149 (+0.126) |
+| all@xdrop | 2.107 | 2.154 (+0.047) | 2.238 (+0.131) |
+| bus@64 | 2.070 | 2.432 (+0.362) | 2.246 (+0.176) |
+| abus@64@xdrop | 2.062 | 2.147 (+0.085) | 2.189 (+0.127) |
+=> Expert dropout protects against ABSENCE but not against SUBSTITUTION. A retrained expert computes in a different hidden
+   basis (different seed), so the healed connectors misread it. For dropout-trained models a swap costs MORE than a missing
+   expert (all@xdrop: +0.131 vs +0.047), because a zeroed stream is in-distribution for dropout and a foreign basis is not.
+   Every swapped composition still beats the ensemble by a wide margin (2.15-2.30 vs 2.68).
+   Hot-swap needs representation ALIGNMENT: a replacement that shares the old expert's basis (fine-tuned from it, or
+   distilled), or a short re-heal of only the swapped expert's connectors.
