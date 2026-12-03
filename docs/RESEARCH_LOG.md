@@ -563,3 +563,8 @@ push_queue for a free CPU slot. CPU-trained experts will see far fewer tokens th
 - Stage 61 (e2d-s61): HOT-SWAP. insert_expert (e2d/merge.py, verified exact) replaces expert 0 of a healed composition
   by an independently retrained expert (same shard, other seed), without re-healing; with and without expert dropout.
 - Read-scale theory: Stage 59 (muP-style pbus) is the test.
+### Stage 59a (K=8, s39 experts) — muP-style read scale 20/sqrt((K-1) r): PRE-REGISTERED expectation CONFIRMED
+pbus@64 2.0672 (sum-bus@64 2.0559: "~ sum") | pbus@128 2.0264 (= all-to-all 2.0261) | **pbus@256 1.9845** (beats all-to-all
+by 0.042, and abus@64 2.0042). With the step-size-preserving read scale, rank pays monotonically at K=8, whereas with
+1/sqrt(K-1) it did not (sbus@64 2.136). Caveat: at K=8 a rank-256 bus has MORE connector params (~4.2M) than all-to-all
+(2.75M); the bus saves parameters only for K large enough. K=32 check: e2d-s59b (pbus@128; prediction ~ sbus@128 1.888).
