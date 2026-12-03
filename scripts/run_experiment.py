@@ -356,6 +356,20 @@ if __name__ == "__main__":
                         w = getattr(b, n).weight; w.add_(1e-3 * torch.randn_like(w) * offdiag_mask(w, a.K, 3 if n == "qkv" else 1))
             res[meth + "_init"] = evaluate(big, vb)
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("gws@"):  # GLOBAL WORKSPACE: persistent rank-r stream shared across experts AND layers (e2d/bus.py)
+            from e2d.bus import add_workspace
+            r_ = int(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            masks = {getattr(b_, n).weight: torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool)
+                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            ws_ps = add_workspace(big, a.K, a.d, r_); res[meth + "_init"] = evaluate(big, vb)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in ws_ps))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
         elif meth.startswith("mot"):  # MoT-style baseline (Mixture of Training, sabry2026mot) at E2D's phase-A FLOPs
             # 1) scaffold: a dense model of the TARGET size trained on all data; 2) worker k trains only layers l % K == k
             # inside the frozen scaffold on its own shard; 3) the trained layers are reassembled; 4) the same H heal steps.

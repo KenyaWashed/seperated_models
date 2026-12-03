@@ -78,6 +78,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s60": [("s60_mot_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "ens,heal_cross,dense_flop,mot@f0.5,mot@f0.25,bus@64")],
     # Stage 61: HOT-SWAP an expert (independent retrain, other seed) into healed compositions, with/without expert dropout
     "e2d-s61": [("s61_swap_K8", K8 + " --miss --swap", "ens,topo_ring,topo_ring@xdrop,topo_all,topo_all@xdrop,bus@64,abus@64@xdrop")],
+    # Stage 62: GLOBAL WORKSPACE (persistent cross-layer shared stream). gws@r costs 2*K*r*d per layer, ~8x less than a
+    # rank-r bus at d=32, so gws@512 ~ bus@64 in params (K=8 refs: bus@64 2.0559, pbus@256 1.9845, all 2.0261)
+    "e2d-s62a": [("s39_bus_K8", K8, "gws@64,gws@256,gws@512")],
+    "e2d-s62b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "gws@1024")],  # params ~ sbus@128 (1.8875)
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

@@ -571,3 +571,9 @@ by 0.042, and abus@64 2.0042). With the step-size-preserving read scale, rank pa
 (Thu 07:00: the CPU version of e2d-experts-01 was OOM-killed: two spawned trainers with FineWeb streaming exceeded the
 CPU kernel's RAM. It is not retried, since CPU-trained experts would see a small fraction of the GPU experts' tokens anyway.
 Experts 0/1 wait for the weekly GPU quota reset.)
+## Stage 62 — GLOBAL WORKSPACE composition (e2d/bus.py WorkspaceBlock, run_experiment gws@r)
+A persistent rank-r stream shared by all experts and carried across LAYERS (Global Workspace Theory). Before each block,
+every expert reads ws (x_i += B_{l,i} ws); after the block every expert writes (ws += K^-1/2 sum_j A_{l,j} y_j). Exact
+at init (B=0; verified 4e-8). Cost: 2*K*r*d per layer, ~8x less than a rank-r bus at d=32, so gws@512 ~ bus@64 in params.
+Question: does memory ACROSS depth (accumulated, shared state) beat per-linear ephemeral buses at equal parameters?
+Kernels: e2d-s62a (K=8: gws@64/256/512), e2d-s62b (K=32: gws@1024 ~ sbus@128 params).

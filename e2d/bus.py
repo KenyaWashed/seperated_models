@@ -64,3 +64,34 @@ def add_attn_bus(big, K, r):
         for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
             m = AttnBusLinear(getattr(b, n), K, r, ch); setattr(b, n, m); ps += [m.A, m.B, m.Q, m.Kk]
     return ps
+
+
+class Workspace:
+    """Shared state of a global workspace (one tensor per forward pass)."""
+    def __init__(self): self.state = None
+
+
+class WorkspaceBlock(nn.Module):
+    """GLOBAL WORKSPACE composition: a persistent rank-r stream shared by all experts and carried ACROSS layers.
+    Before block l every expert reads it, x_i += B_{l,i} ws; after the block every expert writes to it,
+    ws += s * sum_j A_{l,j} y_j. Unlike the bus (one ephemeral channel per linear), information accumulates over
+    depth like a shared working memory. B = 0 at init, so the merged model is still exactly the ensemble."""
+    def __init__(self, block, K, d, r, ws, first, scale):
+        super().__init__(); self.block, self.K, self.d, self.r, self.ws, self.first, self.s = block, K, d, r, ws, first, scale
+        self.A = nn.Parameter(torch.randn(K, r, d) / d ** 0.5)
+        self.B = nn.Parameter(torch.zeros(K, d, r))
+
+    def forward(self, x):
+        s = x.shape[:-1]
+        if self.first or self.ws.state is None or self.ws.state.shape[:-1] != s: self.ws.state = x.new_zeros(*s, self.r)
+        x = x + torch.einsum("...r,kdr->...kd", self.ws.state, self.B).reshape(*s, self.K * self.d)
+        y = self.block(x)
+        self.ws.state = self.ws.state + self.s * torch.einsum("...kd,krd->...r", y.view(*s, self.K, self.d), self.A)
+        return y
+
+
+def add_workspace(big, K, d, r):
+    ws = Workspace(); ps = []; scale = K ** -0.5
+    for l in range(len(big.blocks)):
+        w = WorkspaceBlock(big.blocks[l], K, d, r, ws, l == 0, scale); big.blocks[l] = w; ps += [w.A, w.B]
+    return ps
