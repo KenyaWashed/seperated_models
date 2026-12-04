@@ -639,3 +639,6 @@ pbus@256 MLP-only (fc+pr) 1.8847 (10.5M) | pbus@256 fc-only 1.9065 (5.2M) vs pbu
 => Concentrating a higher-rank bus on the MLP is slightly WORSE than spreading a lower-rank bus over all linears, at more
    params. The Stage 64 rule "MLP input first" holds only for a TINY budget (one group of linears). Once there is budget
    for several groups, spreading moderate rank over every linear is the efficient choice. Paper wording adjusted.
+## Stage 66 — K=64 experts (d=16, merged width 1024; byte-range shards ~160 KB): none / pbus@64 / all / ring.
+PRE-REGISTERED: the muP-scaled bus beats all-to-all at K=64 (as at K=16 for abus and K=32 for bus), and the ring beats
+all-to-all at the short budget (as at K=32). Kernels e2d-s66a/b.
