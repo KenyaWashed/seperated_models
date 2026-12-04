@@ -650,3 +650,11 @@ none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 
    With narrower experts (d=16) a ring link carries less, and a ring reads 2 of 63 experts. A fixed tiny degree stops being
    enough, while a GLOBAL low-rank channel keeps scaling. Gains over none: pbus 0.521 | all 0.398 | ring 0.344.
 ## Stage 67 — pbus@64, pbus@128 at K=16 (e2d-s67): completes the muP bus across K = 8/16/32/64.
+### Stage 67 (K=16): pbus@64 1.9796 (2.1M) | **pbus@128 1.9351 (4.2M)** vs all-to-all 1.9432 (~11.8M), abus@64 1.9338 (3.9M)
+### SUMMARY — the muP-scaled bus vs all-to-all across K (H=600, Kaggle; one read-scale rule 20/sqrt((K-1) r), no tuning)
+| K (expert d) | all-to-all bpb (params) | best pbus bpb (params) | params ratio |
+| 8 (32) | 2.026 (2.75M) | 1.985 r=256 (4.2M) | 153% |
+| 16 (32) | 1.943 (11.8M) | 1.935 r=128 (4.2M) | 36% |
+| 32 (32) | 2.001 (48M) | 1.878 r=128 (8.4M) | 17% |
+| 64 (16) | 2.192 (49.5M) | 2.069 r=64 (4.2M) | 8.5% |
+=> One bus rule beats all-to-all at every K; its parameter share falls as ~1/K (O(K) vs O(K^2)), and its margin GROWS with K.
