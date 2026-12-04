@@ -368,6 +368,22 @@ if __name__ == "__main__":
             res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / 4 + H2_}
             res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
                          if H2_ > 0 else res[meth + "_init"])  # H2=0: just merge the healed pairs exactly
+        elif meth.startswith("hbus@"):  # HIERARCHICAL BUS: dense groups of g experts healed in parallel (cheap: width g*d),
+            # merged EXACTLY, then a muP bus across the K/g groups (cost linear in the number of groups). hbus@g-H1-H2-r
+            from e2d.bus import add_bus
+            g_, H1_, H2_, r_ = map(int, meth[5:].split("-")); G_ = a.K // g_; groups = []
+            for i in range(0, a.K, g_):
+                pm = merge_width(S[i:i + g_]); torch.manual_seed(a.seed + i)
+                if H1_ > 0: res[f"{meth}_grp{i // g_}"] = train(pm, D, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log)
+                groups.append(pm)
+            big = merge_width(groups); res[meth + "_init"] = evaluate(big, vb)
+            for q in big.parameters(): q.requires_grad_(False)
+            bus_ps = add_bus(big, G_, r_, mean="mup") if H2_ > 0 and r_ > 0 else []
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps))
+            # cost in units of one block-diagonal K-expert step: a dense group step costs g^2/g = g per expert-slot
+            res[meth + "_budget"] = {"level1_flat_units": g_ * H1_, "level1_sequential_frac": g_ * g_ / a.K, "H2": H2_}
+            res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, params=bus_ps)
+                         if bus_ps else res[meth + "_init"])
         elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
             sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
             if os.path.exists(sp): m1.load_state_dict(torch.load(sp))

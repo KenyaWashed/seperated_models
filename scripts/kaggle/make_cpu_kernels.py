@@ -98,6 +98,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s68": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "heal_full,heal_cross,hier@600-300,hier@200-500,hier@1000-100")],
     # Stage 69: the schedule suggested by Stage 68: heal pairs long, merge EXACTLY, then no / cross-only level-2 healing
     "e2d-s69": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hier@1000-0,hierx@1000-100,hierx@800-200,hier@1200-0")],
+    # Stage 70: HIERARCHICAL BUS at K=32: dense groups of g healed in parallel (width g*d), exact merge, muP bus across
+    # groups. Refs (same s43_K32 experts): pbus@128 1.8775, all-to-all 2.0010 (H=600); all-to-all H=1200 1.837
+    "e2d-s70a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-150-450-128,hbus@2-150-450-128")],
+    "e2d-s70b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-300-300-128,hbus@8-150-300-128")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
