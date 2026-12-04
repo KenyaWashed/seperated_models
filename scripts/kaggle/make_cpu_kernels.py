@@ -102,6 +102,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # groups. Refs (same s43_K32 experts): pbus@128 1.8775, all-to-all 2.0010 (H=600); all-to-all H=1200 1.837
     "e2d-s70a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-150-450-128,hbus@2-150-450-128")],
     "e2d-s70b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-300-300-128,hbus@8-150-300-128")],
+    # Stage 71: DOMAIN-healed pairs (hierd): pairs heal only on their members' shards -> larger ensemble gain Delta?
+    # refs (s68_hier_K4): hier@1200-0 1.8926 (Delta 0.073), heal_cross 1.9197
+    "e2d-s71": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hierd@1200-0,hierd@600-0,hier@600-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
