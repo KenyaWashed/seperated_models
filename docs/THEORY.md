@@ -50,3 +50,16 @@ Diffusion models and HRM do refine across passes, so the open question is what h
 **Budget caveat (Stage 44c).** Proposition 2 is about a FIXED healing budget. At K=32 with H=600, fixed-degree wirings
 beat all-to-all. With H=1200 all-to-all is best again (1.837 vs ring 1.880). Dense wiring has more capacity but needs a
 healing budget that grows with K. The degree law describes what a given budget can extract.
+
+## Exact-merge monotonicity (why "heal low, merge exactly" works)
+**Proposition 3.** Let groups g = 1..G have logits z_g(x), and let the exact merge output z̄ = (1/G) Σ z_g (E2D merge with head/G).
+Cross-entropy ℓ(z, y) = logsumexp(z) − z_y is convex in z. By Jensen, ℓ(z̄, y) ≤ (1/G) Σ ℓ(z_g, y), so
+L(merge) ≤ mean_g L(group g) for every token, and therefore in expectation.
+The gap (the *ensemble gain* Δ) is the Jensen gap of logsumexp: Δ = (1/G)Σ lse(z_g) − lse(z̄) ≥ 0, which grows with the
+disagreement between the groups.
+Corollary: if healing does not change the groups' disagreement much, then L(merge) ≈ mean L(group) − Δ with Δ roughly
+constant, so every bpb gained at the cheap low level passes through one-for-one, and the exact top-level merge adds Δ for free.
+Measured (Stage 69, K=4, pairs): Δ = 0.075 (pairs healed 1000 steps), 0.073 (1200), 0.077 (800). Δ is nearly constant, as
+predicted, so the schedule should maximise low-level healing and add top-level healing only when it beats Δ-preserving
+exactness. Full top-level healing lowers Δ (the groups co-adapt and stop disagreeing), which is consistent with
+1000-100 being worse than 1000-0.
