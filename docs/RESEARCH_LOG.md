@@ -667,3 +667,12 @@ flat: heal_full 1.9294 | heal_cross 1.9197.  hier H1-H2: 600-300 1.9444 (init 1.
    flat-equivalent steps). The level-2 FULL-parameter heal at lr 1e-3 then DAMAGES it (1.916 -> 1.972), the same disruption
    seen in Stage 11. Schedule rule: heal at the lowest level, merge exactly, and touch the top level only through connectors.
 ## Stage 69 (e2d-s69): hier@1000-0 / hier@1200-0 (no level-2 heal) and hierx@1000-100 / hierx@800-200 (cross-only level 2).
+### Stage 69 (K=4) — hierarchical schedule: heal pairs long, merge exactly, NO top-level healing
+hier@1000-0 1.9152 (500 flat-equiv FLOPs, 250 sequential) | **hier@1200-0 1.8926 (600 = equal FLOPs, 300 sequential)** |
+hierx@1000-100 1.9292 (cross-only level 2 still disrupts: init 1.918) | hierx@800-200 1.9133 (init 1.950).
+Flat references: heal_cross 1.9197 | heal_full 1.9294 (600 steps, 600 sequential).
+=> At EQUAL FLOPs, spending the whole healing budget at the pair level and merging the healed pairs exactly beats flat
+   healing by 0.027 bpb and halves the sequential time. Healing a width-128 pair costs 1/4 of a width-256 step, so the same
+   FLOPs buy 4x more connector updates. Whenever the top-level merge is exact, top-level healing is optional, and at
+   lr 1e-3 it even hurts. This closes review point 5 (hierarchical merge was 0.011-0.017 WORSE): with the right schedule
+   it is 0.027 BETTER and twice as fast in wall-clock.
