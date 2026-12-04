@@ -659,3 +659,11 @@ none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 
 | 64 (16) | 2.192 (49.5M) | 2.069 r=64 (4.2M) | 8.5% |
 => One bus rule beats all-to-all at every K; its parameter share falls as ~1/K (O(K) vs O(K^2)), and its margin GROWS with K.
 ## Stage 68 — healing schedule for hierarchical E2D (e2d-s68, K=4): budget splits 600-300 / 200-500 / 1000-100 (equal FLOPs to flat H=600) vs flat heal_full / heal_cross. Review point 5: close the 0.011-0.017 bpb gap.
+### Stage 68 (K=4, equal FLOPs to flat H=600) — healing schedule for hierarchical E2D
+flat: heal_full 1.9294 | heal_cross 1.9197.  hier H1-H2: 600-300 1.9444 (init 1.989) | 200-500 1.9347 (init 2.105) |
+1000-100 1.9722 (init **1.9159**).
+=> KEY: healing each PAIR longer and merging the two healed pairs EXACTLY gives 1.9159 before any level-2 step, which is better
+   than every flat schedule, with ~42% less sequential time (2 x 1000 pair steps run in parallel at 1/4 cost, = 250
+   flat-equivalent steps). The level-2 FULL-parameter heal at lr 1e-3 then DAMAGES it (1.916 -> 1.972), the same disruption
+   seen in Stage 11. Schedule rule: heal at the lowest level, merge exactly, and touch the top level only through connectors.
+## Stage 69 (e2d-s69): hier@1000-0 / hier@1200-0 (no level-2 heal) and hierx@1000-100 / hierx@800-200 (cross-only level 2).

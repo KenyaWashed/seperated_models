@@ -96,6 +96,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 68: HEALING SCHEDULE for hierarchical E2D (K=4: pairs -> width 128, then -> 256). Equal FLOPs to flat H=600:
     # 2 pairs x H1 at 1/4 cost + H2 = 600 -> splits 600-300 (default), 200-500, 1000-100; plus flat references
     "e2d-s68": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "heal_full,heal_cross,hier@600-300,hier@200-500,hier@1000-100")],
+    # Stage 69: the schedule suggested by Stage 68: heal pairs long, merge EXACTLY, then no / cross-only level-2 healing
+    "e2d-s69": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hier@1000-0,hierx@1000-100,hierx@800-200,hier@1200-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
