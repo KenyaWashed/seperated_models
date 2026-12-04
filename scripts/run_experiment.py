@@ -355,15 +355,18 @@ if __name__ == "__main__":
             res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
         elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
             assert a.K == 4
+            hb, _, hopt = meth.partition("@")  # hier@H1-H2: the healing budget split between the two levels
+            H1_, H2_ = (map(int, hopt.split("-")) if hopt else (a.H1, a.H2))
             pairs = []
             for i in range(0, a.K, 2):
                 pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
-                hk, ps_ = cross_only(pm, 2) if meth == "hierc" else (None, None)
-                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log, grad_hook=hk, params=ps_)
+                hk, ps_ = cross_only(pm, 2) if hb == "hierc" else (None, None)
+                h_ = train(pm, D, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log, grad_hook=hk, params=ps_)
                 res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
             big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
-            hk, ps_ = cross_only(big, 2) if meth == "hierc" else (None, None)
-            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log, grad_hook=hk, params=ps_)
+            hk, ps_ = cross_only(big, 2) if hb == "hierc" else (None, None)
+            res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / 4 + H2_}
+            res[meth] = train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
         elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
             sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
             if os.path.exists(sp): m1.load_state_dict(torch.load(sp))

@@ -93,6 +93,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s66b": [("s66_K64", "--K 64 --d 16 --h 1 --T 1500 --H 600", "topo_all,topo_ring")],
     # Stage 67: muP bus at K=16 (completes K = 8/16/32/64 for the same read-scale rule; refs at K=16: all 1.9432, abus@64 1.9338)
     "e2d-s67": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "pbus@64,pbus@128")],
+    # Stage 68: HEALING SCHEDULE for hierarchical E2D (K=4: pairs -> width 128, then -> 256). Equal FLOPs to flat H=600:
+    # 2 pairs x H1 at 1/4 cost + H2 = 600 -> splits 600-300 (default), 200-500, 1000-100; plus flat references
+    "e2d-s68": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "heal_full,heal_cross,hier@600-300,hier@200-500,hier@1000-100")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

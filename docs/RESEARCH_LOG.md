@@ -658,3 +658,4 @@ none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 
 | 32 (32) | 2.001 (48M) | 1.878 r=128 (8.4M) | 17% |
 | 64 (16) | 2.192 (49.5M) | 2.069 r=64 (4.2M) | 8.5% |
 => One bus rule beats all-to-all at every K; its parameter share falls as ~1/K (O(K) vs O(K^2)), and its margin GROWS with K.
+## Stage 68 — healing schedule for hierarchical E2D (e2d-s68, K=4): budget splits 600-300 / 200-500 / 1000-100 (equal FLOPs to flat H=600) vs flat heal_full / heal_cross. Review point 5: close the 0.011-0.017 bpb gap.
