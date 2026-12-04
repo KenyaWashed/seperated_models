@@ -642,3 +642,10 @@ pbus@256 MLP-only (fc+pr) 1.8847 (10.5M) | pbus@256 fc-only 1.9065 (5.2M) vs pbu
 ## Stage 66 — K=64 experts (d=16, merged width 1024; byte-range shards ~160 KB): none / pbus@64 / all / ring.
 PRE-REGISTERED: the muP-scaled bus beats all-to-all at K=64 (as at K=16 for abus and K=32 for bus), and the ring beats
 all-to-all at the short budget (as at K=32). Kernels e2d-s66a/b.
+### Stage 66 — K=64 experts (d=16, merged width 1024, H=600; Kaggle): PRE-REGISTERED predictions vs measured
+none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 (4.2M)**
+=> Prediction 1 CONFIRMED: the muP-scaled bus beats all-to-all at K=64, by 0.12 bpb with 8.5% of its connector params,
+   and it is the best wiring at every K tested from 16 up (abus at 16, bus/sbus/pbus at 32 and 64).
+=> Prediction 2 FALSIFIED: the degree-2 ring does NOT beat all-to-all at K=64 (2.245 vs 2.192), although it did at K=32.
+   With narrower experts (d=16) a ring link carries less, and a ring reads 2 of 63 experts. A fixed tiny degree stops being
+   enough, while a GLOBAL low-rank channel keeps scaling. Gains over none: pbus 0.521 | all 0.398 | ring 0.344.
