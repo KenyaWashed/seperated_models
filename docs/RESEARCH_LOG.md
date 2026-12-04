@@ -634,3 +634,8 @@ qkv 2.293 | o 2.327 | **fc 2.188** | pr 2.290 | attention (qkv+o) 2.216 | **MLP 
 => The MLP input (fc) is the most valuable single read point: 67% of the full bus gain with ~31% of its params.
    The MLP pair gives 78%; attention alone 60%. The parts are sub-additive. Design rule: connect experts at the MLP input first.
 ## Stage 65 — K=32 combined design rules: pbus@256 on MLP only (fc+pr) and on fc only (e2d-s65); ref pbus@128 on all linears 1.8775 (8.4M).
+### Stage 65 (K=32, H=600) — the placement rule does NOT beat spreading at equal params
+pbus@256 MLP-only (fc+pr) 1.8847 (10.5M) | pbus@256 fc-only 1.9065 (5.2M) vs pbus@128 on all linears 1.8775 (8.4M).
+=> Concentrating a higher-rank bus on the MLP is slightly WORSE than spreading a lower-rank bus over all linears, at more
+   params. The Stage 64 rule "MLP input first" holds only for a TINY budget (one group of linears). Once there is budget
+   for several groups, spreading moderate rank over every linear is the efficient choice. Paper wording adjusted.
