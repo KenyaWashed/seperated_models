@@ -649,3 +649,4 @@ none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 
 => Prediction 2 FALSIFIED: the degree-2 ring does NOT beat all-to-all at K=64 (2.245 vs 2.192), although it did at K=32.
    With narrower experts (d=16) a ring link carries less, and a ring reads 2 of 63 experts. A fixed tiny degree stops being
    enough, while a GLOBAL low-rank channel keeps scaling. Gains over none: pbus 0.521 | all 0.398 | ring 0.344.
+## Stage 67 — pbus@64, pbus@128 at K=16 (e2d-s67): completes the muP bus across K = 8/16/32/64.

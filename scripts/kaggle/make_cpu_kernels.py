@@ -91,6 +91,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 66: K=64 experts (d=16 -> merged width 1024): does the muP bus still beat all-to-all, and how does the ring do?
     "e2d-s66a": [("s66_K64", "--K 64 --d 16 --h 1 --T 1500 --H 600", "topo_none,pbus@64")],
     "e2d-s66b": [("s66_K64", "--K 64 --d 16 --h 1 --T 1500 --H 600", "topo_all,topo_ring")],
+    # Stage 67: muP bus at K=16 (completes K = 8/16/32/64 for the same read-scale rule; refs at K=16: all 1.9432, abus@64 1.9338)
+    "e2d-s67": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "pbus@64,pbus@128")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
