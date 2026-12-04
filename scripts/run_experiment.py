@@ -317,9 +317,9 @@ if __name__ == "__main__":
         elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
-            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean=True)
-            if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="sqrt")
-            if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="mup")
+            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean=True, **kw)
+            if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="sqrt", **kw)
+            if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", **kw)
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
             rr, _, wh = rr.partition("~")  # bus@r~qkv.fc: put the bus only on these linears (placement ablation)
