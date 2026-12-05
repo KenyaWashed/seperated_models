@@ -909,3 +909,4 @@ captures. Not pursued further unless BTX degrades (long training / large K, see 
 ens 2.237, heal_cross 1.9133 (indep 1.9197), hier@1200-0 1.8787 (indep 1.8926), pbus@64 1.9406. Small gain, as in
 the local probe. Ranking of free inheritance at d=64 (hier): independent 1.893 > same_init 1.879 > shared_io 1.846 >
 frozen IO 1.840.
+- GPU 21:51: e2d-hfmerge-q3 pushed (Qwen3-0.6B-Base + Qwen3-0.6B, mix 0.5, distill 1.0, WikiText-103, r64 / r128); e2d-hfmerge v5 (Qwen2.5 + self-distillation) running.
