@@ -348,9 +348,12 @@ $K$ & Phương pháp & FLOPs (quy ra bước phẳng) & Thời gian tuần tự 
 8 & cặp 2400 bước + ghép chính xác & 600 & 150 & \textbf{1.732}\\
 8 & cặp 2000 bước + ghép chính xác & 500 & 125 & 1.760\\
 8 & \quad + heal toàn phần tầng trên 200 bước & 700 & 325 & 1.847 (tệ đi)\\
+\midrule
+16 & cặp 2400 bước + ghép chính xác & 300 & 38 & 1.704\\
+16 & cặp 4800 bước + ghép chính xác & 600 & 75 & \textbf{1.587}\\
 \bottomrule
 \end{tabular}
-\caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
+\caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$). Ở cùng FLOPs, kết quả đi từ 1.893 ($K=4$) xuống 1.732 ($K=8$) rồi 1.587 ($K=16$, mô hình ghép rộng 1024). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
 \end{table}
 
 \subsection{Mệnh đề lợi ích tập thể}
@@ -458,16 +461,16 @@ embedding đóng băng & 2.612 / 2.489 & 2.587 / \textbf{2.437} \\
 Hai giao diện cố định đều có ích, và gần như cộng dồn. Lợi thế tăng theo $K$: với $K=8$, đóng băng cả hai cho 2.342 / 2.417, so với 2.416 / 2.562. Lợi ích tỉ lệ với ``băng thông'' của cách nối: ở $K=8$ là 0.023 với bus hạng 64, 0.031 với vòng, 0.074 với nối đầy đủ và 0.145 với ghép phân cấp (heal toàn bộ tham số). Đặc trưng dễ đọc chỉ có ích khi người đọc đọc được nhiều. Kết quả vẫn đúng khi huấn luyện lâu gấp đôi (2.306 / 2.234 so với 2.330 / 2.330). Một mô hình dày đặc (dense) huấn luyện với cùng tổng FLOPs đạt 2.671. Như vậy giao diện cố định nâng khoảng cách giữa E2D và dense từ 0.06 lên 0.23 bpb. Đối chứng: ghép các chuyên gia \emph{chưa huấn luyện} rồi heal chỉ được 3.52 / 3.24, nên lợi ích đến từ những gì thân mạng của chuyên gia đã học, không phải chỉ từ bước heal.
 
 \begin{hop}{Vì sao?}
-Khi một chuyên gia được tự do học cả embedding lẫn head, thân mạng và hai giao diện của nó ``đồng thích nghi'': chúng tạo ra một ``phương ngữ riêng'' mà chỉ chính nó hiểu. Nếu giao diện bị cố định, thân mạng buộc phải tạo ra đặc trưng mà một bộ đọc ngẫu nhiên cũng đọc được. Những đặc trưng như vậy cũng dễ đọc hơn đối với \emph{người khác}: connector và head chung được heal sau khi ghép. Hai quan sát ủng hộ cách hiểu này. Dùng \emph{chung} một embedding đóng băng lại kém hơn mỗi người một embedding riêng (2.531), nên vấn đề không nằm ở việc chia sẻ. Embedding đóng băng ở thang lớn gấp đôi mất gần hết lợi ích (2.560), nên đầu vào cần đủ ``nhẹ'' để thân mạng tự quyết định cách biểu diễn. Cái giá phải trả: khi head bị đóng băng, ensemble không còn là một mô hình tốt và cũng không còn là một thầy giáo tốt. Ở quy mô lớn hơn ($d=64$, Kaggle Stage 84), chỉ riêng việc đóng băng embedding đã đưa kết quả ghép phân cấp từ 1.893 xuống \textbf{1.853}, kết quả $K=4$ tốt nhất từ trước đến nay (dense cùng FLOPs: 2.089). Stage 85 sẽ kiểm tra việc đóng băng cả hai giao diện.
+Khi một chuyên gia được tự do học cả embedding lẫn head, thân mạng và hai giao diện của nó ``đồng thích nghi'': chúng tạo ra một ``phương ngữ riêng'' mà chỉ chính nó hiểu. Nếu giao diện bị cố định, thân mạng buộc phải tạo ra đặc trưng mà một bộ đọc ngẫu nhiên cũng đọc được. Những đặc trưng như vậy cũng dễ đọc hơn đối với \emph{người khác}: connector và head chung được heal sau khi ghép. Hai quan sát ủng hộ cách hiểu này. Dùng \emph{chung} một embedding đóng băng lại kém hơn mỗi người một embedding riêng (2.531), nên vấn đề không nằm ở việc chia sẻ. Embedding đóng băng ở thang lớn gấp đôi mất gần hết lợi ích (2.560), nên đầu vào cần đủ ``nhẹ'' để thân mạng tự quyết định cách biểu diễn. Cái giá phải trả: khi head bị đóng băng, ensemble không còn là một mô hình tốt và cũng không còn là một thầy giáo tốt. Kết quả vẫn đúng ở quy mô lớn hơn ($d=64$, Kaggle Stage 84--85). Đóng băng embedding đưa kết quả ghép phân cấp từ 1.893 xuống 1.853, và đóng băng cả hai giao diện cho \textbf{1.840}, kết quả $K=4$ tốt nhất từ trước đến nay (dense cùng FLOPs: khoảng 2.1).
 \end{hop}
 
 %=====================================================================
 \section{Các ý tưởng mới đang thử nghiệm}
 \begin{enumerate}
 \item \textbf{Snapshot E2D: chuyên gia miễn phí từ quỹ đạo huấn luyện.} Mỗi máy lưu thêm checkpoint ở giữa quá trình huấn luyện. Phase A không tốn thêm FLOPs nào, nhưng số thành viên tăng gấp đôi. Ta ghép cặp (checkpoint cuối, checkpoint giữa) của cùng một máy, heal cặp, rồi ghép chính xác tất cả. Câu hỏi: hai thời điểm của cùng một mô hình có đủ khác nhau để tạo ra $\Delta$ đáng kể không?
-\item \textbf{So sánh với DiLoCo và BTX} ở cùng FLOPs (Stage 80--81).
+\item \textbf{So sánh với BTX} ở cùng FLOPs (Stage 81). (DiLoCo đã có kết quả: với ngân sách nhỏ, mỗi máy chỉ chạy 250 bước nên DiLoCo đạt 2.79--2.96, kém xa dense 2.12 và E2D 1.84--1.92.)
 \item \textbf{Giao diện đóng băng ở quy mô lớn hơn} (Stage 84) và trên mô hình GPU.
-\item \textbf{Phân cấp ba tầng} và \textbf{phân cấp ở $K=16$}: lợi thế của lịch phân cấp có tiếp tục tăng theo $K$ như lý thuyết dự đoán không?
+\item \textbf{Phân cấp ba tầng}, và heal phẳng ở $K=16$ để làm mốc so sánh cho kết quả 1.587.
 \end{enumerate}
 
 %=====================================================================

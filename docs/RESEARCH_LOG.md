@@ -827,3 +827,17 @@ Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head)
 - K=8 ring on the same experts (seed 0): independent 2.561, frozen IO 2.530 (-0.031). Gain by connection
   bandwidth: bus@64 -0.023, ring -0.031, all-to-all -0.074, hierarchical full heal -0.145. Readable features pay
   off in proportion to how much the reader can read: the fixed interface favours dense / full-heal compositions.
+
+## Stage 85 (Kaggle): fixed interfaces (frozen emb + frozen head) at d=64, K=4 — CONFIRMED
+ens 2.428 (experts weak alone), heal_cross **1.9020** (indep 1.9197, frozen emb 1.9109), hier@1200-0 **1.8403**
+(indep 1.8926, frozen emb 1.8528), pbus@64 1.9407. Best K=4 result; -0.052 vs independent at equal FLOPs.
+
+## Stage 80 (Kaggle): DiLoCo at equal FLOPs (K=4, d=64, T=1.5k, budget 975 width-256 steps)
+dense_flop 2.1245 | diloco@50 (5 rounds) 2.9585 | diloco@25 (10 rounds) 2.7899 | diloco@50@iid 2.9614.
+Each worker gets only 250 inner steps; DiLoCo needs many rounds and targets K-x-batch data parallelism, so this
+regime is unfavourable to it by design, but it is E2D's regime (tiny budget, rare sync). More rounds help DiLoCo.
+
+## Stage 76b (Kaggle): hierarchical schedule at K=16 (d=64, merged width 1024)
+hier@4800-0 (8 pairs x 4800 steps, = 600 flat-step FLOPs) **1.5867** (pairs 1.70-1.72); hier@2400-0 (= 300) 1.7041.
+Best number of the project. Scaling of hier at equal FLOPs (600): K=4 1.893, K=8 1.732, K=16 1.587.
+Flat K=16 reference (s76a) pushed 13:45, with s86 (frozen IO at K=8 d=64) and s81 (BTX).
