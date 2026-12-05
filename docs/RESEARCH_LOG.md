@@ -887,3 +887,5 @@ pairs H1 -> merge to quads -> heal quads H2 -> exact merge; equal FLOPs (600 fla
 hier3@1600-400 1.7706 (quads 1.840->1.839, 1.834->1.829), hier3@2000-200 1.7791 (quads 1.813->1.850, 1.795->1.838:
 quad healing HURTS) vs two-level hier@2400-0 **1.7324**. Mid-level healing does not pay; spend the whole budget at the
 lowest level and merge exactly above it. Pushed e2d-s83.
+- T=1600 seed-1 replicate: frozen-IO E2D heal_cross 2.295, hier **2.238**; shared_io hier 2.280, BTX@x8 2.253.
+  Two-seed means at T=1600: frozen-IO E2D hier **2.236** vs shared_io BTX 2.267 (E2D ahead in both seeds, by 0.046/0.015).
