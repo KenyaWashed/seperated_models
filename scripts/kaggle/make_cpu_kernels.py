@@ -105,6 +105,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 71: DOMAIN-healed pairs (hierd): pairs heal only on their members' shards -> larger ensemble gain Delta?
     # refs (s68_hier_K4): hier@1200-0 1.8926 (Delta 0.073), heal_cross 1.9197
     "e2d-s71": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hierd@1200-0,hierd@600-0,hier@600-0")],
+    # Stage 72: muP bus + experts adapting at lr/10 (pbusf) vs frozen experts (pbus@128 1.8775); pbus@256 for the rank law
+    "e2d-s72": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbusf@128,pbus@256")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

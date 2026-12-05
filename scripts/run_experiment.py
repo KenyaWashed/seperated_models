@@ -314,12 +314,13 @@ if __name__ == "__main__":
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
                 swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
-        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
+        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@", "pbusf@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
             if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean=True, **kw)
             if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="sqrt", **kw)
-            if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", **kw)
+            if meth.startswith(("pbus@", "pbusf@")): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", **kw)
+            ftune = meth.startswith("pbusf@")  # pbusf: experts ALSO adapt, at lr/10 (block-diagonal only; emb/pos frozen)
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
             rr, _, wh = rr.partition("~")  # bus@r~qkv.fc: put the bus only on these linears (placement ablation)
@@ -338,8 +339,13 @@ if __name__ == "__main__":
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
             res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps) + sum(M.sum().item() for M in masks.values()))
             hd_ = expert_dropout(big, a.K, a.d) if ext == "xdrop" else None
+            pg = [q for q in big.parameters() if q.requires_grad]
+            if ftune:  # experts' (block-diagonal) weights train at lr/10; bus, norms and head at the full lr
+                for M in masks.values(): M.copy_(~offdiag_mask(M, a.K, 3 if M.shape[0] == 3 * M.shape[1] else 1).bool())
+                ids = {id(w) for w in masks}; pg = [{"params": [q for q in pg if id(q) not in ids]},
+                                                     {"params": [q for q in pg if id(q) in ids], "lr_mult": 0.1}]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
-                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+                              grad_hook=hook, params=pg, log=log)
             if hd_ is not None: hd_.remove()
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
             if a.swap:

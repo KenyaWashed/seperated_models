@@ -22,12 +22,13 @@ def evaluate(model_or_fn, vb):
 def train(model, data, steps, bs=32, lr=3e-3, warm=50, vb=None, eval_every=0, params=None,
           grad_hook=None, log=None, min_lr_frac=0.1, wd=0.0):
     params = list(params) if params is not None else [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(params, lr=lr, betas=(0.9, 0.95), weight_decay=wd)
+    opt = torch.optim.AdamW(params, lr=lr, betas=(0.9, 0.95), weight_decay=wd)  # params may be groups with "lr_mult"
+    if params and isinstance(params[0], dict): params = [p for g in params for p in g["params"]]
     hist, t0 = [], time.time()
     for s in range(steps):
         f = min(1, (s + 1) / warm) if warm else 1.0
         cos = min_lr_frac + (1 - min_lr_frac) * 0.5 * (1 + math.cos(math.pi * s / max(1, steps)))
-        for gp in opt.param_groups: gp["lr"] = lr * f * cos
+        for gp in opt.param_groups: gp["lr"] = lr * f * cos * gp.get("lr_mult", 1.0)
         x, y = data.batch(bs)
         dev = params[0].device; x, y = x.to(dev), y.to(dev)
         loss = model(x, y)
