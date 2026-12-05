@@ -702,3 +702,8 @@ Fixed (log_softmax only at continuation positions, token-budgeted eval batches, 
    pay: each pair loses more on the full mixture (+0.05-0.13) than Delta gains, so the result is 0.015-0.018 worse.
    Merged loss = mean - Delta is a clean accounting identity for designing schedules: an intervention helps only if
    it moves (mean - Delta) down, and specialisation trades the two terms off almost one for one.
+### Stage 73 (K=4) — fraction p of own-domain batches in pair healing (1200 steps, exact merge, no level-2 heal)
+p=0 1.8926 (Delta 0.073) | p=25% **1.8912** (mean 1.971, Delta 0.080) | p=50% 1.8939 (Delta 0.092) | p=100% 1.9084 (Delta 0.202).
+=> The optimum is flat between 0 and 50%: mild specialisation buys exactly as much Delta as it costs in mean, and the
+   0.0014 gain at p=25% is within noise. The trade-off is near one-for-one until p~50% and then turns unfavourable.
+   Recommendation: heal on the full mixture (simplest); the exact merge already supplies Delta ~0.075 for free.
