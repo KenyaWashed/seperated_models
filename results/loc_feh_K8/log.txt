@@ -21,3 +21,11 @@ smalls [4.943088409225441, 5.064644451252637, 5.522525144706589, 4.7308832814955
   step 240 train 2.131 val 2.4585 (122s)
   step 300 train 2.162 val 2.4139 (155s)
 pbus@64: (300, 2.413930326142451) (161s)
+=== Sat Dec  5 13:00:24 2026 args {'name': 'loc_feh_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'topo_ring', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': True, 'emb_std': 0.0, 'freeze_head': True, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [4.943088409225441, 5.064644451252637, 5.522525144706589, 4.730883281495562, 4.835209849318102, 4.702310187070806, 4.867961434228221, 4.760223166301945]
+  step 60 train 2.711 val 2.8768 (19s)
+  step 120 train 2.692 val 2.7389 (39s)
+  step 180 train 2.391 val 2.6321 (58s)
+  step 240 train 2.221 val 2.5641 (78s)
+  step 300 train 2.281 val 2.5298 (99s)
+topo_ring: (300, 2.5298341411507765) (100s)

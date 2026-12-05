@@ -824,3 +824,6 @@ Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head)
   2.407**, 0.005 2.590 / 2.434 (frozen emb alone at 0.04: 2.699 / 2.565). Optimum near 0.01; the curve is shallow below 0.02.
 - K=8 bus on the same experts (seed 0, pbus@64, H=300): independent 2.437, frozen IO 2.414 (-0.023). The fixed
   interface helps every composition, but least through a low-rank bus (heal_cross -0.074, hier -0.145).
+- K=8 ring on the same experts (seed 0): independent 2.561, frozen IO 2.530 (-0.031). Gain by connection
+  bandwidth: bus@64 -0.023, ring -0.031, all-to-all -0.074, hierarchical full heal -0.145. Readable features pay
+  off in proportion to how much the reader can read: the fixed interface favours dense / full-heal compositions.
