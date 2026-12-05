@@ -881,3 +881,9 @@ WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP d
 heal_cross (600 steps) **1.8624** vs hier@4800-0 1.5867 at equal FLOPs: -0.276. Hierarchical advantage at equal
 FLOPs grows with K: 0.027 (K=4), 0.102 (K=8), **0.276 (K=16)**; sequential time 1/2, 1/4, 1/8 of flat.
 Pushed e2d-s88 (shared_io + BTX at K=8 d=64). s87, s75b running.
+
+## Stage 75b (Kaggle): three-level hierarchy at K=8 d=64 — NEGATIVE
+pairs H1 -> merge to quads -> heal quads H2 -> exact merge; equal FLOPs (600 flat steps).
+hier3@1600-400 1.7706 (quads 1.840->1.839, 1.834->1.829), hier3@2000-200 1.7791 (quads 1.813->1.850, 1.795->1.838:
+quad healing HURTS) vs two-level hier@2400-0 **1.7324**. Mid-level healing does not pay; spend the whole budget at the
+lowest level and merge exactly above it. Pushed e2d-s83.
