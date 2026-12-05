@@ -848,3 +848,17 @@ independent 0.641, same_init 0.657, shared frozen emb 0.680, frozen head 0.596, 
 Opposite of the "readable features" hypothesis: fixed interfaces make experts LESS mutually predictable, i.e. more
 complementary, and lower R^2 goes with better merges (hier s1: 2.435 < 2.487 < 2.496 < 2.590), except the shared
 embedding (inputs coincide by construction). Papers updated: the mechanism is complementarity, not readability.
+
+## Stage 86 (Kaggle): fixed interfaces at K=8, d=64 — CONFIRMED (smaller margin)
+ens 2.411, heal_cross 1.8329 (indep 1.8347), hier@2400-0 **1.6978** (indep 1.7324, -0.035; pairs 1.80-1.81).
+
+## Stage 81 (Kaggle): BTX at equal FLOPs — BTX wins when a shared seed exists
+Shared seed (750 steps on all data, then T=1500 per expert), K=4 d=64:
+E2D ens 2.100, heal_cross 1.868, hier@1200-0 1.834 | BTX (avg non-FFN + top-2 MoE of expert FFNs, 0.63M params)
+600 steps 2.092, **btx@x8 (4800 steps, ~E2D heal FLOPs) 1.807**.
+Independent experts (naive BTX on s68): btx 2.563, btx@x8 1.857 vs E2D hier 1.893 (indep) / 1.840 (frozen IO).
+Takeaways: (1) with a shared seed, BTX's long fine-tune of a small MoE is the best K=4 method and gives a 5x
+smaller model; (2) without a shared seed, E2D with fixed interfaces wins; (3) a shared seed also helps E2D
+(hier 1.834 vs 1.893), but costs a synchronised seed phase. BTX's fine-tune is sequential (4800 steps) while E2D's
+pairs heal in parallel (1200 sequential).
+Pushed e2d-s87 (frozen IO K=16) and e2d-s75b (three-level hierarchy).
