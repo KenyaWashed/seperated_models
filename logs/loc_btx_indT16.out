@@ -1,2 +1,8 @@
 === Sat Dec  5 16:58:37 2026 args {'name': 'loc_ind_T16', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1600, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'btx@x8', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
 smalls [2.972279901904989, 3.0057436211102906, 2.8777325427827503, 2.902399653232436]
+  step 480 train 2.641 val 2.9240 (25s)
+  step 960 train 2.585 val 2.6990 (51s)
+  step 1440 train 2.362 val 2.5388 (74s)
+  step 1920 train 1.944 val 2.4483 (99s)
+  step 2400 train 2.323 val 2.4063 (126s)
+btx@x8: (2400, 2.406286207526797) (127s)

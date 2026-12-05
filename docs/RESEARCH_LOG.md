@@ -872,3 +872,7 @@ WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP d
   FLOPs than E2D's width-256 healing (top-2 sparse count). Honest conclusion: when experts can share a (free) random
   init and input code, averaging + MoE (BTX) beats concatenation and yields a K/2.. smaller model. E2D keeps the edge
   only when experts share nothing. Kaggle s83 (K=4) and s88 (K=8) re-defined to test this at d=64.
+- T=1600 (K=4, seed 0): independent BTX@x8 2.406 (E2D 2.330); shared_io BTX@x8 2.280, E2D shared_io hier 2.296,
+  **frozen-IO E2D hier 2.234**. The BTX advantage REVERSES with longer expert training: T=800 BTX(sio) beats
+  frozen-IO E2D by 0.073, T=1600 E2D wins by 0.046. As experts diverge, weight averaging degrades; concatenation
+  does not. The realistic regime (long expert training) favours E2D with fixed interfaces.
