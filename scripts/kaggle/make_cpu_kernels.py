@@ -141,6 +141,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # btx@x8 ~ E2D's heal FLOPs (a top-2 width-64 step costs ~1/8 of a width-256 step)
     "e2d-s81": [("s81_btx_seed_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed_steps 750", "ens,heal_cross,hier@1200-0,btx,btx@x8"),
                 ("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "btx,btx@x8")],
+    # Stage 82: SHARED RANDOM INIT (zero-cost inheritance): do experts that start from the same weights communicate better
+    # through connectors? Same args as s68_hier_K4 (independent init: heal_cross 1.9197, hier@1200-0 1.8926)
+    "e2d-s82": [("s82_sameinit_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --same_init", "ens,heal_cross,hier@1200-0,pbus@64")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
