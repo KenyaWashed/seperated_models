@@ -360,7 +360,7 @@ if __name__ == "__main__":
             c2 = train(big, D, a.H - h1, bs=a.bs, lr=a.hlr * 0.5, warm=20, vb=vb, eval_every=max(1, (a.H - h1) // 3), log=log)
             res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
         elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
-            assert a.K == 4
+            assert a.K % 2 == 0  # K/2 pairs healed in parallel, then ONE exact merge of all pairs
             hb, _, hopt = meth.partition("@")  # hier@H1-H2: the healing budget split between the two levels
             H1_, H2_ = (map(int, hopt.split("-")) if hopt else (a.H1, a.H2))
             pairs = []
@@ -380,8 +380,8 @@ if __name__ == "__main__":
                 h_ = train(pm, Dp, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log, grad_hook=hk, params=ps_)
                 res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
             big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
-            hk, ps_ = cross_only(big, 2) if hb in ("hierc", "hierx") else (None, None)
-            res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / 4 + H2_}
+            hk, ps_ = cross_only(big, a.K // 2) if hb in ("hierc", "hierx") else (None, None)
+            res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / a.K + H2_}  # K/2 pairs x (2/K)^2
             res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
                          if H2_ > 0 else res[meth + "_init"])  # H2=0: just merge the healed pairs exactly
         elif meth.startswith("hbus@"):  # HIERARCHICAL BUS: dense groups of g experts healed in parallel (cheap: width g*d),

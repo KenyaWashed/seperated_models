@@ -110,6 +110,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 73: interpolate pair-healing data between all-data (hier, Delta 0.073) and own-domain (hierd, Delta 0.20):
     # does a mix minimise mean - Delta? refs: hier@1200-0 1.8926, hierd@1200-0 1.9084
     "e2d-s73": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hierd25@1200-0,hierd50@1200-0")],
+    # Stage 74: does "heal pairs long, merge exactly" scale to K=8 (d=64, width 512)? Equal FLOPs: 4 pairs x 2400 steps at
+    # width 128 = 600 flat width-512 steps (dense cost ~ width^2)
+    "e2d-s74": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "heal_cross,hier@2400-0,hier@1200-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
