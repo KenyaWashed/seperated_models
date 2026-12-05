@@ -718,3 +718,13 @@ Qwen-0.5B 32.4/63.6/57.0/65.2/46.2/50.8 | Instruct 33.4/63.4/57.4/67.6/45.2/51.2
    connectors can override the members' features. (4) Against HRM-Text-1B: better on WinoGrande (59.0 vs 54.2) and
    HellaSwag (52.4 vs 42.0), worse on ARC/BoolQ/MMLU. Fix in v4: --distill 1.0 (KL to the ensemble = the same model
    with connectors off, which costs no extra memory).
+### Stage 74 (K=8, d=64 -> width 512) — "heal pairs long, merge exactly" SCALES UP
+| method | flat-equiv FLOPs (width-512 steps) | sequential cost | val bpb |
+| heal_cross (flat, 600 steps) | 600 | 600 | 1.8347 |
+| hier@1200-0 (4 pairs x 1200, exact merge) | 300 | 75 | 1.8474 |
+| **hier@2400-0** (4 pairs x 2400, exact merge) | 600 | 150 | **1.7324** |
+Pair vals 1.83-1.86 (mean 1.843); ensemble gain Delta = 0.111 (and 0.115 for the 1200-step schedule, again nearly constant).
+=> At EQUAL FLOPs the hierarchical schedule beats flat healing by 0.102 bpb at K=8 (0.027 at K=4), at 1/4 of the
+   sequential time. At HALF the FLOPs it already matches flat (1.847 vs 1.835). The advantage GROWS with K: a
+   width-2d pair step costs (2/K)^2 of a full step, so the same FLOPs buy K/2 times more pair-healing tokens per pair,
+   and the exact top merge adds Delta ~0.11 for free (Proposition 3).
