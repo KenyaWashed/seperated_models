@@ -1,1 +1,13 @@
 === Sat Dec  5 11:37:45 2026 args {'name': 'loc_fe04_s0', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': True, 'emb_std': 0.04, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 47s
+smalls [3.3748047115083795, 3.2915697290913335, 3.391877050897699, 3.338437661449782]
+ens: 3.1547311481913263 (2s)
+  step 60 train 2.836 val 3.0001 (8s)
+  step 120 train 2.846 val 2.8913 (14s)
+  step 180 train 2.557 val 2.7937 (21s)
+  step 240 train 2.405 val 2.7288 (28s)
+  step 300 train 2.450 val 2.6991 (35s)
+heal_cross: (300, 2.699137715071504) (37s)
+  step 600 train 2.294 val 2.6204 (27s)
+  step 600 train 2.574 val 2.6936 (25s)
+hier@600-0: 2.565069499504656 (52s)

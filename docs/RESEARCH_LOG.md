@@ -788,3 +788,21 @@ Pair densities are uniform (0.36-0.39): the probe finds no preferred pairs, only
 
 Kaggle: pushed e2d-s80 (DiLoCo) and e2d-s84 (freeze_emb at d=64); s76b running; hfmerge v5 queued (GPU);
 Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
+
+### Local probes: what about the frozen interface matters? (Dec 5 11:40-11:50; K=4 d=32 T=800, seeds 0/1)
+| phase-A variant | smalls | ens | heal_cross | hier@600-0 |
+|---|---|---|---|---|
+| independent | 3.23 | 3.04 | 2.665 / 2.632 | 2.613 / 2.590 |
+| freeze_emb (std 0.02) | 3.32 | 3.11 | 2.614 / 2.610 | 2.491 / 2.487 |
+| freeze_emb, emb_std 0.04 | 3.35 | 3.15 | 2.699 / 2.698 | 2.565 / 2.556 |
+| **freeze_emb + freeze_head (std d^-1/2)** | 4.8 | 3.98 | **2.607 / 2.566** | **2.439 / 2.435** |
+| untrained experts (T=1), control | 7.99 | 7.99 | 3.516 | 3.241 |
+- Scale matters: a frozen embedding at 2x the default std loses most of the gain (rank is the same), so the
+  effective-rank story is at best partial. A SMALL fixed input embedding is what helps.
+- Freezing the head too (random readout, d^-1/2) makes the experts useless alone (4.8 bpb: logits restricted to a
+  random 32-dim subspace) but gives the BEST merges (hier 2.437 mean vs 2.602 independent). heal_cross trains
+  connectors + norms + head, so the merged model gets a learnable head over features that were trained against a
+  fixed random readout. Reading: experts trained against a fixed interface do not co-adapt body and head, so their
+  features are readable by others (cf. "fix your classifier"). Untrained-expert control (3.24-3.52) shows the
+  experts' bodies carry the gain, not the heal alone.
+- Caveat: with a frozen head the ensemble is no longer a useful model / teacher (3.98).
