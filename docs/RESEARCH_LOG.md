@@ -676,3 +676,12 @@ Flat references: heal_cross 1.9197 | heal_full 1.9294 (600 steps, 600 sequential
    FLOPs buy 4x more connector updates. Whenever the top-level merge is exact, top-level healing is optional, and at
    lr 1e-3 it even hurts. This closes review point 5 (hierarchical merge was 0.011-0.017 WORSE): with the right schedule
    it is 0.027 BETTER and twice as fast in wall-clock.
+### Stage 70 (K=32, d=32) — HIERARCHICAL BUS (hbus): dense groups healed in parallel, exact merge, muP bus across groups
+hbus@4-300-300-128: groups of 4 (width 128) full-healed 300 steps (group val 2.31-2.54), merged exactly (2.205), muP bus
+across the 8 groups for 300 steps -> **1.949**. hbus@8-150-300-128: 4 groups of 8 -> merged 2.257 -> **1.982**.
+Refs (same experts): flat pbus@128 H=600 **1.8775** (cost ~600 units), all-to-all H=600 2.001.
+=> NEGATIVE at K=32: the flat bus over all 32 experts beats dense local clusters plus a bus between clusters, even though
+   hbus uses 1200+300 block-diagonal step-units vs 600. Same lesson as Stage 45 (hybrids with local full-rank links add
+   nothing): with tiny experts (d=32), the useful capacity is GLOBAL low-rank reading, not local dense mixing. The K=4
+   hierarchical win (Stage 69) came from healing wide experts (d=64) long; groups of d=32 experts stay weak (2.31+).
+   (Stage 70a: g=4 / g=2 with 150+450 still running.)
