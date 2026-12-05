@@ -63,3 +63,15 @@ Measured (Stage 69, K=4, pairs): Δ = 0.075 (pairs healed 1000 steps), 0.073 (12
 predicted, so the schedule should maximise low-level healing and add top-level healing only when it beats Δ-preserving
 exactness. Full top-level healing lowers Δ (the groups co-adapt and stop disagreeing), which is consistent with
 1000-100 being worse than 1000-0.
+**Second-order form of the ensemble gain.** Write z_g = z̄ + ε_g with Σ_g ε_g = 0. Expanding lse to second order around z̄
+gives lse(z_g) ≈ lse(z̄) + pᵀε_g + ½ ε_gᵀ(diag p − ppᵀ)ε_g, where p = softmax(z̄). The linear terms cancel on average, so
+
+  Δ ≈ ½ · (1/G) Σ_g Var_{p}(ε_g),   with Var_p(ε) = Σ_v p_v ε_v² − (Σ_v p_v ε_v)²,
+
+which is half the logit disagreement measured under the merged predictive distribution. Consequences:
+- Δ grows with disagreement only where the merged model puts probability mass. Disagreement on tokens it already
+  rules out is free.
+- Specialising groups (Stage 71) raises Var_p(ε) sharply (Δ 0.078 → 0.20), but it also raises each group's own loss.
+  The two effects trade roughly one-for-one up to about 50% own-domain data (Stage 73).
+- Top-level co-training pulls the ε_g toward 0 and so destroys Δ. A level-2 heal must therefore lower the mean loss by
+  more than the Δ it removes, which it did not do in Stages 68-69.
