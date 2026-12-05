@@ -876,3 +876,8 @@ WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP d
   **frozen-IO E2D hier 2.234**. The BTX advantage REVERSES with longer expert training: T=800 BTX(sio) beats
   frozen-IO E2D by 0.073, T=1600 E2D wins by 0.046. As experts diverge, weight averaging degrades; concatenation
   does not. The realistic regime (long expert training) favours E2D with fixed interfaces.
+
+## Stage 76a (Kaggle): flat K=16 reference (d=64, merged width 1024, 51M params)
+heal_cross (600 steps) **1.8624** vs hier@4800-0 1.5867 at equal FLOPs: -0.276. Hierarchical advantage at equal
+FLOPs grows with K: 0.027 (K=4), 0.102 (K=8), **0.276 (K=16)**; sequential time 1/2, 1/4, 1/8 of flat.
+Pushed e2d-s88 (shared_io + BTX at K=8 d=64). s87, s75b running.

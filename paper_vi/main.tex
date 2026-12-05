@@ -349,11 +349,12 @@ $K$ & Phương pháp & FLOPs (quy ra bước phẳng) & Thời gian tuần tự 
 8 & cặp 2000 bước + ghép chính xác & 500 & 125 & 1.760\\
 8 & \quad + heal toàn phần tầng trên 200 bước & 700 & 325 & 1.847 (tệ đi)\\
 \midrule
+16 & heal phẳng (cross) & 600 & 600 & 1.862\\
 16 & cặp 2400 bước + ghép chính xác & 300 & 38 & 1.704\\
 16 & cặp 4800 bước + ghép chính xác & 600 & 75 & \textbf{1.587}\\
 \bottomrule
 \end{tabular}
-\caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$). Ở cùng FLOPs, kết quả đi từ 1.893 ($K=4$) xuống 1.732 ($K=8$) rồi 1.587 ($K=16$, mô hình ghép rộng 1024). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
+\caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$, 0.276 ở $K{=}16$). Ở cùng FLOPs, kết quả đi từ 1.893 ($K=4$) xuống 1.732 ($K=8$) rồi 1.587 ($K=16$, mô hình ghép rộng 1024). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
 \end{table}
 
 \subsection{Mệnh đề lợi ích tập thể}
@@ -470,7 +471,7 @@ Giả thuyết đầu tiên của chúng tôi là giao diện cố định làm 
 \item \textbf{Snapshot E2D: chuyên gia miễn phí từ quỹ đạo huấn luyện.} Mỗi máy lưu thêm checkpoint ở giữa quá trình huấn luyện. Phase A không tốn thêm FLOPs nào, nhưng số thành viên tăng gấp đôi. Ta ghép cặp (checkpoint cuối, checkpoint giữa) của cùng một máy, heal cặp, rồi ghép chính xác tất cả. Câu hỏi: hai thời điểm của cùng một mô hình có đủ khác nhau để tạo ra $\Delta$ đáng kể không?
 \item (Đã có kết quả BTX ở Stage 81. Nếu các chuyên gia phân nhánh từ một mô hình gốc chung, BTX fine-tune dài cùng FLOPs đạt 1.807, tốt hơn E2D (1.834--1.840) và cho mô hình nhỏ hơn 5 lần. Nếu không có mô hình gốc chung, BTX chỉ đạt 1.857 và E2D với giao diện cố định thắng. Bất ngờ hơn: ``mô hình gốc chung'' không cần tốn gì. Chỉ cần các chuyên gia bắt đầu từ \emph{cùng một khởi tạo ngẫu nhiên} và dùng chung một embedding đóng băng, BTX không cần pha huấn luyện gốc. Ở quy mô nhỏ ($T=800$), nó đạt 2.362 ($K=4$) và 2.309 ($K=8$), tốt hơn mọi biến thể E2D (2.435 và 2.342). Nhưng lợi thế này \emph{không bền}. Khi các chuyên gia được huấn luyện lâu gấp đôi ($T=1600$), chúng trôi xa nhau và việc lấy trung bình kém dần. Khi đó E2D với giao diện cố định thắng: 2.234 so với 2.280 của BTX. Bài học: lấy trung bình hợp với các chuyên gia còn ở gần điểm xuất phát chung. Ghép nối (E2D) thì không phụ thuộc điều đó, nên hợp với chuyên gia huấn luyện lâu hoặc không có gì chung. DiLoCo đã có kết quả: với ngân sách nhỏ, mỗi máy chỉ chạy 250 bước nên DiLoCo đạt 2.79--2.96, kém xa dense 2.12 và E2D 1.84--1.92.)
 \item \textbf{Giao diện đóng băng ở quy mô lớn hơn} (Stage 84) và trên mô hình GPU.
-\item \textbf{Phân cấp ba tầng}, và heal phẳng ở $K=16$ để làm mốc so sánh cho kết quả 1.587.
+\item \textbf{Phân cấp ba tầng} ở $K=8$, và giao diện cố định ở $K=16$.
 \end{enumerate}
 
 %=====================================================================
