@@ -806,3 +806,6 @@ Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
   features are readable by others (cf. "fix your classifier"). Untrained-expert control (3.24-3.52) shows the
   experts' bodies carry the gain, not the heal alone.
 - Caveat: with a frozen head the ensemble is no longer a useful model / teacher (3.98).
+- Frozen IO robustness (seed 0): T=1600 heal_cross 2.306 / hier 2.234 (freeze_emb 2.308 / 2.241, indep 2.330 / 2.330);
+  K=8 heal_cross **2.342** / hier **2.417** (freeze_emb 2.368 / 2.457, indep 2.416 / 2.562). Frozen IO >= freeze_emb
+  everywhere; the gap over independent grows with K (hier -0.145 at K=8).
