@@ -133,6 +133,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 79: SNAPSHOT E2D: each worker's T/2 checkpoint is a free extra member (8 members from 4 workers, 0 extra phase-A
     # FLOPs). hier pairs = (final, mid) of one worker. hier@600-0 (4 pairs x 600) = same FLOPs as K=4 hier@1200-0 (1.8926)
     "e2d-s79": [("s79_snap_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --snap", "ens,hier@600-0,hier@1200-0")],
+    # Stage 80: DiLoCo baseline (the direct low-communication competitor) at E2D's total FLOPs, K=4 workers, width-256 dense.
+    # Same run args as s68_hier_K4 (heal_cross 1.9197, hier@1200-0 1.8926). Domain shards (as E2D) and iid.
+    "e2d-s80": [("s80_diloco_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "dense_flop,diloco@50,diloco@25,diloco@50@iid")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

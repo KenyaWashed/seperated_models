@@ -531,6 +531,34 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("diloco@"):  # DiLoCo baseline (Douillard et al. 2023): K workers each train a COPY of the dense
+            # merged-size model on their own shard; every Hin inner AdamW steps the outer Nesterov SGD (lr 0.7, momentum 0.9)
+            # applies the averaged parameter delta. Same total FLOPs as dense_flop (= E2D), split over K workers.
+            # diloco@<Hin>[@iid]: iid -> every worker samples the full data (otherwise the same domain shards as E2D)
+            parts_ = meth.split("@"); Hin = int(parts_[1]); iid = len(parts_) > 2 and parts_[2] == "iid"
+            total = int(a.H + a.K * a.T * c_s / c_b); per = max(1, total // a.K); R = max(1, round(per / Hin))
+            torch.manual_seed(a.seed + 11); big = GPT(d=a.d * a.K, L=a.L, h=a.h * a.K, T=a.seq)
+            outer = torch.optim.SGD(big.parameters(), lr=0.7, momentum=0.9, nesterov=True)
+            W_ = [copy.deepcopy(big) for _ in range(a.K)]
+            O_ = [torch.optim.AdamW(w.parameters(), lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0) for w in W_]
+            Dk = [D if iid else Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=300 + k) for k in range(a.K)]
+            hist, step = [], 0
+            for rnd in range(R):
+                for k in range(a.K):
+                    W_[k].load_state_dict(big.state_dict()); W_[k].train()
+                    for i_ in range(Hin):
+                        st = rnd * Hin + i_; f_ = min(1, (st + 1) / 50); cos_ = 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * st / (R * Hin)))
+                        for gp in O_[k].param_groups: gp["lr"] = a.lr * f_ * cos_
+                        x, y = Dk[k].batch(a.bs); loss = W_[k](x, y)
+                        O_[k].zero_grad(set_to_none=True); loss.backward()
+                        torch.nn.utils.clip_grad_norm_(W_[k].parameters(), 1.0); O_[k].step()
+                with torch.no_grad():  # outer gradient = theta - mean_k theta_k
+                    for p_, *ws in zip(big.parameters(), *[w.parameters() for w in W_]): p_.grad = p_ - sum(ws) / a.K
+                outer.step(); outer.zero_grad(set_to_none=True)
+                if (rnd + 1) % max(1, R // 5) == 0 or rnd == R - 1:
+                    big.eval(); hist.append(((rnd + 1) * Hin * a.K, evaluate(big, vb))); log(f"  diloco round {rnd+1}/{R} val {hist[-1][1]:.4f}")
+            res[meth + "_budget"] = {"total_worker_steps": R * Hin * a.K, "rounds_of_communication": R, "inner_steps": Hin}
+            res[meth] = hist
         elif meth.startswith("dense"):
             base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
             G = a.K if base == "dense_G" else 1
