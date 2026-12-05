@@ -6,7 +6,7 @@ Writes <out>.pt (connector weights + recipe); evaluate it with  python scripts/g
 import argparse, json, math, os, sys, time
 import torch, torch.nn.functional as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-from e2d.hf_merge import merge_hf, add_connectors  # noqa: E402
+from e2d.hf_merge import merge_hf, add_connectors, CrossLinear  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("--members", required=True); p.add_argument("--kind", default="cross")
 p.add_argument("--r", type=int, default=64); p.add_argument("--steps", type=int, default=2000)
@@ -14,6 +14,7 @@ p.add_argument("--bs", type=int, default=8); p.add_argument("--T", type=int, def
 p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--out", default="/kaggle/working/hf_cross")
 p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT"); p.add_argument("--hours", type=float, default=8.5)
 p.add_argument("--mix", type=float, default=0.0, help="fraction of documents from the suite's TRAIN splits (e2d/bench_mix.py)")
+p.add_argument("--distill", type=float, default=0.0, help="weight of KL(ensemble || merged): the exact merge with connectors OFF is the teacher")
 p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
@@ -72,7 +73,14 @@ for step in range(a.steps):
     for _ in range(a.accum):
         x, y = next(it); x, y = x.to(dev), y.to(dev)
         with torch.autocast(dev, dtype=half, enabled=dev == "cuda"):
-            loss = F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), y.reshape(-1)) / a.accum
+            lg = big(x).logits.float().view(-1, big.config.vocab_size)
+            loss = F.cross_entropy(lg, y.reshape(-1))
+            if a.distill > 0:  # self-distillation: keep the ensemble's knowledge while the connectors adapt
+                CrossLinear.off = True
+                with torch.no_grad(): tl = F.log_softmax(big(x).logits.float().view(-1, big.config.vocab_size), -1)
+                CrossLinear.off = False
+                loss = loss + a.distill * F.kl_div(F.log_softmax(lg, -1), tl, log_target=True, reduction="batchmean"); del tl
+            loss = loss / a.accum
         scaler.scale(loss).backward()
     scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
     if (step + 1) % 100 == 0 or step + 1 == a.steps:

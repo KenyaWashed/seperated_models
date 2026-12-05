@@ -9,9 +9,9 @@ p.add_argument("--steps", type=int, default=1500); p.add_argument("--hours", typ
 p.add_argument("--limit", type=int, default=500); p.add_argument("--branch", default="ccr-930d032e-oleun3")
 p.add_argument("--mix", type=float, default=0.0); p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT")
 p.add_argument("--smoke", action="store_true", help="CPU kernel, tiny run (pipeline check)")
-p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); a = p.parse_args()
+p.add_argument("--distill", type=float, default=0.0); p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); a = p.parse_args()
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", a.name); os.makedirs(d, exist_ok=True)
-H = f"python scripts/gpu/heal_hf.py --members {a.members} --r {a.r} --bs 1 --T 1024 --accum 8 --mix {a.mix} --data {a.data}"
+H = f"python scripts/gpu/heal_hf.py --members {a.members} --r {a.r} --bs 1 --T 1024 --accum 8 --mix {a.mix} --data {a.data} --distill {a.distill}"
 if a.smoke: H = f"python scripts/gpu/heal_hf.py --members {a.members} --r 8 --bs 1 --T 128 --accum 1 --device cpu --val_tokens 4096"; a.steps, a.limit = 20, 16
 E = f"python scripts/gpu/evaluate.py {{m}} --limit {a.limit} --tasks {a.tasks} --out /kaggle/working/{{t}}.eval.json"
 evals = [("/kaggle/working/ens.pt", "ens"), ("/kaggle/working/cross.pt", "cross"), ("/kaggle/working/diag.pt", "diag")] + \
