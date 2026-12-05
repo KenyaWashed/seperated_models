@@ -685,3 +685,11 @@ Refs (same experts): flat pbus@128 H=600 **1.8775** (cost ~600 units), all-to-al
    nothing): with tiny experts (d=32), the useful capacity is GLOBAL low-rank reading, not local dense mixing. The K=4
    hierarchical win (Stage 69) came from healing wide experts (d=64) long; groups of d=32 experts stay weak (2.31+).
    (Stage 70a: g=4 / g=2 with 150+450 still running.)
+Stage 70a: hbus@4-150-450-128 1.918 (level-1 600 units + 450 bus) | hbus@2-150-450-128 1.945 (300 + 450).
+=> All four hierarchical-bus schedules (1.918-1.982) lose to the flat muP bus (1.878 at ~600 units). Spending budget on
+   local dense groups is worse than spending it on the global bus; more bus steps (450 vs 300) helps more than more group
+   steps. Design rule: at K=32 with tiny experts, compose FLAT with a global bus; hierarchy pays only when the groups are
+   strong (K=4, d=64: Stage 69).
+GPU (e2d-hfmerge v2, Qwen2.5-0.5B + Instruct): both heal processes died silently after the init eval (likely OOM:
+4x1024x151k fp32 logits); the ensemble eval OOMed at BoolQ (full-vocab log_softmax). Partial: ensemble ARC-C 28.2 / 33.4 (norm).
+Fixed (log_softmax only at continuation positions, token-budgeted eval batches, heal bs1 x accum8, log tails); v3 pushed.
