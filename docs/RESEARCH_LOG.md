@@ -766,3 +766,7 @@ embedding is shared and FROZEN during phase A (all experts read the same input c
   Hypothesis: learned byte embeddings collapse to few directions; frozen random ones stay full-rank and different
   across experts, which the connectors / joint heal can exploit. Next: T=1600 probe (does it survive longer
   training?), Kaggle Stages 83 (shared_io) and 84 (freeze_emb) at d=64.
+- Embedding diagnostics (seed 1, effective rank of emb.weight): per expert learned 28.4-29.6 / 32, frozen 31.5;
+  concatenated over 4 experts: freeze_emb 118.5 / 128, indep 97.4, same_init 85.2, shared_io 31.5. hier ranking
+  (fe < sio < si ~ ind) follows the PER-EXPERT rank, not cross-expert diversity. Learned emb rows are 2x larger
+  (0.24 vs 0.11).
