@@ -531,6 +531,33 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("btx"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
+            # attention, norms, head), keep their FFNs as a top-2 mixture of experts with a learned router, fine-tune all
+            # for H steps. Meaningful with a shared seed (--seed_steps); without one it is the 'naive' average.
+            class MoEBlock(torch.nn.Module):
+                def __init__(s_, base, fcs, prs, K_, top=2):
+                    super().__init__(); s_.b, s_.fcs, s_.prs, s_.top = base, torch.nn.ModuleList(fcs), torch.nn.ModuleList(prs), top
+                    s_.router = torch.nn.Linear(base.o.weight.shape[0], K_, bias=False); torch.nn.init.normal_(s_.router.weight, std=0.02)
+                def forward(s_, x):
+                    b = s_.b; B_, T_, D_ = x.shape
+                    q, k_, v = b.qkv(b.n1(x)).split(D_, -1); nh = D_ // b.hd
+                    q, k_, v = (t.view(B_, T_, nh, b.hd).transpose(1, 2) for t in (q, k_, v))
+                    x = x + b.o(F.scaled_dot_product_attention(q, k_, v, is_causal=True).transpose(1, 2).reshape(B_, T_, D_))
+                    h_ = b.n2(x); val, idx = s_.router(h_).topk(s_.top, -1); w_ = val.softmax(-1)
+                    out = 0
+                    for e, (fc_, pr_) in enumerate(zip(s_.fcs, s_.prs)):
+                        g_ = (w_ * (idx == e)).sum(-1, keepdim=True); out = out + g_ * pr_(F.gelu(fc_(h_)))
+                    return x + out
+            torch.manual_seed(a.seed + 7); m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+            avg = {kk: sum(q.state_dict()[kk] for q in S) / len(S) for kk in m.state_dict()}; m.load_state_dict(avg)
+            for l in range(a.L):
+                m.blocks[l] = MoEBlock(m.blocks[l], [copy.deepcopy(q.blocks[l].fc) for q in S], [copy.deepcopy(q.blocks[l].pr) for q in S], a.K)
+                m.blocks[l].b.fc = m.blocks[l].b.pr = None
+            big = m; res[meth + "_init"] = evaluate(big, vb)
+            res[meth + "_params"] = sum(q.numel() for q in big.parameters())
+            Hb = int(a.H * float(meth.split("@x")[1])) if "@x" in meth else a.H  # btx@x8: 8x longer fine-tune (~E2D heal FLOPs)
+            res[meth + "_steps"] = Hb
+            res[meth] = train(big, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, Hb // 5), log=log)
         elif meth.startswith("diloco@"):  # DiLoCo baseline (Douillard et al. 2023): K workers each train a COPY of the dense
             # merged-size model on their own shard; every Hin inner AdamW steps the outer Nesterov SGD (lr 0.7, momentum 0.9)
             # applies the averaged parameter delta. Same total FLOPs as dense_flop (= E2D), split over K workers.

@@ -136,6 +136,11 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 80: DiLoCo baseline (the direct low-communication competitor) at E2D's total FLOPs, K=4 workers, width-256 dense.
     # Same run args as s68_hier_K4 (heal_cross 1.9197, hier@1200-0 1.8926). Domain shards (as E2D) and iid.
     "e2d-s80": [("s80_diloco_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "dense_flop,diloco@50,diloco@25,diloco@50@iid")],
+    # Stage 81: BTX baseline (average non-FFN weights, FFNs -> top-2 MoE, fine-tune). Needs a shared seed: run with
+    # --seed_steps 750 (Branch setting) next to E2D on the SAME seeded experts; plus naive BTX on independent experts (s68).
+    # btx@x8 ~ E2D's heal FLOPs (a top-2 width-64 step costs ~1/8 of a width-256 step)
+    "e2d-s81": [("s81_btx_seed_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed_steps 750", "ens,heal_cross,hier@1200-0,btx,btx@x8"),
+                ("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "btx,btx@x8")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
