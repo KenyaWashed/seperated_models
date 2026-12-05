@@ -24,6 +24,7 @@ p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train o
 p.add_argument("--swap", action="store_true", help="hot-swap test: replace expert 0 by an independently trained one (other seed), no re-healing")
 p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
+p.add_argument("--snap", action="store_true", help="snapshot E2D: add each worker's T/2 checkpoint as an extra member")
 p.add_argument("--codist", type=int, default=1, help="phase A in R rounds with co-distillation from the previous round's exact merge"); p.add_argument("--codist_w", type=float, default=1.0)
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
@@ -50,7 +51,8 @@ def worker(k, rnd=0):
                 lg = (base + s_.m(x)) / (k + 1)
                 return lg if y is None else F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
-    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
+    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50,
+                on_step=(lambda st: torch.save(m.state_dict(), f"{OUT}/small{k}_mid.pt") if st + 1 == a.T // 2 else None) if a.snap else None)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
@@ -171,6 +173,14 @@ if __name__ == "__main__":
     res = json.load(open(f"{OUT}/res.json")) if os.path.exists(f"{OUT}/res.json") else {}
     def save(): json.dump(res, open(f"{OUT}/res.json", "w"), indent=1)
     S = load_smalls()
+    if a.snap:  # SNAPSHOT E2D: each worker's mid-training checkpoint is a free extra member (no extra phase-A FLOPs).
+        # Members are interleaved [final_0, mid_0, final_1, mid_1, ...] so that 'hier' pairs = the two snapshots of one worker
+        Mid = []
+        for k in range(a.K):
+            q = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); q.load_state_dict(torch.load(f"{OUT}/small{k}_mid.pt")); Mid.append(q)
+        res["ens4_final"] = evaluate(merge_width(S), vb); res["ens4_mid"] = evaluate(merge_width(Mid), vb)
+        res["mid_each"] = [evaluate(q, vb) for q in Mid]
+        S = [x for pair in zip(S, Mid) for x in pair]; a.K = 2 * a.K
     ps_small = S[0].nparams()
     res["small_each"] = [evaluate(m, vb) for m in S]; res["params_small"] = ps_small
     log(f"smalls {res['small_each']}")

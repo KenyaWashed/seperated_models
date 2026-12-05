@@ -130,6 +130,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # cross weights (p% of all-to-all; 38% ~ pbus@64 params) rewound to 0 and re-healed
     "e2d-s78": [("s39_bus_K8", K8, "gbus@64,gbus@128,lottery@38,lottery@10")],
     "e2d-s75b": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],  # rerun after the dispatch fix
+    # Stage 79: SNAPSHOT E2D: each worker's T/2 checkpoint is a free extra member (8 members from 4 workers, 0 extra phase-A
+    # FLOPs). hier pairs = (final, mid) of one worker. hier@600-0 (4 pairs x 600) = same FLOPs as K=4 hier@1200-0 (1.8926)
+    "e2d-s79": [("s79_snap_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --snap", "ens,hier@600-0,hier@1200-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

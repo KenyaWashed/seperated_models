@@ -20,7 +20,7 @@ def evaluate(model_or_fn, vb):
 
 
 def train(model, data, steps, bs=32, lr=3e-3, warm=50, vb=None, eval_every=0, params=None,
-          grad_hook=None, log=None, min_lr_frac=0.1, wd=0.0):
+          grad_hook=None, log=None, min_lr_frac=0.1, wd=0.0, on_step=None):
     params = list(params) if params is not None else [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=lr, betas=(0.9, 0.95), weight_decay=wd)  # params may be groups with "lr_mult"
     if params and isinstance(params[0], dict): params = [p for g in params for p in g["params"]]
@@ -36,6 +36,7 @@ def train(model, data, steps, bs=32, lr=3e-3, warm=50, vb=None, eval_every=0, pa
         if grad_hook: grad_hook()
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
+        if on_step: on_step(s)
         if vb is not None and eval_every and ((s + 1) % eval_every == 0 or s == steps - 1):
             model.eval(); v = evaluate(model, vb); model.train()
             hist.append((s + 1, v))
