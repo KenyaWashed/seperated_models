@@ -147,6 +147,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s83": [("s83_sharedio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@1200-0,pbus@64")],
     "e2d-s84": [("s84_freezeemb_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb", "ens,heal_cross,hier@1200-0,pbus@64")],
     "e2d-s85": [("s85_frozenio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@1200-0,pbus@64")],
+    # Stage 86: fixed interfaces (frozen emb + head) at K=8, d=64. Ref s74: heal_cross 1.8347, hier@2400-0 1.7324
+    "e2d-s86": [("s86_frozenio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@2400-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
