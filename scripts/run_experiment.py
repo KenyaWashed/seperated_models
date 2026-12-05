@@ -2,7 +2,7 @@
 Phase A (parallel, independent "Kaggle workers"): train K small GPTs on disjoint shards.
 Phase B: compose them with several methods and heal; compare with dense baselines.
 """
-import argparse, json, os, sys, time, math, copy
+import random, argparse, json, os, sys, time, math, copy
 import torch, torch.multiprocessing as mp
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from e2d import *
@@ -368,12 +368,15 @@ if __name__ == "__main__":
                 pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
                 hk, ps_ = cross_only(pm, 2) if hb == "hierc" else (None, None)  # hierx: full heal at level 1, cross-only at level 2
                 Dp = D
-                if hb == "hierd":  # DOMAIN-healed pairs: each pair heals only on its members' shards (keeps the
+                if hb.startswith("hierd"):  # hierd<p>: a fraction p (percent; default 100) of the batches from the pair's own shards  # DOMAIN-healed pairs: each pair heals only on its members' shards (keeps the
                     # pairs specialised, i.e. the ensemble gain Delta of the exact top merge large; Proposition 3)
                     class _Mix:
-                        def __init__(s_, ds): s_.ds, s_.t = ds, 0
-                        def batch(s_, bs, split="train"): s_.t += 1; return s_.ds[s_.t % len(s_.ds)].batch(bs, split)
-                    Dp = _Mix([Data(d=a.data_dir, seq=a.seq, shard=j, n_shards=a.K, shard_mode=a.shard, seed=700 + j) for j in (i, i + 1)])
+                        def __init__(s_, ds, p): s_.ds, s_.t, s_.p, s_.g = ds, 0, p, random.Random(900 + i)
+                        def batch(s_, bs, split="train"):
+                            if s_.g.random() >= s_.p: return D.batch(bs, split)
+                            s_.t += 1; return s_.ds[s_.t % len(s_.ds)].batch(bs, split)
+                    Dp = _Mix([Data(d=a.data_dir, seq=a.seq, shard=j, n_shards=a.K, shard_mode=a.shard, seed=700 + j) for j in (i, i + 1)],
+                              int(hb[5:] or 100) / 100)
                 h_ = train(pm, Dp, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log, grad_hook=hk, params=ps_)
                 res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
             big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
