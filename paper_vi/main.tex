@@ -1,0 +1,477 @@
+\documentclass[11pt]{article}
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newtheorem{menhde}{Mệnh đề}
+\theoremstyle{definition}
+\newtheorem{dinhnghia}{Định nghĩa}
+\newcommand{\E}{\textsc{E2D}}
+\usepackage{tcolorbox}
+\newenvironment{hop}[1]{\begin{tcolorbox}[colback=blue!5,colframe=blue!40!black,title={#1}]}{\end{tcolorbox}}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{\textbf{Ghép nhiều mô hình nhỏ thành một mô hình lớn}\\[4pt]
+\large Ensemble-to-Dense (\E{}) và ý tưởng ``cách sắp xếp chính là kiến trúc''\\[2pt]
+\normalsize Bản giải thích chi tiết bằng tiếng Việt cho người chưa từng đọc về chủ đề này}
+\author{Nhóm nghiên cứu E2D}
+\date{Bản nháp --- \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Huấn luyện một mô hình ngôn ngữ lớn thường cần nhiều GPU mạnh chạy đồng bộ với nhau trong thời gian dài. Bài viết này đi theo hướng ngược lại. Ta huấn luyện \emph{nhiều mô hình nhỏ một cách hoàn toàn độc lập}, chẳng hạn mỗi mô hình trong một phiên GPU miễn phí, không cần liên lạc với nhau, rồi \emph{ghép} chúng lại thành một mô hình lớn.
+Phép ghép \E{} có một tính chất đặc biệt: ngay sau khi ghép, mô hình lớn cho ra \emph{đúng y hệt} kết quả của việc lấy trung bình các mô hình nhỏ (một ``ensemble''). Sau đó chỉ cần huấn luyện thêm một chút (``healing'') để các mô hình nhỏ học cách ``nói chuyện'' với nhau.
+Tài liệu này giải thích từ đầu mọi khái niệm cần thiết: mô hình ngôn ngữ là gì, Transformer là gì, đo chất lượng bằng gì. Sau đó nó trình bày phép ghép, các chứng minh toán học, các thuật toán, và toàn bộ kết quả thí nghiệm, kể cả những ý tưởng \emph{không} thành công. Kết quả chính:
+(i) \E{} thắng mô hình lớn huấn luyện từ đầu với cùng lượng tính toán trong cả 11 cấu hình thử;
+(ii) \emph{cách nối} các mô hình nhỏ (ai đọc thông tin của ai) tuân theo một định luật đơn giản, ta dự đoán trước được;
+(iii) một ``bus'' dùng chung giúp nối $K$ mô hình với chi phí tăng tuyến tính theo $K$ thay vì $K^2$;
+(iv) lịch ``heal từng cặp thật lâu rồi ghép chính xác'' thắng cách heal phẳng 0.10 bit/byte ở $K{=}8$;
+(v) một mệnh đề toán học dùng bất đẳng thức Jensen giải thích vì sao lịch đó hiệu quả.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Câu chuyện mở đầu: vì sao lại ghép mô hình nhỏ?}
+
+Hãy tưởng tượng bạn muốn viết một cuốn bách khoa toàn thư, nhưng không có một học giả nào biết hết mọi thứ. Bạn có bốn người, mỗi người rảnh vài tiếng mỗi tối và ở bốn thành phố khác nhau. Một cách làm tự nhiên là giao cho mỗi người một mảng (lịch sử, toán, sinh học, văn học), để họ tự học độc lập, rồi cuối cùng mời cả bốn vào một hội đồng.
+
+Ở hội đồng, cách đơn giản nhất là \emph{bỏ phiếu}: mỗi người đưa ra câu trả lời rồi lấy trung bình. Trong học máy, cách này gọi là \textbf{ensemble}. Nó tốt hơn từng người riêng lẻ nhưng có một hạn chế lớn: các chuyên gia \emph{không bao giờ trao đổi suy nghĩ với nhau}. Nhà sử học không thể hỏi nhà toán học ``con số này có hợp lý không?'' trước khi trả lời.
+
+\E{} biến hội đồng bỏ phiếu thành \emph{một bộ não duy nhất}, trong đó mỗi chuyên gia vẫn giữ nguyên kiến thức của mình, nhưng có thêm các ``dây thần kinh'' nối sang chuyên gia khác. Lúc mới nối, các dây này có độ mạnh bằng 0, nên bộ não mới suy nghĩ y hệt hội đồng bỏ phiếu. Sau đó ta huấn luyện thêm một thời gian ngắn để các dây mạnh dần lên ở những chỗ có ích.
+
+\paragraph{Bối cảnh thực tế.} Các nền tảng miễn phí như Kaggle hay Google Colab cho mỗi người dùng nhiều \emph{phiên ngắn, nhỏ, tách biệt}: GPU 16\,GB, mỗi phiên tối đa 9--12 giờ, khoảng 30 giờ GPU mỗi tuần. Huấn luyện một mô hình lớn cần nhiều GPU chạy đồng bộ thì không làm được ở đây. Nhưng huấn luyện \emph{nhiều mô hình nhỏ, mỗi mô hình một phiên}, thì làm được. Câu hỏi nghiên cứu là:
+
+\begin{quote}\itshape
+Làm thế nào để biến nhiều lần huấn luyện mô hình nhỏ, rẻ và độc lập, thành một mô hình lớn có chất lượng bằng hoặc hơn mô hình lớn huấn luyện tập trung?
+\end{quote}
+
+\paragraph{Ý tưởng then chốt thứ hai: sắp xếp là kiến trúc.} Khi đã có cách ghép, một câu hỏi mới xuất hiện: \emph{nên nối ai với ai?} Mỗi chuyên gia đọc thông tin của tất cả những người khác, hay chỉ của hai người bên cạnh, hay qua một ``kênh phát thanh'' chung? Các công trình trước thường ghép theo một cách cố định. Ở đây ta coi \emph{cách sắp xếp và nối các mô hình nhỏ} là một chiều thiết kế kiến trúc riêng, đo đạc và tìm ra quy luật cho nó.
+
+%=====================================================================
+\section{Kiến thức nền cho người mới bắt đầu}
+
+Phần này dành cho bạn đọc chưa quen với học sâu. Nếu bạn đã biết Transformer, có thể bỏ qua và đến thẳng Mục~\ref{sec:ghep}.
+
+\subsection{Mô hình ngôn ngữ là gì?}
+Một \textbf{mô hình ngôn ngữ} làm đúng một việc: \emph{đoán ký tự (hoặc từ) tiếp theo}. Cho đoạn văn ``con mè'', mô hình đưa ra một bảng xác suất cho ký tự tiếp theo, ví dụ ``o'': 85\%, ``n'': 5\%, \ldots. Mọi khả năng ``thông minh'' của các mô hình như ChatGPT đều được xây trên việc đoán tiếp theo này, lặp lại hàng tỉ lần.
+
+\paragraph{Token và byte.} Văn bản phải được cắt thành các đơn vị nhỏ gọi là \textbf{token}. Trong các thí nghiệm nhỏ của chúng tôi, mỗi token là một \textbf{byte} (một ký tự ASCII), nên từ điển chỉ có $V=256$ phần tử. Các mô hình lớn như Qwen dùng từ điển khoảng $151\,000$ token, mỗi token thường là một phần của từ.
+
+\subsection{Logits, softmax và xác suất}
+Mô hình không trực tiếp xuất ra xác suất mà xuất ra một vector số thực $z\in\mathbb{R}^V$ gọi là \textbf{logits}. Mỗi số $z_v$ thể hiện ``độ tự tin'' rằng token tiếp theo là $v$. Để đổi thành xác suất, ta dùng hàm \textbf{softmax}:
+\begin{equation}
+p_v = \mathrm{softmax}(z)_v = \frac{e^{z_v}}{\sum_{u=1}^{V} e^{z_u}}.
+\end{equation}
+Các $p_v$ đều dương và cộng lại bằng 1. Logit nào lớn hơn thì xác suất lớn hơn.
+
+Ta cũng cần hàm \textbf{log-sum-exp}, gọi tắt là $\mathrm{lse}$:
+\begin{equation}
+\mathrm{lse}(z)=\log\sum_{u} e^{z_u},\qquad \log p_v = z_v - \mathrm{lse}(z).
+\end{equation}
+
+\subsection{Đo chất lượng: cross-entropy và bit/byte}
+Nếu token đúng là $y$, mô hình tốt sẽ cho $p_y$ lớn. Ta đo ``mức ngạc nhiên'' của mô hình bằng \textbf{cross-entropy}:
+\begin{equation}
+\ell(z,y) = -\log p_y = \mathrm{lse}(z) - z_y.
+\end{equation}
+Mô hình đoán chắc chắn đúng ($p_y=1$) có $\ell=0$; đoán sai càng tự tin thì $\ell$ càng lớn. Nếu dùng logarit cơ số 2 và trung bình trên mọi byte của tập kiểm tra, ta được \textbf{bit trên byte} (bpb):
+\begin{itemize}
+\item bpb $=8$: mô hình không biết gì, đoán đều trên 256 byte;
+\item bpb $\approx 2$: mô hình nhỏ của chúng tôi sau vài phút huấn luyện;
+\item bpb $\approx 1$: mô hình rất tốt trên mã nguồn.
+\end{itemize}
+Ý nghĩa trực giác: bpb là số bit cần để nén mỗi byte nếu dùng mô hình làm bộ nén. \textbf{Càng thấp càng tốt.} Một chênh lệch $0.1$ bpb là khá lớn ở quy mô của chúng tôi.
+
+\begin{hop}{Một tính chất quan trọng sẽ dùng về sau}
+Hàm $\ell(z,y)=\mathrm{lse}(z)-z_y$ là \emph{lồi} theo $z$: $\mathrm{lse}$ là hàm lồi, còn $-z_y$ là tuyến tính. ``Lồi'' nghĩa là đồ thị của nó cong lên như cái bát: giá trị tại trung điểm luôn nhỏ hơn hoặc bằng trung bình các giá trị hai đầu. Tính chất này sẽ giải thích vì sao lấy trung bình logits của nhiều mô hình luôn có lợi (Mục~\ref{sec:jensen}).
+\end{hop}
+
+\subsection{Transformer trong năm phút}
+Mọi mô hình trong bài này đều là \textbf{GPT}, một loại Transformer chỉ đọc từ trái sang phải. Cấu tạo của nó:
+
+\begin{enumerate}
+\item \textbf{Embedding.} Mỗi token $x_t$ được tra bảng thành một vector $h_t\in\mathbb{R}^d$, rồi cộng thêm một vector vị trí. Số $d$ gọi là \textbf{độ rộng} (width) của mô hình, ví dụ $d=64$.
+\item \textbf{$L$ khối (block) giống nhau}, mỗi khối gồm hai phần, đều có ``đường tắt'' (residual) $h\leftarrow h + f(h)$:
+  \begin{itemize}
+  \item \textbf{Attention}: mỗi vị trí nhìn lại các vị trí trước để thu thập thông tin. Ta tính ba phép chiếu tuyến tính $q=W_Q h$, $k=W_K h$, $v=W_V h$, gộp lại thành ma trận $W_{QKV}$. Vị trí $t$ chú ý đến vị trí $s\le t$ với trọng số $\mathrm{softmax}_s(q_t\cdot k_s/\sqrt{d_h})$, rồi nhân với ma trận đầu ra $W_O$. Attention thường chia thành nhiều \textbf{đầu} (head) độc lập.
+  \item \textbf{MLP}: $W_{\text{pr}}\,\mathrm{GELU}(W_{\text{fc}}h)$, trong đó $W_{\text{fc}}$ là ma trận $4d\times d$ và $W_{\text{pr}}$ là ma trận $d\times 4d$.
+  \end{itemize}
+  Trước mỗi phần có một lớp chuẩn hoá \textbf{RMSNorm}: $\mathrm{RMSNorm}(h)=g\odot h/\sqrt{\tfrac1d\sum_i h_i^2}$.
+\item \textbf{Đầu ra (head)}: sau khối cuối, một ma trận $U\in\mathbb{R}^{V\times d}$ biến $h_t$ thành logits $z_t=Uh_t$.
+\end{enumerate}
+
+Mỗi khối có khoảng $12d^2$ tham số trong các ma trận ($3d^2$ cho QKV, $d^2$ cho O, $4d^2$ cho fc, $4d^2$ cho pr). Nếu tăng gấp đôi độ rộng $d$, số tham số và lượng tính toán \emph{tăng gấp bốn}. Đây là lý do mô hình rộng rất đắt.
+
+\subsection{Huấn luyện, FLOPs và learning rate}
+\textbf{Huấn luyện} là lặp lại: lấy một lô (batch) văn bản, tính cross-entropy, tính \emph{gradient} (đạo hàm của loss theo từng tham số) bằng lan truyền ngược, rồi dịch tham số một bước nhỏ ngược hướng gradient. Chúng tôi dùng thuật toán \textbf{AdamW}. Độ dài bước gọi là \textbf{learning rate} (lr).
+
+\textbf{FLOPs} là số phép tính dấu phẩy động, thước đo ``tổng công sức'' bỏ ra. So sánh công bằng giữa hai phương pháp là so sánh \emph{cùng FLOPs}. Một bước huấn luyện tốn khoảng $6\times(\text{số tham số})\times(\text{số token})$ FLOPs. Ta cũng phân biệt FLOPs với \textbf{thời gian tuần tự} (wall-clock): mười máy chạy song song mỗi máy một giờ tốn cùng FLOPs với một máy chạy mười giờ, nhưng thời gian chờ chỉ bằng một phần mười.
+
+\subsection{Ensemble}
+Cho $K$ mô hình $f_1,\dots,f_K$ với logits $z_1,\dots,z_K$. \textbf{Ensemble logit} là mô hình có logits
+\begin{equation}
+\bar z = \frac1K\sum_{k=1}^K z_k .
+\end{equation}
+Ensemble thường tốt hơn từng thành viên vì lỗi của các thành viên khác nhau một phần và triệt tiêu nhau. Nhưng các thành viên chỉ gặp nhau ở \emph{câu trả lời cuối cùng}; chúng không chia sẻ các đặc trưng bên trong.
+
+%=====================================================================
+\section{Phép ghép chính xác \E{}}\label{sec:ghep}
+
+\subsection{Ý tưởng bằng hình ảnh}
+Giả sử có $K=2$ mô hình nhỏ, mỗi mô hình có ma trận $W_1, W_2$ kích thước $d\times d$. Ta tạo một mô hình rộng $2d$ với ma trận
+\begin{equation}
+W=\begin{pmatrix} W_1 & 0\\ 0 & W_2\end{pmatrix}.
+\end{equation}
+Ma trận này gọi là \textbf{khối đường chéo}. Nhân $W$ với vector $\binom{h_1}{h_2}$ được $\binom{W_1h_1}{W_2h_2}$: nửa trên của mô hình lớn chính là mô hình 1, nửa dưới chính là mô hình 2, chúng chạy song song mà không đụng nhau. Hai khối số 0 ngoài đường chéo là chỗ để \emph{nối}. Nếu khối trên bên phải khác 0, mô hình 1 sẽ ``đọc'' được đặc trưng của mô hình 2.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+\foreach \i in {0,1,2,3}{\fill[blue!35] (\i,3-\i) rectangle ++(1,1); \node at (\i+0.5,3.5-\i) {\small $W_{\the\numexpr\i+1\relax}$};}
+\foreach \i in {0,1,2,3}{\foreach \j in {0,1,2,3}{\ifnum\i=\j\else\fill[orange!25] (\j,3-\i) rectangle ++(1,1); \node at (\j+0.5,3.5-\i) {\tiny $C_{\the\numexpr\i+1\relax\the\numexpr\j+1\relax}{=}0$};\fi}}
+\draw[step=1,gray] (0,0) grid (4,4);
+\node[align=left,right] at (4.4,2) {\small \textcolor{blue!70!black}{xanh}: trọng số của chuyên gia (đã huấn luyện)\\ \small \textcolor{orange!80!black}{cam}: ``connector'' $C_{ij}$, chuyên gia $i$ đọc chuyên gia $j$\\ \small \phantom{cam: }khởi tạo bằng 0, sẽ học trong lúc healing};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Xây dựng chi tiết}
+Cho $K$ mô hình nhỏ cùng cấu hình (độ rộng $d$, $L$ khối). Mô hình ghép có độ rộng $D=Kd$ và được tạo như sau.
+\begin{enumerate}
+\item \textbf{Embedding:} nối các bảng embedding theo chiều đặc trưng: $E=[E_1,\dots,E_K]$, nên $h=(h^{(1)},\dots,h^{(K)})$ với $h^{(k)}$ đúng là trạng thái của mô hình $k$. Embedding vị trí cũng làm tương tự.
+\item \textbf{Mọi ma trận tuyến tính} ($W_{QKV},W_O,W_{\text{fc}},W_{\text{pr}}$) thành ma trận khối đường chéo $\mathrm{diag}(W_1,\dots,W_K)$. Riêng $W_{QKV}$ (gộp ba ma trận) được sắp theo từng ``khúc'' Q, K, V, sao cho đầu attention thứ $j$ của nhóm $k$ đúng là đầu $j$ của mô hình $k$.
+\item \textbf{RMSNorm theo nhóm (GroupRMSNorm):} chuẩn hoá \emph{riêng} từng lát $d$ chiều, không phải cả vector $Kd$ chiều. Đây là điểm mấu chốt: nếu chuẩn hoá chung, thống kê của mô hình này sẽ ảnh hưởng đến mô hình kia.
+\item \textbf{Đầu ra:} $U=[U_1,\dots,U_K]/K$, nên $Uh=\frac1K\sum_k U_kh^{(k)}$.
+\end{enumerate}
+
+\begin{menhde}[Phép ghép chính xác]\label{md:exact}
+Với cách xây dựng trên, với mọi đầu vào $x$,
+\[\mathrm{logits}_{\text{ghép}}(x)=\frac1K\sum_{k=1}^K \mathrm{logits}_{f_k}(x).\]
+\end{menhde}
+\begin{proof}[Ý chứng minh]
+Chứng minh bằng quy nạp theo khối rằng lát thứ $k$ của trạng thái ẩn luôn bằng trạng thái ẩn của mô hình $k$. Sau embedding thì đúng do cách nối. Trong một khối:
+(a) GroupRMSNorm chỉ dùng thống kê của từng lát, nên lát $k$ được chuẩn hoá y như trong mô hình $k$;
+(b) ma trận khối đường chéo biến lát $k$ chỉ bằng $W_k$;
+(c) mỗi đầu attention nằm gọn trong một nhóm, nên điểm attention của nhóm $k$ chỉ dùng $q,k,v$ của nhóm $k$;
+(d) GELU tác động từng phần tử, còn phép cộng residual giữ nguyên cấu trúc lát.
+Vậy giả thiết quy nạp đúng qua mọi khối. Cuối cùng, đầu ra là $\sum_k U_kh^{(k)}/K$, đúng bằng trung bình logits.
+\end{proof}
+Trên máy, sai số đo được tối đa là $6\times10^{-7}$ (float32), tức chỉ là sai số làm tròn.
+
+\paragraph{Vì sao chính xác lại quan trọng?} Vì mô hình ghép \emph{bắt đầu} từ ensemble, nên nó không bao giờ xuất phát tệ hơn ensemble. Nhiều phương pháp ghép khác (ví dụ lấy trung bình trọng số) làm hỏng mô hình ngay lúc ghép và phải tốn công sửa lại. Hơn nữa, \emph{mọi cách nối} (mọi tập con các khối cam được phép học) đều xuất phát từ cùng một điểm. Nhờ vậy khi so sánh các cách nối, khác biệt duy nhất là cách nối.
+
+\subsection{Healing: dạy các chuyên gia nói chuyện}
+Sau khi ghép, ta huấn luyện thêm $H$ bước trên toàn bộ dữ liệu, gọi là \textbf{healing}. Có hai biến thể chính:
+\begin{itemize}
+\item \textbf{Heal toàn phần (full)}: mọi tham số đều được học.
+\item \textbf{Heal chỉ kết nối (cross-only)}: \emph{đóng băng} các khối xanh (kiến thức của chuyên gia), chỉ học các khối cam (connector), cùng với norm và đầu ra. Về kỹ thuật, ta nhân gradient với một mặt nạ (mask) bằng 0 trên các khối xanh.
+\end{itemize}
+Thí nghiệm cho thấy heal chỉ kết nối thường tốt bằng hoặc hơn heal toàn phần với ngân sách ngắn: kiến thức của chuyên gia nên được giữ nguyên.
+
+\subsection{Thuật toán tổng thể}
+\begin{enumerate}[label=\textbf{Bước \arabic*.}]
+\item \textbf{Phase A (song song, không liên lạc).} Chia dữ liệu thành $K$ phần (theo chủ đề, ví dụ theo package mã nguồn). Trên $K$ máy độc lập, huấn luyện $K$ GPT nhỏ, mỗi mô hình $T$ bước trên phần của mình.
+\item \textbf{Ghép.} Thu các trọng số về một chỗ và dựng mô hình độ rộng $Kd$ theo Mệnh đề~\ref{md:exact}.
+\item \textbf{Phase B (healing).} Chọn cách nối (Mục~\ref{sec:topo}), rồi huấn luyện các connector $H$ bước trên toàn bộ dữ liệu.
+\end{enumerate}
+
+%=====================================================================
+\section{Kết quả chính: \E{} có tốt hơn huấn luyện mô hình lớn từ đầu không?}
+
+\paragraph{Thiết lập.} Để mọi thí nghiệm tái lập được trên CPU, chúng tôi huấn luyện mô hình ngôn ngữ mức byte trên 10.4\,MB mã nguồn Python (thư viện chuẩn CPython 3.13), chia train và validation theo file. Mặc định $K=4$ chuyên gia độ rộng $d=64$, $L=4$ khối, mỗi mô hình khoảng 0.24 triệu tham số, huấn luyện $T=1500$ bước. Mô hình ghép có độ rộng 256, khoảng 3.3 triệu tham số, heal $H=600$ bước.
+
+\paragraph{Các đối thủ (baseline).}
+\begin{itemize}
+\item \textbf{Dense-FLOP}: mô hình cùng kích thước với mô hình ghép, huấn luyện từ đầu với \emph{cùng tổng FLOPs} như Phase A + Phase B của \E{}.
+\item \textbf{Ensemble}: trung bình logits của các chuyên gia.
+\item \textbf{Heal-diag}: mô hình ghép được huấn luyện tiếp nhưng \emph{giữ các connector bằng 0}, tức chỉ tinh chỉnh từng chuyên gia trong ngữ cảnh chung. Đây là phép kiểm tra quan trọng: liệu lợi ích đến từ việc nối, hay chỉ do huấn luyện thêm?
+\end{itemize}
+
+\begin{table}[h]\centering
+\begin{tabular}{lc}
+\toprule
+Phương pháp & bpb (thấp hơn là tốt hơn) \\
+\midrule
+Mỗi chuyên gia nhỏ (trung bình) & 2.56 \\
+Ensemble 4 chuyên gia & 2.25 \\
+Dense-FLOP (mô hình lớn từ đầu, cùng FLOPs) & 2.104 \\
+Heal-diag (không có connector) & 2.020 \\
+\textbf{\E{}, heal chỉ kết nối} & \textbf{1.923} \\
+\E{}, heal toàn phần & 1.930 \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả chính ($K{=}4$, $T{=}1500$, $H{=}600$).}\label{tab:main}
+\end{table}
+
+\textbf{Đọc bảng:} \E{} tốt hơn mô hình lớn huấn luyện từ đầu 0.18 bpb với cùng lượng tính toán. Hơn nữa, phần lớn tính toán (Phase A) chạy song song trên các máy độc lập. Heal-diag thu được khoảng 70\% lợi ích; 0.10 bpb còn lại đến từ các connector. Như vậy \emph{việc nối thật sự có tác dụng}.
+
+\E{} thắng Dense-FLOP trong cả 11 cấu hình đã thử: các ngân sách khác nhau, hai tập dữ liệu (mã Python và mã \LaTeX{} 54\,MB), $K=2,4,8$, và quy mô 13 triệu tham số (1.502 so với 1.562).
+
+\begin{figure}[h]\centering\includegraphics[width=0.6\linewidth]{../paper/figures/fig_long.pdf}
+\caption{bpb theo tổng FLOPs. \E{} bắt đầu \emph{đúng} tại điểm ensemble ngay sau khi ghép, rồi vượt qua huấn luyện dense ở cùng FLOPs.}\end{figure}
+
+\subsection{Khi nào nhiều mô hình nhỏ thắng một mô hình nhỏ huấn luyện lâu hơn?}
+Một đối thủ mạnh hơn là \textbf{grow-from-one}: huấn luyện \emph{một} mô hình nhỏ $K$ lần lâu hơn (cùng FLOPs nhưng chạy tuần tự, mất $K$ lần thời gian), nhân bản nó $K$ lần, rồi heal giống \E{}. Kết quả cho thấy một \textbf{điểm giao nhau} (crossover):
+\begin{itemize}
+\item Ngân sách nhỏ ($T=1500$): grow-from-one thắng (1.867 so với 1.923), vì mô hình nhỏ còn xa mức bão hoà, huấn luyện lâu hơn vẫn có lợi nhiều.
+\item $T=3000$: hai cách hoà (1.793 so với 1.798).
+\item Ngân sách lớn ($T=6000$, $12000$): \E{} thắng (1.704 so với 1.743; 1.643 so với 1.700), vì một mô hình nhỏ đã \emph{bão hoà} (học thêm cũng không giỏi lên), còn nhiều chuyên gia độc lập mang thêm năng lực bổ sung cho nhau.
+\end{itemize}
+Bài học: \E{} phát huy khi mỗi máy có thể huấn luyện mô hình của mình gần đến giới hạn năng lực. Đây chính là tình huống của các phiên GPU miễn phí.
+
+%=====================================================================
+\section{Cách sắp xếp là kiến trúc: nên nối ai với ai?}\label{sec:topo}
+
+\subsection{Topology như một đồ thị}
+Với $K$ chuyên gia, có $K(K-1)$ khối cam. Ta mô tả cách nối bằng một \textbf{ma trận kề} $A\in\{0,1\}^{K\times K}$: $A_{ij}=1$ nghĩa là chuyên gia $i$ \emph{đọc} chuyên gia $j$, tức khối $C_{ij}$ được phép học trong mọi ma trận của mọi khối. Đây là một \textbf{đồ thị có hướng}. Một số đồ thị đã thử:
+\begin{itemize}
+\item \textbf{none}: không nối ai (tương đương heal-diag chỉ học norm/head);
+\item \textbf{ring} (vòng): mỗi người đọc hai người hàng xóm;
+\item \textbf{star} (sao): một trung tâm nối với tất cả;
+\item \textbf{hypercube} (siêu lập phương), \textbf{circulant}, \textbf{small-world}, \textbf{scale-free}, \textbf{de Bruijn}, \textbf{cây};
+\item \textbf{all} (đầy đủ): ai cũng đọc tất cả, đắt nhất ($K^2$ khối);
+\item \textbf{knowledge graph}: nối theo mức độ liên quan giữa các miền dữ liệu, đo bằng việc chuyên gia $j$ đoán tốt đến đâu trên dữ liệu của chuyên gia $i$.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={circle,draw,fill=blue!15,minimum size=5mm,inner sep=0pt,font=\scriptsize}]
+\begin{scope}
+\foreach \i in {0,...,7}{\node (r\i) at ({90-45*\i}:1.1) {\i};}
+\foreach \i in {0,...,7}{\pgfmathtruncatemacro\j{mod(\i+1,8)}\draw[<->,>=Stealth] (r\i)--(r\j);}
+\node[draw=none,fill=none] at (0,-1.6) {\small ring (vòng)};
+\end{scope}
+\begin{scope}[xshift=4cm]
+\node (c) at (0,0) {0};
+\foreach \i in {1,...,7}{\node (s\i) at ({90-360/7*(\i-1)}:1.1) {\i}; \draw[<->,>=Stealth] (c)--(s\i);}
+\node[draw=none,fill=none] at (0,-1.6) {\small star (sao)};
+\end{scope}
+\begin{scope}[xshift=8cm]
+\foreach \i in {0,...,7}{\node (a\i) at ({90-45*\i}:1.1) {\i};}
+\foreach \i in {0,...,7}{\foreach \j in {0,...,7}{\ifnum\i<\j\draw[gray!60] (a\i)--(a\j);\fi}}
+\node[draw=none,fill=none] at (0,-1.6) {\small all (đầy đủ)};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+\subsection{Định luật bậc cục bộ}
+Gọi $d_{\text{in}}(i)$ là \textbf{bậc vào} (số chuyên gia mà $i$ đọc) và $d_{\text{out}}(i)$ là \textbf{bậc ra} (số chuyên gia đọc $i$). Kết quả bất ngờ là chất lượng của mô hình ghép \emph{không} phụ thuộc vào các tính chất toàn cục của đồ thị (đường kính, độ phân cụm, ``thế giới nhỏ'', \ldots), mà gần như chỉ phụ thuộc vào bậc của từng đỉnh. Định nghĩa \textbf{khoảng cách còn lại} (gap) là phần lợi ích còn thiếu so với nối đầy đủ, chuẩn hoá về $[0,1]$. Ta tìm được
+\begin{equation}\label{eq:law}
+\text{gap} \approx \frac1K\sum_{i=1}^K\Big[\alpha\, e^{-a\, d_{\text{in}}(i)} + (1-\alpha)\, e^{-a\, d_{\text{out}}(i)}\Big],
+\qquad a\approx0.67,\ \alpha\approx0.77,\ R^2=0.93.
+\end{equation}
+\textbf{Đọc công thức:} mỗi khi một chuyên gia đọc thêm một người khác, phần lỗi còn lại của nó nhân với $e^{-0.67}\approx0.51$, tức \emph{giảm khoảng một nửa}. Việc \emph{đọc} (hệ số $\alpha=0.77$) quan trọng hơn việc \emph{được đọc} ($0.23$).
+
+\paragraph{Kiểm định tiền đăng ký.} Một định luật chỉ có giá trị nếu nó dự đoán được điều chưa thấy. Chúng tôi khớp định luật trên một tập đồ thị, \emph{ghi dự đoán lên git trước} rồi mới chạy các đồ thị mới (bistar, inheavy, outheavy). Thứ tự dự đoán đúng hoàn toàn, sai số trung bình 0.024. Ở quy mô mới $K=16$, đồ thị vòng được dự đoán 0.262 và đo được 0.261. Tuy nhiên ở $K=64$, dự đoán cho đồ thị vòng sai: định luật có giới hạn, chúng tôi ghi nhận thẳng thắn.
+
+\subsection{Hai hệ quả toán học}
+\begin{menhde}[Cân bằng bậc là tối ưu]
+Với tổng số cạnh $E$ cố định (tức $\sum_i d_{\text{in}}(i)=\sum_i d_{\text{out}}(i)=E$), vế phải của~\eqref{eq:law} nhỏ nhất khi mọi đỉnh có cùng bậc $E/K$.
+\end{menhde}
+\begin{proof}
+Hàm $u\mapsto e^{-au}$ lồi. Theo bất đẳng thức Jensen, $\frac1K\sum_i e^{-a d_i}\ge e^{-a\frac1K\sum_i d_i}=e^{-aE/K}$, dấu bằng khi mọi $d_i$ bằng nhau. Áp dụng cho cả bậc vào và bậc ra.
+\end{proof}
+Hệ quả: một đồ thị ``sao'' (một người đọc tất cả, những người khác chỉ đọc một) tệ hơn một vòng cùng số cạnh. Thực nghiệm xác nhận điều này.
+
+\begin{menhde}[Chi phí $O(K)$ là đủ]
+Muốn đạt gap $\le\varepsilon$, chỉ cần mỗi chuyên gia đọc $d^\ast=\lceil\ln(1/\varepsilon)/a\rceil$ người khác, một hằng số \emph{không phụ thuộc $K$}. Khi đó tổng số connector là $Kd^\ast=O(K)$ thay vì $K(K-1)=O(K^2)$.
+\end{menhde}
+Đây là lý do thực tiễn quan trọng: nối đầy đủ trở nên đắt kinh khủng khi $K$ lớn ($K=32$ cần 992 khối), trong khi đồ thị thưa với bậc cố định vẫn đủ tốt.
+
+%=====================================================================
+\section{Bus: một kênh phát thanh chung với chi phí tuyến tính}
+
+\subsection{Ý tưởng}
+Thay vì nối từng cặp, ta cho mọi chuyên gia dùng chung một \textbf{bus} hạng thấp $r$, giống một kênh phát thanh. Trong mỗi phép tuyến tính:
+\begin{enumerate}
+\item mỗi chuyên gia $j$ \emph{phát} một tín hiệu nhỏ $z_j=A_jx_j\in\mathbb{R}^r$ ($r$ nhỏ, ví dụ 64);
+\item mỗi chuyên gia $i$ \emph{nghe} tổng tín hiệu của những người khác và cộng vào đầu ra của mình:
+\begin{equation}
+y_i \mathrel{+}= B_i\Big(s\sum_{j\ne i} z_j\Big).
+\end{equation}
+\end{enumerate}
+$B_i$ khởi tạo bằng 0 nên mô hình vẫn đúng bằng ensemble lúc đầu. Mỗi người đọc tất cả người khác ($d_{\text{in}}=d_{\text{out}}=K-1$, tốt nhất theo định luật bậc), nhưng qua một kênh $r$ chiều, nên chi phí chỉ là $K\cdot r\cdot(d_{\text{in}}+d_{\text{out}})$ mỗi phép tuyến tính: \textbf{tuyến tính theo $K$}.
+
+\subsection{Hệ số đọc $s$ và quy tắc kiểu $\mu$P}
+Nếu $s=1$ (cộng nguyên tổng), khi $K$ lớn tín hiệu đọc được rất lớn và việc học không ổn định. Nếu lấy trung bình ($s=1/(K-1)$), tín hiệu lại quá nhỏ. Chúng tôi suy ra một quy tắc từ cách Adam cập nhật. Với Adam, mỗi phần tử của $B$ dịch một lượng gần như cố định mỗi bước (khoảng bằng lr), nên thay đổi của đầu ra tỉ lệ với $s\cdot\|\sum_j z_j\|\propto s\sqrt{(K-1)r}$ (tổng của $(K-1)r$ thành phần gần độc lập). Giữ đại lượng này không đổi khi đổi $K$ và $r$ cho ta
+\begin{equation}
+s=\frac{20}{\sqrt{(K-1)\,r}}\qquad(\text{bus ``pbus''}).
+\end{equation}
+Quy tắc được đăng ký trước rồi kiểm chứng: cùng một công thức cho kết quả tốt ở mọi $K\in\{8,16,32,64\}$ và mọi hạng $r$.
+
+\subsection{Kết quả}
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}
+\toprule
+& $K=8$ & $K=16$ & $K=32$ & $K=64$\\
+\midrule
+không nối (none) & 2.454 & -- & 2.255 & -- \\
+vòng (ring) & 2.157 & -- & 1.980 & 2.245\\
+nối đầy đủ (all) & 2.026 & 1.943 & 2.001 & 2.192\\
+\textbf{bus $\mu$P (pbus)} & 2.026 ($r{=}128$) & \textbf{1.935} ($r{=}128$) & \textbf{1.878} ($r{=}128$) & \textbf{2.069} ($r{=}64$)\\
+\bottomrule
+\end{tabular}
+\caption{bpb theo số chuyên gia $K$ (heal $H{=}600$ bước, chuyên gia đóng băng).}
+\end{table}
+Ở $K=64$, pbus với 4.2 triệu tham số kết nối thắng nối đầy đủ với 49.5 triệu tham số. Ở $K=32$, chi phí suy luận của bus hạng 64 chỉ bằng 11.5\% của nối đầy đủ. \textbf{Attention bus} là biến thể trong đó mỗi token tự chọn nghe ai nhiều hơn (một topology \emph{động} theo token). Nó thắng nối đầy đủ ngay từ $K=16$, nhưng tốn thêm khoảng 75\% chi phí.
+
+\paragraph{Nên đặt bus ở đâu?} Riêng đầu vào MLP ($W_{\text{fc}}$) đã cho 67\% lợi ích của bus với 31\% tham số. Tuy vậy, với cùng số tham số, trải bus đều khắp các phép tuyến tính vẫn không thua.
+
+%=====================================================================
+\section{Ghép theo cây và một mệnh đề về ``lợi ích tập thể''}\label{sec:jensen}
+
+\subsection{Ghép phân cấp}
+Phép ghép có thể lặp lại: ghép từng \emph{cặp} chuyên gia thành mô hình độ rộng $2d$, heal mỗi cặp, rồi ghép các cặp lại. Ghép cặp vẫn chính xác (sai số $2\times10^{-7}$). Lợi thế: một bước heal của cặp (độ rộng $2d$) chỉ tốn $(2/K)^2$ một bước heal của mô hình đầy đủ (độ rộng $Kd$), vì chi phí tỉ lệ với bình phương độ rộng, và các cặp heal \emph{song song} được.
+
+Lúc đầu, cách chia ``heal cặp 600 bước rồi heal toàn bộ 300 bước'' lại \emph{kém} hơn heal phẳng. Phân tích lịch heal cho thấy nguyên nhân: heal lại ở tầng trên làm hỏng những gì các cặp đã học. Lịch tốt nhất hoá ra rất đơn giản:
+
+\begin{hop}{Quy tắc lịch heal}
+Dồn toàn bộ ngân sách vào việc heal các nhóm nhỏ thật lâu (rẻ, song song), rồi ghép chính xác ở tầng trên và \emph{không heal thêm}.
+\end{hop}
+
+\begin{table}[h]\centering
+\begin{tabular}{llccc}
+\toprule
+$K$ & Phương pháp & FLOPs (quy ra bước phẳng) & Thời gian tuần tự & bpb\\
+\midrule
+4 & heal phẳng (cross) & 600 & 600 & 1.920\\
+4 & cặp 1200 bước + ghép chính xác & 600 & 300 & \textbf{1.893}\\
+\midrule
+8 & heal phẳng (cross) & 600 & 600 & 1.835\\
+8 & cặp 1200 bước + ghép chính xác & 300 & 75 & 1.847\\
+8 & cặp 2400 bước + ghép chính xác & 600 & 150 & \textbf{1.732}\\
+\bottomrule
+\end{tabular}
+\caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
+\end{table}
+
+\subsection{Mệnh đề lợi ích tập thể}
+Tại sao ghép chính xác mà không heal thêm lại tốt đến vậy? Câu trả lời là tính lồi của cross-entropy.
+
+\begin{menhde}[Ghép chính xác không bao giờ làm hại]\label{md:jensen}
+Cho $G$ nhóm với logits $z_1,\dots,z_G$ và phép ghép chính xác $\bar z=\frac1G\sum_g z_g$. Với mọi token đúng $y$:
+\[\ell(\bar z,y)\le\frac1G\sum_{g=1}^G\ell(z_g,y).\]
+Phần chênh lệch $\Delta=\frac1G\sum_g\mathrm{lse}(z_g)-\mathrm{lse}(\bar z)\ge0$ gọi là \textbf{lợi ích tập thể} (ensemble gain).
+\end{menhde}
+\begin{proof}
+$\ell(z,y)=\mathrm{lse}(z)-z_y$. Phần $-z_y$ tuyến tính nên trung bình của nó đúng bằng giá trị tại trung bình. Phần $\mathrm{lse}$ lồi, nên theo Jensen $\mathrm{lse}(\bar z)\le\frac1G\sum_g\mathrm{lse}(z_g)$. Trừ hai vế ta được bất đẳng thức, và hiệu chính là $\Delta$.
+\end{proof}
+
+\paragraph{Xấp xỉ bậc hai: $\Delta$ đo sự bất đồng.} Viết $z_g=\bar z+\varepsilon_g$ với $\sum_g\varepsilon_g=0$. Khai triển Taylor $\mathrm{lse}$ đến bậc hai quanh $\bar z$ (đạo hàm bậc nhất là $p=\mathrm{softmax}(\bar z)$, ma trận Hessian là $\mathrm{diag}(p)-pp^\top$):
+\begin{equation}
+\Delta\approx\frac12\cdot\frac1G\sum_g\mathrm{Var}_p(\varepsilon_g),\qquad \mathrm{Var}_p(\varepsilon)=\sum_v p_v\varepsilon_v^2-\Big(\sum_v p_v\varepsilon_v\Big)^2.
+\end{equation}
+Tức là $\Delta$ bằng một nửa \emph{độ bất đồng} giữa các nhóm, đo theo phân phối dự đoán của mô hình ghép. Bất đồng ở những token mà mô hình đã loại trừ thì không mang lại gì.
+
+\paragraph{Quy tắc kế toán.} Từ mệnh đề, loss của mô hình ghép bằng
+\[\text{loss ghép}=\text{loss trung bình của các nhóm}-\Delta.\]
+Thực nghiệm đo được $\Delta$ \emph{gần như không đổi} giữa các lịch heal (0.073--0.077 ở $K=4$; 0.111--0.115 ở $K=8$). Vì vậy mọi cải thiện có được \emph{rẻ} ở tầng cặp đều truyền nguyên vẹn lên mô hình cuối, cộng thêm $\Delta$ miễn phí. Ngược lại, heal toàn bộ ở tầng trên khiến các nhóm ``nghĩ giống nhau'' hơn, làm $\Delta$ giảm; nếu loss trung bình không giảm nhiều hơn phần $\Delta$ mất đi thì kết quả tệ hơn. Đây đúng là điều đã quan sát.
+
+\paragraph{Kiểm chứng: chuyên môn hoá tăng $\Delta$ nhưng không miễn phí.} Nếu mỗi cặp chỉ heal trên dữ liệu thuộc miền của chính mình, chúng bất đồng nhiều hơn và $\Delta$ tăng từ 0.078 lên 0.20, đúng như dự đoán. Nhưng mỗi cặp lại kém đi trên dữ liệu chung nhiều hơn thế, nên kết quả cuối tệ hơn 0.015. Trộn một phần dữ liệu miền (25--50\%) thì gần như hoà: hai đại lượng đánh đổi gần một-một.
+
+\paragraph{Giới hạn.} Ở $K=32$ với chuyên gia rất nhỏ ($d=32$), ghép theo nhóm rồi nối các nhóm bằng bus lại \emph{thua} một bus phẳng nối thẳng cả 32 chuyên gia (1.918--1.982 so với 1.878). Phân cấp chỉ có lợi khi các nhóm đủ mạnh.
+
+%=====================================================================
+\section{Tính mô-đun: thay một chuyên gia có được không?}
+Một ưu điểm mong muốn là \emph{thay thế} một chuyên gia (ví dụ khi có dữ liệu mới) mà không cần huấn luyện lại toàn bộ.
+\begin{itemize}
+\item \textbf{Expert dropout} (``composition khử nhiễu''): khi heal, thỉnh thoảng tắt ngẫu nhiên một chuyên gia. Khi một chuyên gia thật sự vắng mặt, mô hình chỉ thiệt ít hơn 3--5 lần.
+\item \textbf{Thay bằng chuyên gia huấn luyện lại độc lập} (seed khác): thiệt 0.11--0.18 bpb. Các connector đã học ``ngôn ngữ riêng'' của chuyên gia cũ: \emph{vắng mặt không giống thay thế}.
+\item \textbf{Thay bằng chuyên gia cũ được tinh chỉnh thêm} (``căn chỉnh''): chỉ thiệt 0.006--0.014. Heal lại connector 60 bước gỡ lại khoảng 75\% thiệt hại.
+\end{itemize}
+
+%=====================================================================
+\section{Ghép mô hình đã huấn luyện sẵn (quy mô 1 tỉ tham số)}
+Phép ghép áp dụng được cho các mô hình có sẵn trên mạng. Chúng tôi ghép Qwen2.5-0.5B với Qwen2.5-0.5B-Instruct thành một mô hình 1.33 tỉ tham số. Mô hình ghép chính xác lúc khởi tạo. Sau đó chúng tôi heal 70 triệu tham số connector hạng 64 trong 1500 bước trên WikiText-103, chạy trên 2 GPU T4 miễn phí của Kaggle.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Mô hình & ARC-C & ARC-E & WinoG & BoolQ & MMLU & HellaSwag\\
+\midrule
+Ensemble (ghép, chưa heal) & 33.4 & 64.2 & 56.2 & 68.4 & 46.2 & 52.4\\
++ connector chéo, heal trên WikiText & 31.6 & 60.8 & \textbf{59.0} & 65.4 & 38.0 & 46.8\\
++ chỉ khối chéo chính (đối chứng) & 29.8 & 61.0 & 57.0 & 62.8 & 36.8 & 45.8\\
+Qwen2.5-0.5B-Instruct & 33.4 & 63.4 & 57.4 & 67.6 & 45.2 & 51.2\\
+HRM-Text-1B (đối thủ tham chiếu) & 44.2 & 70.0 & 54.2 & 86.2 & 53.8 & 42.0\\
+\bottomrule
+\end{tabular}
+\caption{Độ chính xác (\%) trên 500 câu mỗi tác vụ.}
+\end{table}
+
+Ba bài học:
+(1) Chỉ cần ghép, chưa heal, mô hình đã bằng hoặc hơn thành viên tốt nhất ở 4/6 tác vụ.
+(2) Connector chéo thắng bản đối chứng cùng số tham số ở \emph{mọi} tác vụ: kết nối giữa các mô hình mang thông tin thật ở quy mô 1 tỉ tham số.
+(3) Heal trên dữ liệu hẹp gây ra \textbf{quên kiến thức} (MMLU giảm từ 46.2 xuống 38.0). Cách khắc phục đang thử là \emph{tự chưng cất} (self-distillation): khi tắt mọi connector, mô hình ghép chính là ensemble ban đầu, nên ta dùng chính nó làm ``thầy'' (thêm số hạng KL vào loss) mà không tốn thêm bộ nhớ cho một mô hình thầy riêng.
+So với HRM-Text-1B, chúng tôi hơn ở WinoGrande và HellaSwag nhưng còn kém ở ARC, BoolQ và MMLU. \textbf{Mục tiêu vượt HRM-Text-1B chưa đạt.}
+
+%=====================================================================
+\section{Những ý tưởng không thành công (và vì sao chúng vẫn quan trọng)}
+Báo cáo kết quả âm giúp người khác khỏi đi lại đường cũ. Các ý tưởng sau đã được thử cẩn thận và \emph{không} giúp, hoặc giúp rất ít:
+\begin{itemize}
+\item \textbf{Connector hạng thấp với chuyên gia được học}: tệ hơn connector đầy đủ hạng; đường nối cần đủ ``rộng''.
+\item \textbf{Phân nhánh từ một mô hình gốc chung} (kiểu BTM/BTX): chuyên gia giỏi hơn nhưng giống nhau hơn, nên ensemble gain nhỏ.
+\item \textbf{Định tuyến} (router chọn chuyên gia theo token) và \textbf{xếp chồng theo chiều sâu}: kém ghép theo chiều rộng.
+\item \textbf{Huấn luyện tuần tự kiểu boosting}: chuyên gia sau học phần mà chuyên gia trước sai. Kết quả tệ hơn huấn luyện độc lập.
+\item \textbf{Vòng lặp / tinh chỉnh câu trả lời nhiều vòng} (lấy cảm hứng từ diffusion và HRM): gần như không có tác dụng ở quy mô này.
+\item \textbf{Không gian làm việc chung} (global workspace, một dòng trạng thái chung xuyên qua các lớp): kém bus.
+\item \textbf{Bus phân cấp} ở $K=32$: thua bus phẳng.
+\item \textbf{Cho chuyên gia tự học thêm} khi heal bus (lr nhỏ 10 lần): hầu như không khác (1.876 so với 1.878).
+\end{itemize}
+
+%=====================================================================
+\section{Các ý tưởng mới đang thử nghiệm}
+\begin{enumerate}
+\item \textbf{Bus có cổng theo cặp (gbus).} Bus thường cho mọi người nghe \emph{cùng một tổng}. gbus cho mỗi cặp $(i,j)$ một vector cổng $G_{ij}\in\mathbb{R}^r$ (khởi tạo bằng 1), nên người nghe $i$ tự chỉnh mức nghe từng người $j$ trên từng kênh: $\text{đọc}_i=s\sum_{j\ne i}G_{ij}\odot z_j$. Đây là một topology \emph{học được và liên tục}, chỉ tốn thêm $K^2r$ số.
+\item \textbf{Connector xổ số (lottery).} Heal nối đầy đủ trong một thời gian ngắn, giữ $p\%$ trọng số kết nối thay đổi nhiều nhất, đặt chúng về 0 (mô hình lại đúng bằng ensemble), rồi heal lại chỉ trên các vị trí đó. Câu hỏi: dữ liệu có tự tìm ra cách nối thưa tốt hơn cấu trúc con người thiết kế (bus, đồ thị) không?
+\item \textbf{Đồng chưng cất theo vòng (E2D kiểu ``federated'').} Phase A chia thành $R$ vòng. Giữa các vòng, các máy chỉ trao đổi trọng số. Từ vòng 2, mỗi chuyên gia học thêm từ ensemble của vòng trước (ghép chính xác) trên dữ liệu của chính mình: $\text{loss}=\text{CE}+\lambda\,\mathrm{KL}(\text{ensemble}\,\|\,\text{chuyên gia})$. Bản đối chứng $\lambda=0$ tách riêng tác dụng của việc khởi động lại learning rate.
+\item \textbf{Phân cấp ba tầng} và \textbf{phân cấp ở $K=16$}: lợi thế của lịch phân cấp có tiếp tục tăng theo $K$ như lý thuyết dự đoán không?
+\end{enumerate}
+
+%=====================================================================
+\section{Tóm tắt các bài học thiết kế}
+\begin{enumerate}
+\item Ghép theo chiều rộng với ma trận khối đường chéo, RMSNorm theo nhóm và đầu ra chia $K$ cho ra \emph{đúng} ensemble. Mọi cách nối đều xuất phát từ cùng một điểm.
+\item Học các connector và giữ nguyên chuyên gia.
+\item Ai đọc ai quan trọng hơn số lượng connector. Hãy làm đồ thị cân bằng bậc; mỗi người đọc một số cố định người khác là đủ, nên chi phí là $O(K)$.
+\item Khi $K$ lớn, dùng bus $\mu$P với hệ số đọc $20/\sqrt{(K-1)r}$.
+\item Khi các nhóm đủ mạnh, heal nhóm nhỏ thật lâu rồi ghép chính xác, không heal thêm. Kiểm tra mọi can thiệp bằng đẳng thức ``loss ghép $=$ loss trung bình $-\Delta$''.
+\item Muốn thay được chuyên gia, hãy huấn luyện connector với expert dropout và thay bằng chuyên gia đã căn chỉnh.
+\end{enumerate}
+
+\section{Giới hạn}
+Phần lớn thí nghiệm ở quy mô nhỏ (hàng triệu tham số, dữ liệu mã nguồn 10\,MB) để chạy được trên CPU miễn phí. Ở $K=16$, heal cặp dài có thể đọc dữ liệu hai lượt. Định luật bậc sai ở $K=64$ cho đồ thị vòng. Kết quả trên mô hình 1 tỉ tham số mới là bước đầu, và vẫn kém HRM-Text-1B trên các tác vụ cần kiến thức. Mọi so sánh ``cùng FLOPs'' dùng mô hình chi phí tỉ lệ với bình phương độ rộng.
+
+\section{Tái lập}
+Toàn bộ mã nằm trong kho mã của dự án. Thí nghiệm mức byte chạy được trên CPU:
+\begin{verbatim}
+python scripts/run_experiment.py --name demo --K 4 --d 64 --h 2 \
+    --T 1500 --H 600 --methods ens,heal_cross,pbus@64,hier@1200-0
+\end{verbatim}
+Các phép ghép nằm trong \texttt{e2d/merge.py}, bus trong \texttt{e2d/bus.py}, ghép mô hình HuggingFace trong \texttt{e2d/hf\_merge.py}. Nhật ký đầy đủ mọi thí nghiệm có trong \texttt{docs/RESEARCH\_LOG.md}, lý thuyết trong \texttt{docs/THEORY.md}.
+
+\appendix
+\section{Bảng thuật ngữ}
+\begin{description}[style=nextline]
+\item[bpb (bit/byte)] Số bit trung bình để mã hoá một byte bằng mô hình; càng thấp càng tốt.
+\item[logits] Vector điểm số trước softmax.
+\item[ensemble] Trung bình dự đoán của nhiều mô hình.
+\item[ghép chính xác (exact merge)] Mô hình lớn có đầu ra đúng bằng ensemble lúc khởi tạo.
+\item[connector] Khối trọng số ngoài đường chéo, nối chuyên gia $i$ với $j$; khởi tạo bằng 0.
+\item[healing] Giai đoạn huấn luyện ngắn sau khi ghép.
+\item[topology / ma trận kề] Mô tả ai đọc ai.
+\item[bậc vào / bậc ra] Số người mà một chuyên gia đọc / số người đọc nó.
+\item[bus] Kênh hạng thấp dùng chung, chi phí tuyến tính theo $K$.
+\item[$\mu$P] Cách chọn hệ số để việc học ổn định khi đổi kích thước.
+\item[FLOPs] Tổng số phép tính; thước đo công sức tính toán.
+\item[$\Delta$ (ensemble gain)] Lợi ích miễn phí của phép trung bình logits, bằng nửa độ bất đồng giữa các nhóm.
+\item[Jensen] Với hàm lồi $\varphi$: $\varphi(\text{trung bình})\le\text{trung bình}(\varphi)$.
+\end{description}
+
+\end{document}
