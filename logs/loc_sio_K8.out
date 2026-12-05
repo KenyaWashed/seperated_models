@@ -1,0 +1,21 @@
+=== Sat Dec  5 16:29:57 2026 args {'name': 'loc_sio_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0,btx@x8', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 102s
+smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+ens: 3.1608907641595287 (3s)
+  step 60 train 2.845 val 3.0188 (18s)
+  step 120 train 2.809 val 2.8643 (36s)
+  step 180 train 2.490 val 2.6866 (54s)
+  step 240 train 2.281 val 2.5776 (72s)
+  step 300 train 2.284 val 2.5231 (91s)
+heal_cross: (300, 2.5230730789214872) (95s)
+  step 600 train 2.365 val 2.6480 (27s)
+  step 600 train 2.455 val 2.6253 (25s)
+  step 600 train 2.532 val 2.6138 (25s)
+  step 600 train 2.646 val 2.6348 (27s)
+hier@600-0: 2.5193914233834467 (106s)
+  step 480 train 2.710 val 2.9207 (39s)
+  step 960 train 2.277 val 2.6091 (77s)
+  step 1440 train 2.279 val 2.4439 (114s)
+  step 1920 train 2.126 val 2.3488 (150s)
+  step 2400 train 1.930 val 2.3091 (188s)
+btx@x8: (2400, 2.3090788328729484) (189s)

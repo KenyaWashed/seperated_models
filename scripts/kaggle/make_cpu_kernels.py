@@ -144,13 +144,15 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 82: SHARED RANDOM INIT (zero-cost inheritance): do experts that start from the same weights communicate better
     # through connectors? Same args as s68_hier_K4 (independent init: heal_cross 1.9197, hier@1200-0 1.8926)
     "e2d-s82": [("s82_sameinit_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --same_init", "ens,heal_cross,hier@1200-0,pbus@64")],
-    "e2d-s83": [("s83_sharedio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@1200-0,pbus@64")],
+    "e2d-s83": [("s83_sharedio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@1200-0,btx@x8")],
     "e2d-s84": [("s84_freezeemb_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb", "ens,heal_cross,hier@1200-0,pbus@64")],
     "e2d-s85": [("s85_frozenio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@1200-0,pbus@64")],
     # Stage 86: fixed interfaces (frozen emb + head) at K=8, d=64. Ref s74: heal_cross 1.8347, hier@2400-0 1.7324
     "e2d-s86": [("s86_frozenio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@2400-0")],
     # Stage 87: fixed interfaces at K=16 d=64. Ref s76b (independent): hier@4800-0 1.5867, hier@2400-0 1.7041
     "e2d-s87": [("s87_frozenio_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "hier@4800-0,hier@2400-0")],
+    # Stage 88: zero-cost inheritance + BTX at K=8 d=64 (refs: s74 indep heal_cross 1.8347 / hier 1.7324; s86 frozen IO hier 1.6978)
+    "e2d-s88": [("s88_sharedio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@2400-0,btx@x8")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

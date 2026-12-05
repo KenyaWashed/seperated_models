@@ -867,3 +867,8 @@ Pushed e2d-s87 (frozen IO K=16) and e2d-s75b (three-level hierarchy).
 independent 2.556 (E2D hier 2.590) | same_init 2.429 (E2D hier 2.589) | shared_io (same init + shared frozen emb)
 **2.362** (E2D hier 2.494; frozen-IO E2D 2.435). Zero-cost inheritance makes BTX-style weight averaging work
 WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP dense 2.671. K=8 check running.
+- K=8 (seed 0): BTX@x8 on independent experts 2.495 (E2D heal_cross 2.416); on shared_io experts **2.309**
+  (E2D shared_io heal_cross 2.523 / hier 2.519; frozen-IO E2D heal_cross 2.342). At K=8 BTX@x8 also costs ~5x fewer
+  FLOPs than E2D's width-256 healing (top-2 sparse count). Honest conclusion: when experts can share a (free) random
+  init and input code, averaging + MoE (BTX) beats concatenation and yields a K/2.. smaller model. E2D keeps the edge
+  only when experts share nothing. Kaggle s83 (K=4) and s88 (K=8) re-defined to test this at d=64.
