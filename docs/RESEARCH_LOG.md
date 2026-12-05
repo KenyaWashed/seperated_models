@@ -760,3 +760,9 @@ embedding is shared and FROZEN during phase A (all experts read the same input c
   same_init 2.586, shared_io **2.531** (-0.07). heal_cross (experts frozen) is worse with shared_io (2.69 vs 2.63)
   because its smalls are weaker; the gain appears only when pairs heal fully. Control running: `--freeze_emb`
   (each expert freezes its OWN random embedding) to separate "shared" from "frozen".
+- **Control `--freeze_emb` (each expert freezes its OWN random token embedding, independent init)**: heal_cross
+  2.614 / 2.610, hier@600-0 **2.491 / 2.487** (seeds 0/1; mean 2.489 vs indep 2.602, shared 2.531). So the gain is
+  from FREEZING the input interface, not from sharing it. Smalls are worse (3.32 vs 3.23) but merge better by 0.11.
+  Hypothesis: learned byte embeddings collapse to few directions; frozen random ones stay full-rank and different
+  across experts, which the connectors / joint heal can exploit. Next: T=1600 probe (does it survive longer
+  training?), Kaggle Stages 83 (shared_io) and 84 (freeze_emb) at d=64.
