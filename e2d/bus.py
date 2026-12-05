@@ -11,13 +11,17 @@ import torch.nn as nn
 
 
 class BusLinear(nn.Module):
-    def __init__(self, lin, K, r, chunks=1, mean=False):
+    def __init__(self, lin, K, r, chunks=1, mean=False, gated=False):
         super().__init__(); self.lin, self.K, self.r, self.c = lin, K, r, chunks
         self.scale = (K - 1) ** -0.5 if mean == "sqrt" else (1.0 / (K - 1) if mean else 1.0)  # mean: average of the others; sqrt: 1/sqrt(K-1)
         if mean == "mup": self.scale = 20.0 / ((K - 1) * r) ** 0.5  # muP-style: Adam's effective step ~ scale*sqrt((K-1)r) held at ~20
         self.din, self.dout = lin.in_features // K, lin.out_features // (K * chunks)
         self.A = nn.Parameter(torch.randn(K, r, self.din) / self.din ** 0.5)
         self.B = nn.Parameter(torch.zeros(chunks, K, self.dout, r))
+        # PAIR-GATED bus: reader i weights writer j's channel c by G[i, j, c] (init 1 = the plain bus). A continuous,
+        # learned topology with K^2 r scalars: between the bus (all gates equal) and all-to-all (per-pair full-rank).
+        self.G = nn.Parameter(torch.ones(K, K, r)) if gated else None
+        if gated: self.register_buffer("off", (1 - torch.eye(K))[:, :, None])
 
     @property
     def weight(self):  # so code that inspects .weight (masks, counts) still sees the frozen merged weight
@@ -26,17 +30,18 @@ class BusLinear(nn.Module):
     def forward(self, x):
         y = self.lin(x); s = x.shape[:-1]
         zk = torch.einsum("...kd,krd->...kr", x.view(*s, self.K, self.din), self.A)  # each expert writes
-        zc = (zk.sum(-2, keepdim=True) - zk) * self.scale                            # each reads the others' sum (or mean)
+        if self.G is not None: zc = torch.einsum("...jr,ijr->...ir", zk, self.G * self.off) * self.scale
+        else: zc = (zk.sum(-2, keepdim=True) - zk) * self.scale                      # each reads the others' sum (or mean)
         return y + torch.einsum("...kr,ckor->...cko", zc, self.B).reshape(*s, -1)
 
 
-def add_bus(big, K, r, mean=False, where=("qkv", "o", "fc", "pr")):
+def add_bus(big, K, r, mean=False, where=("qkv", "o", "fc", "pr"), gated=False):
     """Wrap the q/k/v, o, fc, pr linears named in `where` of a merged e2d GPT. Returns the bus parameters."""
     ps = []
     for b in big.blocks:
         for n, ch in (("qkv", 3), ("o", 1), ("fc", 1), ("pr", 1)):
             if n not in where: continue
-            m = BusLinear(getattr(b, n), K, r, ch, mean); setattr(b, n, m); ps += [m.A, m.B]
+            m = BusLinear(getattr(b, n), K, r, ch, mean, gated); setattr(b, n, m); ps += [m.A, m.B] + ([m.G] if gated else [])
     return ps
 
 

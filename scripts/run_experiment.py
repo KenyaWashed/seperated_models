@@ -24,6 +24,7 @@ p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train o
 p.add_argument("--swap", action="store_true", help="hot-swap test: replace expert 0 by an independently trained one (other seed), no re-healing")
 p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
+p.add_argument("--codist", type=int, default=1, help="phase A in R rounds with co-distillation from the previous round's exact merge"); p.add_argument("--codist_w", type=float, default=1.0)
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
@@ -31,8 +32,9 @@ logf = open(f"{OUT}/log.txt", "a")
 def log(s): print(s); logf.write(s + "\n"); logf.flush()
 
 
-def worker(k):
-    torch.set_num_threads(4 if a.boost else 1); torch.manual_seed(1000 * a.seed + k)
+def worker(k, rnd=0):
+    torch.set_num_threads(4 if a.boost else 1); torch.manual_seed(1000 * a.seed + k + 7919 * rnd)
+    if a.codist > 1: return codist_worker(k, rnd)
     if k < a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1, shard_mode=a.shard, seed=k)
     elif a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=k - a.generalist, n_shards=a.K - a.generalist, shard_mode=a.shard, seed=k)
     else: D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=k)
@@ -50,6 +52,35 @@ def worker(k):
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
     else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def codist_worker(k, rnd):
+    """CO-DISTILLATION ROUNDS (federated E2D): phase A is split into R rounds of T/R steps. Experts still train
+    independently and in parallel; between rounds they only exchange WEIGHTS. In round r > 0 each expert trains on its own
+    shard with CE + lambda * KL(ensemble_{r-1} || expert), where the teacher is the previous round's exact merge (logit
+    average). lambda = 0 isolates the effect of the restarted schedule."""
+    D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k + 100 * rnd)
+    m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); steps = a.T // a.codist
+    if rnd == 0: train(m, D, steps, bs=a.bs, lr=a.lr, warm=50)
+    else:
+        m.load_state_dict(torch.load(f"{OUT}/small{k}_r{rnd - 1}.pt"))
+        prev = []
+        for j in range(a.K):
+            q = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); q.load_state_dict(torch.load(f"{OUT}/small{j}_r{rnd - 1}.pt")); q.eval()
+            [p_.requires_grad_(False) for p_ in q.parameters()]; prev.append(q)
+        class CoD(torch.nn.Module):
+            def __init__(s_): super().__init__(); s_.m = m
+            def forward(s_, x, y=None):
+                lg = s_.m(x)
+                if y is None: return lg
+                loss = F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
+                if a.codist_w > 0:
+                    with torch.no_grad(): t = F.log_softmax(sum(q(x) for q in prev) / len(prev), -1).view(-1, lg.size(-1))
+                    loss = loss + a.codist_w * F.kl_div(F.log_softmax(lg, -1).view(-1, lg.size(-1)), t, log_target=True, reduction="batchmean")
+                return loss
+        train(CoD(), D, steps, bs=a.bs, lr=a.lr, warm=10, params=list(m.parameters()))
+    torch.save(m.state_dict(), f"{OUT}/small{k}_r{rnd}.pt")
+    if rnd == a.codist - 1: torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
 def expert_dropout(big, K, d, p=0.5):
@@ -131,8 +162,9 @@ if __name__ == "__main__":
             for k in range(a.K):
                 if not os.path.exists(f"{OUT}/small{k}.pt"): q = mp.Process(target=worker, args=(k,)); q.start(); q.join()
         else:
-            ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
-            [q.start() for q in ps]; [q.join() for q in ps]
+            for rnd in range(max(1, a.codist)):  # co-distillation rounds (1 round = the standard independent phase A)
+                ps = [mp.Process(target=worker, args=(k, rnd)) for k in range(a.K)]
+                [q.start() for q in ps]; [q.join() for q in ps]
         log(f"phase A done {time.time()-t:.0f}s")
     torch.set_num_threads(4)
     D = Data(d=a.data_dir, seq=a.seq, seed=a.seed + 7); vb = D.val_batches(bs=32, n=30)
@@ -314,12 +346,13 @@ if __name__ == "__main__":
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
                 swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
-        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@", "pbusf@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
+        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@", "pbusf@", "gbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
             if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean=True, **kw)
             if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="sqrt", **kw)
             if meth.startswith(("pbus@", "pbusf@")): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", **kw)
+            if meth.startswith("gbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", gated=True, **kw)
             ftune = meth.startswith("pbusf@")  # pbusf: experts ALSO adapt, at lr/10 (block-diagonal only; emb/pos frozen)
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
@@ -384,6 +417,30 @@ if __name__ == "__main__":
             res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / a.K + H2_}  # K/2 pairs x (2/K)^2
             res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
                          if H2_ > 0 else res[meth + "_init"])  # H2=0: just merge the healed pairs exactly
+        elif meth.startswith("lottery@"):  # LOTTERY CONNECTORS: heal all cross blocks for H/3 steps, keep the top-p% cross
+            # weights by |change| (per matrix), REWIND them to 0 (= exact ensemble again), re-heal H steps with that sparse mask
+            pct = float(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            w0 = {id(getattr(b_, n).weight): getattr(b_, n).weight.detach().clone() for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}
+            hk, ps_ = cross_only(big, a.K); h1 = max(1, a.H // 3)
+            res[meth + "_probe"] = train(big, D, h1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=h1, log=log, grad_hook=hk, params=ps_)
+            big2 = merge_width(S); masks = {}
+            for b1, b2 in zip(big.blocks, big2.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w1, w2 = getattr(b1, n).weight, getattr(b2, n).weight; off = offdiag_mask(w2, a.K, 3 if n == "qkv" else 1).bool()
+                    dlt = (w1.detach() - w0[id(w1)]).abs()[off]; kk = max(1, int(dlt.numel() * pct / 100))
+                    th = dlt.kthvalue(dlt.numel() - kk + 1).values
+                    masks[w2] = off & ((w1.detach() - w0[id(w1)]).abs() >= th)
+            big = big2; big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            # per-pair block density of the kept weights (layer 0, fc): which expert pairs did the lottery pick?
+            M0 = masks[big.blocks[0].fc.weight]; do_, di_ = M0.shape[0] // a.K, M0.shape[1] // a.K
+            res[meth + "_pair_density_fc0"] = [[round(M0[i * do_:(i + 1) * do_, j * di_:(j + 1) * di_].float().mean().item(), 3)
+                                                for j in range(a.K)] for i in range(a.K)]
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
         elif meth.startswith("hier3@"):  # THREE-level: pairs heal H1, merge to quads, quads heal H2, ONE exact merge of the quads
             H1_, H2_ = map(int, meth[6:].split("-")); assert a.K % 4 == 0
             pairs = []

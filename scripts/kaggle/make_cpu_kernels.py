@@ -120,6 +120,15 @@ STAGES = {  # kernel -> (run name, args, methods)
     # flat step; 8 pairs x 4800 = 600 flat-equiv. Refs at K=4: +0.027; K=8: +0.102 (hier@2400-0 1.732 vs flat 1.835)
     "e2d-s76a": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "heal_cross")],
     "e2d-s76b": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "hier@4800-0,hier@2400-0")],
+    # Stage 77: CO-DISTILLATION ROUNDS (federated E2D): phase A in 3 rounds; rounds 1-2 distil the previous round's exact
+    # merge into each expert on its own shard. lambda=0 controls for the restarted schedule. Ref (R=1, same args):
+    # s68_hier_K4 heal_cross 1.9197, hier@1200-0 1.8926
+    "e2d-s77": [("s77_cd1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --codist 3 --codist_w 1", "ens,heal_cross,hier@1200-0"),
+                ("s77_cd0", "--K 4 --d 64 --h 2 --T 1500 --H 600 --codist 3 --codist_w 0", "ens,heal_cross,hier@1200-0")],
+    # Stage 78: two NEW connector families at K=8 (s39 experts; refs all 2.0261, pbus@64 2.067, pbus@128 2.026, pbus@256 1.985):
+    # gbus = pair-gated muP bus (learned continuous topology, +K^2 r scalars); lottery@p = magnitude-pruned unstructured
+    # cross weights (p% of all-to-all; 38% ~ pbus@64 params) rewound to 0 and re-healed
+    "e2d-s78": [("s39_bus_K8", K8, "gbus@64,gbus@128,lottery@38,lottery@10")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
