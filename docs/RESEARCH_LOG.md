@@ -899,3 +899,8 @@ K=4: BTX on free shared-init experts matches seeded BTX (1.807) and beats E2D (b
 K=8: E2D hierarchical wins by 0.094, BUT btx@x8 used only ~21% of E2D's healing FLOPs at K=8 (top-2 count);
 Stage 89 runs btx@x40 (~equal FLOPs) with its eval curve. shared_io E2D ~ frozen-IO E2D at d=64 (1.846/1.840, 1.696/1.698).
 GPU: e2d-hfmerge (Qwen2.5 merge with self-distillation, v5) finally RUNNING since ~20:00.
+
+### Local: hybrid hbtx (BTX inside groups, exact merge of the groups), K=8 shared_io, T=800 seed 0 — NEUTRAL
+hbtx@4@x8 (2 groups of 4, 2400 steps each, parallel) 2.311; hbtx@2@x8 (4 groups of 2) 2.371; plain btx@x8 2.309.
+Grouping does not help BTX here; exact merging of BTX groups only adds ensemble gain that the shared trunk already
+captures. Not pursued further unless BTX degrades (long training / large K, see Stage 89).

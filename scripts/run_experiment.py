@@ -542,7 +542,7 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
-        elif meth.startswith("btx"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
+        elif meth.startswith("btx") or meth.startswith("hbtx@"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
             # attention, norms, head), keep their FFNs as a top-2 mixture of experts with a learned router, fine-tune all
             # for H steps. Meaningful with a shared seed (--seed_steps); without one it is the 'naive' average.
             class MoEBlock(torch.nn.Module):
@@ -559,16 +559,27 @@ if __name__ == "__main__":
                     for e, (fc_, pr_) in enumerate(zip(s_.fcs, s_.prs)):
                         g_ = (w_ * (idx == e)).sum(-1, keepdim=True); out = out + g_ * pr_(F.gelu(fc_(h_)))
                     return x + out
-            torch.manual_seed(a.seed + 7); m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
-            avg = {kk: sum(q.state_dict()[kk] for q in S) / len(S) for kk in m.state_dict()}; m.load_state_dict(avg)
-            for l in range(a.L):
-                m.blocks[l] = MoEBlock(m.blocks[l], [copy.deepcopy(q.blocks[l].fc) for q in S], [copy.deepcopy(q.blocks[l].pr) for q in S], a.K)
-                m.blocks[l].b.fc = m.blocks[l].b.pr = None
-            big = m; res[meth + "_init"] = evaluate(big, vb)
-            res[meth + "_params"] = sum(q.numel() for q in big.parameters())
-            Hb = int(a.H * float(meth.split("@x")[1])) if "@x" in meth else a.H  # btx@x8: 8x longer fine-tune (~E2D heal FLOPs)
-            res[meth + "_steps"] = Hb
-            res[meth] = train(big, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, Hb // 5), log=log)
+            def build_btx(Sg):
+                torch.manual_seed(a.seed + 7); m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+                avg = {kk: sum(q.state_dict()[kk] for q in Sg) / len(Sg) for kk in m.state_dict()}; m.load_state_dict(avg)
+                for l in range(a.L):
+                    m.blocks[l] = MoEBlock(m.blocks[l], [copy.deepcopy(q.blocks[l].fc) for q in Sg], [copy.deepcopy(q.blocks[l].pr) for q in Sg], len(Sg))
+                    m.blocks[l].b.fc = m.blocks[l].b.pr = None
+                return m
+            if meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
+                # in parallel), then the groups are composed by an EXACT merge (= logit average, no top-level healing)
+                g_ = int(meth.split("@")[1]); Hb = int(a.H * float(meth.split("@x")[1])); Ms = []
+                for gi in range(a.K // g_):
+                    mg = build_btx(S[gi * g_:(gi + 1) * g_]); res[f"{meth}_grp{gi}"] = train(mg, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=Hb, log=log)
+                    mg.eval(); Ms.append(mg)
+                res[meth + "_steps_per_group"] = Hb
+                res[meth] = evaluate(lambda x: sum(q(x) for q in Ms) / len(Ms), vb); big = Ms[0]
+            else:
+                big = build_btx(S); res[meth + "_init"] = evaluate(big, vb)
+                res[meth + "_params"] = sum(q.numel() for q in big.parameters())
+                Hb = int(a.H * float(meth.split("@x")[1])) if "@x" in meth else a.H  # btx@x8: 8x longer fine-tune (~E2D heal FLOPs)
+                res[meth + "_steps"] = Hb
+                res[meth] = train(big, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, Hb // 5), log=log)
         elif meth.startswith("diloco@"):  # DiLoCo baseline (Douillard et al. 2023): K workers each train a COPY of the dense
             # merged-size model on their own shard; every Hin inner AdamW steps the outer Nesterov SGD (lr 0.7, momentum 0.9)
             # applies the averaged parameter delta. Same total FLOPs as dense_flop (= E2D), split over K workers.
