@@ -889,3 +889,13 @@ quad healing HURTS) vs two-level hier@2400-0 **1.7324**. Mid-level healing does 
 lowest level and merge exactly above it. Pushed e2d-s83.
 - T=1600 seed-1 replicate: frozen-IO E2D heal_cross 2.295, hier **2.238**; shared_io hier 2.280, BTX@x8 2.253.
   Two-seed means at T=1600: frozen-IO E2D hier **2.236** vs shared_io BTX 2.267 (E2D ahead in both seeds, by 0.046/0.015).
+
+## Stages 83 + 88 (Kaggle): zero-cost inheritance (shared_io) at d=64, E2D vs BTX
+| | ens | heal_cross | hier | btx@x8 (4800 steps) |
+|---|---|---|---|---|
+| K=4 | 2.245 | 1.929 | 1.846 | **1.805** |
+| K=8 | 2.244 | 1.842 | **1.696** | 1.790 |
+K=4: BTX on free shared-init experts matches seeded BTX (1.807) and beats E2D (best frozen IO 1.840).
+K=8: E2D hierarchical wins by 0.094, BUT btx@x8 used only ~21% of E2D's healing FLOPs at K=8 (top-2 count);
+Stage 89 runs btx@x40 (~equal FLOPs) with its eval curve. shared_io E2D ~ frozen-IO E2D at d=64 (1.846/1.840, 1.696/1.698).
+GPU: e2d-hfmerge (Qwen2.5 merge with self-distillation, v5) finally RUNNING since ~20:00.
