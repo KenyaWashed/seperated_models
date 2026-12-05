@@ -748,3 +748,11 @@ Shared init is 0.03-0.035 better after healing. Part of that is better experts (
 (ensemble -> heal_cross) is also larger: 0.400 vs 0.385. The ensemble gain over the mean expert is unchanged (0.198 vs 0.201).
 So zero-cost "inheritance" (same random init, different data) does NOT reduce diversity and slightly helps
 communication. To be confirmed at d=64 on Kaggle (Stage 82).
+
+### Local quick test: shared frozen token embedding (`--shared_io`, Dec 5 11:00)
+Same setup as the same_init test (K=4, d=32, T=800, H=300, seed 0). `--shared_io` = same_init + the token
+embedding is shared and FROZEN during phase A (all experts read the same input coordinates).
+- v1 also froze the head: smalls could not train (7.14 bpb; a frozen random head gives near-uniform logits). Dropped.
+- v2 (embedding only): smalls 3.342, ens 3.149, heal_cross 2.738, **hier@600-0 2.568** (best of the three inits:
+  indep 2.613, same_init 2.582) although the smalls are the worst. ens->hier gain 0.58 vs 0.44-0.45.
+  A shared input language seems to make communication easier. Seed-1 replicate running; Kaggle Stage 83 queued.

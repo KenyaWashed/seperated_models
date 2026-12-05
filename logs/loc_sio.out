@@ -1,1 +1,13 @@
-=== Sat Dec  5 11:00:15 2026 args {'name': 'loc_sio', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+=== Sat Dec  5 11:02:49 2026 args {'name': 'loc_sio', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 50s
+smalls [3.353785186833598, 3.314262805476151, 3.3375087143594118, 3.3599246464351187]
+ens: 3.149404937218186 (2s)
+  step 60 train 2.888 val 3.0353 (7s)
+  step 120 train 2.925 val 2.9296 (14s)
+  step 180 train 2.632 val 2.8339 (22s)
+  step 240 train 2.493 val 2.7733 (28s)
+  step 300 train 2.485 val 2.7378 (36s)
+heal_cross: (300, 2.737810404676854) (38s)
+  step 600 train 2.333 val 2.6499 (26s)
+  step 600 train 2.530 val 2.6443 (26s)
+hier@600-0: 2.5679955320678656 (53s)

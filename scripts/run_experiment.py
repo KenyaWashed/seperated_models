@@ -25,7 +25,7 @@ p.add_argument("--swap", action="store_true", help="hot-swap test: replace exper
 p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
 p.add_argument("--same_init", action="store_true", help="all workers start from the same random init (zero-cost 'inheritance')")
-p.add_argument("--shared_io", action="store_true", help="same_init + FREEZE the shared embedding/pos/head in phase A: experts speak one residual 'language'")
+p.add_argument("--shared_io", action="store_true", help="same_init + FREEZE the shared token embedding in phase A: experts speak one residual 'language'")
 p.add_argument("--snap", action="store_true", help="snapshot E2D: add each worker's T/2 checkpoint as an extra member")
 p.add_argument("--codist", type=int, default=1, help="phase A in R rounds with co-distillation from the previous round's exact merge"); p.add_argument("--codist_w", type=float, default=1.0)
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
@@ -46,7 +46,7 @@ def worker(k, rnd=0):
     m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
     if a.same_init: torch.manual_seed(1000 * a.seed + k)  # ... but sees its own data order
     if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
-    if a.shared_io: [q_.requires_grad_(False) for q_ in (m.emb.weight, m.head.weight)]  # common, frozen coordinate system
+    if a.shared_io: [q_.requires_grad_(False) for q_ in (m.emb.weight,)]  # common, frozen input coordinate system (a frozen random head cannot train: v1 smalls 7.1 bpb)
     if a.boost and k > 0:  # experts 0..k-1 are frozen; only the new expert learns what the running ensemble misses
         prev = load_smalls(k)
         for q in prev: q.eval(); [p_.requires_grad_(False) for p_ in q.parameters()]
