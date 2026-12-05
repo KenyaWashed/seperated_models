@@ -820,3 +820,5 @@ Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
 Same args as s68_hier_K4 (independent: heal_cross 1.9197, hier@1200-0 1.8926). With `--freeze_emb`:
 ens 2.229, heal_cross **1.9109** (-0.009), hier@1200-0 **1.8528** (-0.040, best K=4 result so far), pbus@64 1.938.
 Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head) pushed 12:40.
+- Embedding-scale dose-response with frozen IO (seed 0; heal_cross / hier): std 0.02 2.607 / 2.439, **0.01 2.544 /
+  2.407**, 0.005 2.590 / 2.434 (frozen emb alone at 0.04: 2.699 / 2.565). Optimum near 0.01; the curve is shallow below 0.02.
