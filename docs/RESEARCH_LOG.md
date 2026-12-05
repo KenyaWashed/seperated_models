@@ -841,3 +841,10 @@ regime is unfavourable to it by design, but it is E2D's regime (tiny budget, rar
 hier@4800-0 (8 pairs x 4800 steps, = 600 flat-step FLOPs) **1.5867** (pairs 1.70-1.72); hier@2400-0 (= 300) 1.7041.
 Best number of the project. Scaling of hier at equal FLOPs (600): K=4 1.893, K=8 1.732, K=16 1.587.
 Flat K=16 reference (s76a) pushed 13:45, with s86 (frozen IO at K=8 d=64) and s81 (BTX).
+
+### Cross-expert linear readability (analysis/readability.py, seed-1 local experts, K=4 d=32)
+Ridge R^2 predicting expert j's per-layer hidden states from expert i's (mean over ordered pairs and 4 layers):
+independent 0.641, same_init 0.657, shared frozen emb 0.680, frozen head 0.596, frozen emb 0.579, frozen both 0.559.
+Opposite of the "readable features" hypothesis: fixed interfaces make experts LESS mutually predictable, i.e. more
+complementary, and lower R^2 goes with better merges (hier s1: 2.435 < 2.487 < 2.496 < 2.590), except the shared
+embedding (inputs coincide by construction). Papers updated: the mechanism is complementarity, not readability.
