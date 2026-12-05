@@ -693,3 +693,12 @@ Stage 70a: hbus@4-150-450-128 1.918 (level-1 600 units + 450 bus) | hbus@2-150-4
 GPU (e2d-hfmerge v2, Qwen2.5-0.5B + Instruct): both heal processes died silently after the init eval (likely OOM:
 4x1024x151k fp32 logits); the ensemble eval OOMed at BoolQ (full-vocab log_softmax). Partial: ensemble ARC-C 28.2 / 33.4 (norm).
 Fixed (log_softmax only at continuation positions, token-budgeted eval batches, heal bs1 x accum8, log tails); v3 pushed.
+### Stage 71 (K=4) — DOMAIN-healed pairs (hierd): test of Proposition 3's ensemble gain
+| schedule | pair val (full mix) | mean | merged | Delta |
+| hier@600-0 (pairs heal on all data) | 2.068 / 2.060 | 2.064 | 1.987 | 0.078 |
+| hierd@600-0 (pairs heal on own shards) | 2.125 / 2.264 | 2.195 | 2.005 | 0.190 |
+| hierd@1200-0 | 2.044 / 2.176 | 2.110 | 1.908 | 0.202 |   (hier@1200-0: 1.893, Delta 0.073)
+=> Proposition 3 holds quantitatively. Specialised pairs disagree more, so Delta rises 2.6x (0.078 -> 0.20). It does NOT
+   pay: each pair loses more on the full mixture (+0.05-0.13) than Delta gains, so the result is 0.015-0.018 worse.
+   Merged loss = mean - Delta is a clean accounting identity for designing schedules: an intervention helps only if
+   it moves (mean - Delta) down, and specialisation trades the two terms off almost one for one.
