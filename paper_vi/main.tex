@@ -442,25 +442,23 @@ Huấn luyện độc lập nghĩa là các chuyên gia không có gì chung. Mu
 \begin{enumerate}
 \item \textbf{Logits} (đồng chưng cất): thất bại, vì làm mất sự khác biệt giữa các chuyên gia.
 \item \textbf{Cùng một khởi tạo ngẫu nhiên}: miễn phí, trung tính đến hơi tốt (ghép phân cấp 2.586 so với 2.602).
-\item \textbf{Giao diện đầu vào đóng băng}: mỗi chuyên gia \emph{giữ nguyên} bảng embedding ngẫu nhiên ban đầu trong suốt phase A.
+\item \textbf{Giao diện cố định}: trong phase A, mỗi chuyên gia \emph{giữ nguyên} bảng embedding ngẫu nhiên ban đầu (giao diện vào) và/hoặc một head ngẫu nhiên (giao diện ra).
 \end{enumerate}
-Kết quả thứ ba đáng ngạc nhiên. Từng chuyên gia \emph{yếu hơn} (3.32 so với 3.23 bpb), nhưng sau khi ghép lại \emph{mạnh hơn rõ rệt}:
+Kết quả thứ ba đáng ngạc nhiên. Từng chuyên gia \emph{yếu hơn}, thậm chí rất yếu khi head bị đóng băng (4.8 so với 3.2 bpb, vì logits chỉ nằm trong một không gian con ngẫu nhiên $d$ chiều). Thế nhưng sau khi ghép, chúng lại \emph{mạnh hơn rõ rệt}. Bảng dưới là trung bình hai seed, $K=4$, $d=32$ (heal\_cross / ghép phân cấp):
 \begin{center}\small
 \begin{tabular}{lcc}
 \toprule
-Cách thừa hưởng & heal\_cross & ghép phân cấp \\
+ & head được học & head đóng băng \\
 \midrule
-Độc lập & 2.649 & 2.602 \\
-Cùng khởi tạo & 2.634 & 2.586 \\
-Cùng embedding đóng băng & 2.714 & 2.531 \\
-\textbf{Embedding riêng, đóng băng} & \textbf{2.612} & \textbf{2.489} \\
+embedding được học & 2.649 / 2.602 & 2.555 / 2.497 \\
+embedding đóng băng & 2.612 / 2.489 & 2.587 / \textbf{2.437} \\
 \bottomrule
 \end{tabular}
 \end{center}
-(Trung bình hai seed, $K=4$, $d=32$.) Kết quả vẫn đúng khi huấn luyện lâu gấp đôi (2.241 so với 2.330) và khi $K=8$ (2.457 so với 2.562).
+Hai giao diện cố định đều có ích, và gần như cộng dồn. Lợi thế tăng theo $K$: với $K=8$, đóng băng cả hai cho 2.342 / 2.417, so với 2.416 / 2.562. Kết quả vẫn đúng khi huấn luyện lâu gấp đôi (2.306 / 2.234 so với 2.330 / 2.330). Đối chứng: ghép các chuyên gia \emph{chưa huấn luyện} rồi heal chỉ được 3.52 / 3.24, nên lợi ích đến từ những gì thân mạng của chuyên gia đã học, không phải chỉ từ bước heal.
 
 \begin{hop}{Vì sao?}
-Embedding được học trên byte có xu hướng ``co lại'': hạng hiệu dụng (effective rank, số chiều thực sự được dùng) giảm từ 32 xuống khoảng 28.5. Embedding ngẫu nhiên đóng băng giữ đủ 31.5 chiều. Thứ tự của các mô hình ghép khớp với hạng của \emph{từng} chuyên gia, chứ không khớp với độ khác nhau \emph{giữa} các chuyên gia. Cách hiểu trực quan: khi ai cũng đọc đầu vào theo một ``bảng chữ cái'' cố định và đầy đủ, phần còn lại của mạng phải học cách diễn giải phong phú hơn, và về sau người khác đọc được nhiều hơn từ đó. Điều này mới được kiểm tra ở quy mô nhỏ; Kaggle Stage 83--84 sẽ kiểm tra ở $d=64$.
+Khi một chuyên gia được tự do học cả embedding lẫn head, thân mạng và hai giao diện của nó ``đồng thích nghi'': chúng tạo ra một ``phương ngữ riêng'' mà chỉ chính nó hiểu. Nếu giao diện bị cố định, thân mạng buộc phải tạo ra đặc trưng mà một bộ đọc ngẫu nhiên cũng đọc được. Những đặc trưng như vậy cũng dễ đọc hơn đối với \emph{người khác}: connector và head chung được heal sau khi ghép. Hai quan sát ủng hộ cách hiểu này. Dùng \emph{chung} một embedding đóng băng lại kém hơn mỗi người một embedding riêng (2.531), nên vấn đề không nằm ở việc chia sẻ. Embedding đóng băng ở thang lớn gấp đôi mất gần hết lợi ích (2.560), nên đầu vào cần đủ ``nhẹ'' để thân mạng tự quyết định cách biểu diễn. Cái giá phải trả: khi head bị đóng băng, ensemble không còn là một mô hình tốt và cũng không còn là một thầy giáo tốt. Đây mới là thí nghiệm quy mô nhỏ; Kaggle Stage 84--85 sẽ kiểm tra ở $d=64$.
 \end{hop}
 
 %=====================================================================

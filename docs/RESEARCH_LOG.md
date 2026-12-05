@@ -809,3 +809,6 @@ Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
 - Frozen IO robustness (seed 0): T=1600 heal_cross 2.306 / hier 2.234 (freeze_emb 2.308 / 2.241, indep 2.330 / 2.330);
   K=8 heal_cross **2.342** / hier **2.417** (freeze_emb 2.368 / 2.457, indep 2.416 / 2.562). Frozen IO >= freeze_emb
   everywhere; the gap over independent grows with K (hier -0.145 at K=8).
+- 2x2 factorial (K=4 d=32 T=800, mean of seeds 0/1; heal_cross / hier@600-0):
+  learned emb+head 2.649 / 2.602; frozen emb 2.612 / 2.489; frozen head 2.555 / 2.497; frozen both 2.587 / **2.437**.
+  Both fixed interfaces help; for hier the effects are roughly additive (-0.113, -0.105, both -0.165).
