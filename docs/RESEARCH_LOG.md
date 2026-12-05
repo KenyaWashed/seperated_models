@@ -862,3 +862,8 @@ smaller model; (2) without a shared seed, E2D with fixed interfaces wins; (3) a 
 (hier 1.834 vs 1.893), but costs a synchronised seed phase. BTX's fine-tune is sequential (4800 steps) while E2D's
 pairs heal in parallel (1200 sequential).
 Pushed e2d-s87 (frozen IO K=16) and e2d-s75b (three-level hierarchy).
+
+### Local: BTX with zero-cost inheritance (K=4 d=32 T=800, seed 1, btx@x8 = 2400 small-MoE steps ~0.83x E2D heal FLOPs)
+independent 2.556 (E2D hier 2.590) | same_init 2.429 (E2D hier 2.589) | shared_io (same init + shared frozen emb)
+**2.362** (E2D hier 2.494; frozen-IO E2D 2.435). Zero-cost inheritance makes BTX-style weight averaging work
+WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP dense 2.671. K=8 check running.

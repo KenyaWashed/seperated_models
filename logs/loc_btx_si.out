@@ -1,0 +1,8 @@
+=== Sat Dec  5 16:22:31 2026 args {'name': 'loc_si_s1', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': True, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.2425528276483138, 3.236619116624775, 3.218790707105733, 3.205953738597172]
+  step 480 train 2.653 val 2.8883 (22s)
+  step 960 train 2.549 val 2.6936 (44s)
+  step 1440 train 2.242 val 2.5470 (66s)
+  step 1920 train 2.208 val 2.4710 (86s)
+  step 2400 train 2.125 val 2.4289 (106s)
+btx@x8: (2400, 2.4288874738398287) (107s)
