@@ -73,13 +73,16 @@ for step in range(a.steps):
     for _ in range(a.accum):
         x, y = next(it); x, y = x.to(dev), y.to(dev)
         with torch.autocast(dev, dtype=half, enabled=dev == "cuda"):
-            lg = big(x).logits.float().view(-1, big.config.vocab_size)
-            loss = F.cross_entropy(lg, y.reshape(-1))
-            if a.distill > 0:  # self-distillation: keep the ensemble's knowledge while the connectors adapt
+            if a.distill > 0:  # self-distillation: keep the ensemble's knowledge while the connectors adapt.
+                # CE(y) + lam*KL(p_t || p) = (1+lam) * CE_soft(q) + const, q = (onehot(y) + lam*p_t)/(1+lam): ONE soft-target
+                # cross-entropy, teacher probabilities built in place (151k-vocab logits OOM otherwise)
                 CrossLinear.off = True
-                with torch.no_grad(): tl = F.log_softmax(big(x).logits.float().view(-1, big.config.vocab_size), -1)
+                with torch.no_grad():
+                    q = big(x).logits.float().view(-1, big.config.vocab_size).softmax(-1).mul_(a.distill)
+                    q.scatter_add_(1, y.reshape(-1, 1), torch.ones_like(y.reshape(-1, 1), dtype=q.dtype)).div_(1 + a.distill)
                 CrossLinear.off = False
-                loss = loss + a.distill * F.kl_div(F.log_softmax(lg, -1), tl, log_target=True, reduction="batchmean"); del tl
+                loss = (1 + a.distill) * F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), q); del q
+            else: loss = F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), y.reshape(-1))
             loss = loss / a.accum
         scaler.scale(loss).backward()
     scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
