@@ -910,3 +910,8 @@ ens 2.237, heal_cross 1.9133 (indep 1.9197), hier@1200-0 1.8787 (indep 1.8926), 
 the local probe. Ranking of free inheritance at d=64 (hier): independent 1.893 > same_init 1.879 > shared_io 1.846 >
 frozen IO 1.840.
 - GPU 21:51: e2d-hfmerge-q3 pushed (Qwen3-0.6B-Base + Qwen3-0.6B, mix 0.5, distill 1.0, WikiText-103, r64 / r128); e2d-hfmerge v5 (Qwen2.5 + self-distillation) running.
+
+## Stage 87 (Kaggle): fixed interfaces at K=16, d=64 — CONFIRMED, new best
+hier@4800-0 **1.5589** (independent 1.5867; pairs 1.67-1.70 vs 1.70-1.72), hier@2400-0 1.6708 (independent 1.7041).
+Fixed-interface gain at equal FLOPs (hier, d=64): K=4 0.052, K=8 0.035, K=16 0.028-0.033. Best number of the project:
+1.559 bpb (merged width 1024, 51M params) vs flat cross-healing 1.862 and the independent-expert hierarchy 1.587.
