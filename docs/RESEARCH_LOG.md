@@ -728,3 +728,5 @@ Pair vals 1.83-1.86 (mean 1.843); ensemble gain Delta = 0.111 (and 0.115 for the
    sequential time. At HALF the FLOPs it already matches flat (1.847 vs 1.835). The advantage GROWS with K: a
    width-2d pair step costs (2/K)^2 of a full step, so the same FLOPs buy K/2 times more pair-healing tokens per pair,
    and the exact top merge adds Delta ~0.11 for free (Proposition 3).
+GPU: e2d-experts-01 complete (gpt2s preset, d192 x 12, 2xT4): expert 0 val ppl 113.9, expert 1 val ppl 110.1. With experts
+2/3 (116/117) all four GPT-2-small-scale experts exist -> e2d-heal v4 pushed (K=4 merge to 768 x 12, heal_cross, eval vs GPT-2).
