@@ -3,7 +3,7 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
 \usepackage[numbers]{natbib}
 \newcommand{\E}{\textsc{E2D}}
-\title{Ensemble-to-Dense: Growing a Large Language Model from Independently Trained Small Models without a Scaffold}
+\title{Arrangement Is Architecture: Exact Composition of Independently Trained Language Models,\\ a Local Degree Law, and Linear-Cost Buses\\[4pt]\large (Ensemble-to-Dense, \E{})}
 \author{Anonymous}
 \date{Draft --- \today}
 \usepackage{amsthm}
@@ -256,8 +256,15 @@ At equal compute, the hub-and-spoke design still loses to uniform experts (best 
 
 Together, these results support the view that, once the experts are fixed, the arrangement is a first-class architectural choice. A good sparse arrangement is a far cheaper way to compose experts than the dense all-to-all merge.
 
+\section{Comparison with low-communication training (DiLoCo)}\label{sec:diloco}
+To compare directly with DiLoCo~\cite{douillard2023diloco}, $K{=}4$ workers each train a copy of the dense model of the merged size (width 256) on the same domain shards as the \E{} experts. Every $H_{\text{in}}$ inner AdamW steps, an outer Nesterov step (learning rate 0.7, momentum 0.9) applies the averaged parameter delta. The total FLOPs equal those of \E{} and of the dense-FLOP baseline. \emph{(Results for $H_{\text{in}}\in\{25,50\}$ and for iid shards are pending, Stage 80.)}
+
 \section{Related Work}
-Mixture of Training~\cite{sabry2026mot}; asynchronous mixtures and expert ensembles~\cite{li2022btm,filippova2024smalltalk,hdee2025}; MoE~\cite{fedus2022switch,sukhbaatar2024btx}; composition~\cite{bansal2024calm}; low-communication training~\cite{douillard2023diloco}; weight averaging~\cite{wortsman2022soups}; model growth~\cite{chen2016net2net,wang2023ligo}.
+\paragraph{Low-communication training.} DiLoCo~\cite{douillard2023diloco} and its variants~\cite{douillard2025streaming,jaghouar2024opendiloco} train \emph{one} model with many workers that synchronize only every few hundred inner steps. This cuts communication by orders of magnitude, and it scales at least as well as data parallelism~\cite{charles2025diloco}. DiLoCo is the most direct competitor to \E{}'s motivation. The difference is that \E{} needs \emph{no} synchronization until the end: workers may run at different times, on different accounts, with memory for one small model only, and a worker may even be replaced later (Section~\ref{sec:topo}). The price is that each worker trains a smaller model. We compare the two at equal FLOPs in Section~\ref{sec:diloco}.
+\paragraph{Expert composition and merging.} Branch-Train-Merge~\cite{li2022btm} trains domain experts from a shared seed and ensembles them, and shows that domain specialisation matters. BTX~\cite{sukhbaatar2024btx} turns such experts into a mixture of experts by merging non-FFN weights, which requires a shared seed. SmallTalk and HDEE~\cite{filippova2024smalltalk,hdee2025} route between independent experts. CALM~\cite{bansal2024calm} keeps two models frozen and learns cross-attention between them, the closest relative of our cross-only healing. Weight averaging and merging during pre-training~\cite{wortsman2022soups,li2025merging,kim2026mtm} need the models to share a basin. \E{} needs no shared seed or basin, because it merges by \emph{concatenation} rather than averaging.
+\paragraph{Function-preserving growth.} Net2Net~\cite{chen2016net2net}, composable expansions~\cite{gesmundo2023composable} and LiGO~\cite{wang2023ligo} grow \emph{one} model. LiGO learns the growth operator. \E{} is a function-preserving expansion of \emph{many} independently trained models. Its growth operator is fixed (block-diagonal), and what is learned afterwards is the connection topology. Lok~\cite{lok2026growth} argues that capacity added by growth and preservation of the learned function are distinct. We observe the same tension when healing pretrained checkpoints on a narrow corpus, which causes forgetting. The exact merge with the connectors switched off provides a free teacher against it.
+\paragraph{Mixture of Training and MoE.} MoT~\cite{sabry2026mot} reassembles blocks trained inside a pretrained scaffold of the target size, which we compare against directly (Stage 60). Sparse MoE~\cite{fedus2022switch,artetxe2022moe} reaches about $4\times$ the compute efficiency of dense models but is trained jointly. A bus-composed \E{} model is dense but costs $O(K)$ to connect.
+\paragraph{Data mixtures.} Workers train on different shards, so the mixture matters. Small proxy models can predict good mixtures~\cite{liu2025regmix}. In \E{}, the exact merge itself acts as such a proxy: its loss is the mean loss of the members minus a measurable ensemble gain (Proposition~3).
 
 \section{Practical recipe for free platforms}
 We release two scripts. \texttt{train\_worker.py} trains expert $k$ on shard $k$ in any free session and saves a checkpoint. \texttt{merge\_and\_heal.py} loads the $K$ checkpoints, merges them exactly, and heals.
@@ -266,8 +273,8 @@ Workers can run in different sessions, on different days, or on different accoun
 Only phase B needs memory for the merged model, and it is short.
 
 \section{Limitations}
-Our experiments are at a very small scale (up to 13M parameters, CPU, byte-level code LM), so results may not transfer to billion-parameter models.
-The merged model has $K^2\times$ per-layer parameters, so inference is more expensive than for any single expert.
+Most experiments are at a very small scale (up to 13M parameters, CPU, byte-level code LM). Our only billion-parameter result is a merge of two pretrained checkpoints, and it still trails HRM-Text-1B on knowledge tasks.
+A fully connected merge has $K^2\times$ per-layer parameters, so inference costs more than for any single expert. The $\mu$P bus reduces the cost of the connections to $O(K)$ (11.5\% of all-to-all at $K{=}32$), but the merged model is still $K$ experts wide.
 Our dense baselines are compared at equal FLOPs, but \E{}'s phase A is cheaper in \emph{memory} and needs no communication, which is the practical advantage on free platforms. A full accounting should also weigh the merged model's $K^2$ parameter growth.
 
 \bibliographystyle{plainnat}

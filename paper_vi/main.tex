@@ -414,6 +414,12 @@ Ba bài học:
 So với HRM-Text-1B, chúng tôi hơn ở WinoGrande và HellaSwag nhưng còn kém ở ARC, BoolQ và MMLU. \textbf{Mục tiêu vượt HRM-Text-1B chưa đạt.}
 
 %=====================================================================
+\section{So sánh với các hướng khác trong literature}
+\paragraph{DiLoCo: đối thủ trực tiếp.} DiLoCo huấn luyện \emph{một} mô hình bằng nhiều máy. Mỗi máy tự chạy vài trăm bước rồi mới đồng bộ một lần (lấy trung bình phần thay đổi của tham số, cập nhật bằng Nesterov ở ``vòng ngoài''). Nhờ vậy nó giảm lượng giao tiếp hàng trăm lần mà vẫn giữ chất lượng. Khác biệt của \E{} là nó \emph{không cần đồng bộ lần nào} cho đến cuối: các máy có thể chạy khác ngày, khác tài khoản, mỗi máy chỉ cần bộ nhớ cho một mô hình nhỏ, và có thể thay một chuyên gia sau này. Cái giá là mỗi máy chỉ huấn luyện một mô hình nhỏ. Chúng tôi đang chạy so sánh trực tiếp ở cùng FLOPs (Stage 80): 4 máy, mỗi máy huấn luyện bản sao mô hình dense rộng 256 trên đúng shard dữ liệu của chuyên gia \E{}, đồng bộ mỗi 25 hoặc 50 bước.
+\paragraph{BTM/BTX.} Branch-Train-Merge cho thấy chuyên môn hoá theo miền là quan trọng. BTX ghép các chuyên gia thành mixture-of-experts, nhưng cần một mô hình gốc chung để lấy trung bình các trọng số không phải FFN. \E{} không cần mô hình gốc chung vì nó ghép bằng cách \emph{nối} chứ không lấy trung bình.
+\paragraph{Net2Net, LiGO.} Các phương pháp này làm lớn \emph{một} mô hình mà vẫn bảo toàn hàm; LiGO còn học cả phép mở rộng. \E{} mở rộng từ \emph{nhiều} mô hình độc lập, với phép mở rộng cố định (khối đường chéo), còn thứ được học sau đó là topology kết nối.
+\paragraph{Năng lực thêm vào và hàm đã học.} Một nghiên cứu gần đây (Lok, 2026) chỉ ra rằng ``thêm năng lực'' và ``giữ nguyên hàm đã học'' là hai chuyện khác nhau. Chúng tôi gặp đúng hiện tượng này khi heal mô hình Qwen trên dữ liệu hẹp (MMLU giảm). Cách chữa là dùng chính mô hình ghép khi tắt connector làm thầy.
+
 \section{Những ý tưởng không thành công (và vì sao chúng vẫn quan trọng)}
 Báo cáo kết quả âm giúp người khác khỏi đi lại đường cũ. Các ý tưởng sau đã được thử cẩn thận và \emph{không} giúp, hoặc giúp rất ít:
 \begin{itemize}
