@@ -756,3 +756,7 @@ embedding is shared and FROZEN during phase A (all experts read the same input c
 - v2 (embedding only): smalls 3.342, ens 3.149, heal_cross 2.738, **hier@600-0 2.568** (best of the three inits:
   indep 2.613, same_init 2.582) although the smalls are the worst. ens->hier gain 0.58 vs 0.44-0.45.
   A shared input language seems to make communication easier. Seed-1 replicate running; Kaggle Stage 83 queued.
+- Seed-1 replicate (hier@600-0): indep 2.590, same_init 2.589, **shared_io 2.494**. Two-seed means: indep 2.602,
+  same_init 2.586, shared_io **2.531** (-0.07). heal_cross (experts frozen) is worse with shared_io (2.69 vs 2.63)
+  because its smalls are weaker; the gain appears only when pairs heal fully. Control running: `--freeze_emb`
+  (each expert freezes its OWN random embedding) to separate "shared" from "frozen".
