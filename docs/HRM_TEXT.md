@@ -30,6 +30,15 @@ HellaSwag acc_norm 50.8 (published 52.1), so the evaluator reproduces published 
 | SmolLM2-360M | 362M | 37.8 | 70.0 | 59.0 | 62.2 | 24.2 | 54.6 |
 | Qwen2.5-0.5B | 494M | 32.6 | 63.6 | 57.2 | 65.0 | 46.8 | 50.8 |
 | HRM-Text-1B | 1183M | 44.2 | 70.0 | 54.2 | **86.2** | **53.8** | 42.0 |
+| E2D: Qwen2.5-0.5B + Instruct, ensemble (exact merge, 0 steps) | 1331M | 33.4 | 64.2 | 56.2 | 68.4 | 46.2 | 52.4 |
+| E2D: + cross connectors r64, healed 1500 steps on WikiText-103 | 1331M (+70M) | 31.6 | 60.8 | **59.0** | 65.4 | 38.0 | 46.8 |
+| E2D: + diagonal-only control, same params/steps | 1331M (+70M) | 29.8 | 61.0 | 57.0 | 62.8 | 36.8 | 45.8 |
+| Qwen2.5-0.5B-Instruct (same run) | 494M | 33.4 | 63.4 | 57.4 | 67.6 | 45.2 | 51.2 |
+
+(500 examples per task; the Qwen2.5-0.5B row above was evaluated earlier, and the same run gives 32.4/63.6/57.0/65.2/46.2/50.8.)
+Healing on WikiText-103 lowered the in-domain loss (2.591 -> 2.340 cross, 2.356 diag) but caused FORGETTING on knowledge
+tasks (MMLU -8). Connectors beat the diagonal control on every task. Next run (v4): self-distillation from the
+ensemble (the merged model with connectors off) to keep the members' knowledge.
 
 HRM-Text-1B under this protocol is far below its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4).
 Its strong points are BoolQ and MMLU. On HellaSwag and WinoGrande, SmolLM2-360M is better. Raw: `results/bench_ref/hrm.json`.

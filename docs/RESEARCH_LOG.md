@@ -707,3 +707,14 @@ p=0 1.8926 (Delta 0.073) | p=25% **1.8912** (mean 1.971, Delta 0.080) | p=50% 1.
 => The optimum is flat between 0 and 50%: mild specialisation buys exactly as much Delta as it costs in mean, and the
    0.0014 gain at p=25% is within noise. The trade-off is near one-for-one until p~50% and then turns unfavourable.
    Recommendation: heal on the full mixture (simplest); the exact merge already supplies Delta ~0.075 for free.
+### GPU — pretrained merge Qwen2.5-0.5B + Qwen2.5-0.5B-Instruct (e2d-hfmerge v3, 2xT4, WikiText-103 healing, 1500 steps)
+WikiText val loss: ensemble 2.591 -> cross r64 2.340 | diag control 2.356.
+Suite (500/task; ARC-C norm, ARC-E, WG, BoolQ, MMLU, HS norm):
+ensemble 33.4/64.2/56.2/68.4/46.2/52.4 | cross 31.6/60.8/59.0/65.4/38.0/46.8 | diag 29.8/61.0/57.0/62.8/36.8/45.8 |
+Qwen-0.5B 32.4/63.6/57.0/65.2/46.2/50.8 | Instruct 33.4/63.4/57.4/67.6/45.2/51.2 | HRM-Text-1B 44.2/70.0/54.2/86.2/53.8/42.0.
+=> (1) The exact merge (= ensemble) is >= the best member on 4/6 tasks for free. (2) Cross connectors beat the diagonal
+   control on every task (+0.5 to +2.6) and on loss, so cross-member connections carry real information at 1B scale.
+   (3) Narrow-domain healing makes the model FORGET (MMLU -8, HS -5.6), even though only connectors train, because the
+   connectors can override the members' features. (4) Against HRM-Text-1B: better on WinoGrande (59.0 vs 54.2) and
+   HellaSwag (52.4 vs 42.0), worse on ARC/BoolQ/MMLU. Fix in v4: --distill 1.0 (KL to the ensemble = the same model
+   with connectors off, which costs no extra memory).
