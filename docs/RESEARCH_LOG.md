@@ -730,3 +730,6 @@ Pair vals 1.83-1.86 (mean 1.843); ensemble gain Delta = 0.111 (and 0.115 for the
    and the exact top merge adds Delta ~0.11 for free (Proposition 3).
 GPU: e2d-experts-01 complete (gpt2s preset, d192 x 12, 2xT4): expert 0 val ppl 113.9, expert 1 val ppl 110.1. With experts
 2/3 (116/117) all four GPT-2-small-scale experts exist -> e2d-heal v4 pushed (K=4 merge to 768 x 12, heal_cross, eval vs GPT-2).
+### Stage 72 (K=32) — muP bus with experts adapting at lr/10 (pbusf) and the rank law
+pbusf@128 1.8756 vs frozen-expert pbus@128 1.8775 (no gain: the experts do not need to move, the bus does the work) |
+pbus@256 1.8577 (vs sbus@256 1.8554). muP-bus rank law at K=32: r128 1.878 -> r256 1.858 (-0.020 per doubling).

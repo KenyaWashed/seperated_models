@@ -116,6 +116,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 75: THREE-level hierarchy at K=8 (d=64): pairs -> quads (healed) -> exact merge. Equal FLOPs (600):
     # H1/4 + H2/2 = 600. Ref: hier@2400-0 1.7324, flat heal_cross 1.8347 (s74_K8_d64)
     "e2d-s75": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],
+    # Stage 76: does the hierarchical gain keep growing with K? K=16, d=64 (width 1024). Pair step = (2/16)^2 = 1/64 of a
+    # flat step; 8 pairs x 4800 = 600 flat-equiv. Refs at K=4: +0.027; K=8: +0.102 (hier@2400-0 1.732 vs flat 1.835)
+    "e2d-s76a": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "heal_cross")],
+    "e2d-s76b": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "hier@4800-0,hier@2400-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
