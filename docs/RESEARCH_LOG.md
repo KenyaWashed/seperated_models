@@ -815,3 +815,8 @@ Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
 - Equal-FLOP dense reference (width 128, 500 steps, seed 0): **2.671**. Independent E2D hier 2.613 (-0.06);
   frozen-IO E2D hier 2.437 (**-0.23**): the fixed interface roughly quadruples E2D's margin over dense.
   (Stored in results/loc_fe_s0/res.json as dense_flop; it does not depend on the experts.)
+
+## Stage 84 (Kaggle): frozen embedding at d=64 (K=4, T=1500, H=600) — CONFIRMED
+Same args as s68_hier_K4 (independent: heal_cross 1.9197, hier@1200-0 1.8926). With `--freeze_emb`:
+ens 2.229, heal_cross **1.9109** (-0.009), hier@1200-0 **1.8528** (-0.040, best K=4 result so far), pbus@64 1.938.
+Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head) pushed 12:40.
