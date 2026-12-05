@@ -770,3 +770,5 @@ embedding is shared and FROZEN during phase A (all experts read the same input c
   concatenated over 4 experts: freeze_emb 118.5 / 128, indep 97.4, same_init 85.2, shared_io 31.5. hier ranking
   (fe < sio < si ~ ind) follows the PER-EXPERT rank, not cross-expert diversity. Learned emb rows are 2x larger
   (0.24 vs 0.11).
+- T=1600 probe (seed 0): indep smalls 2.940, ens 2.647, heal_cross 2.330, hier@600-0 2.330; freeze_emb smalls
+  2.989, ens 2.687, heal_cross 2.308, **hier@600-0 2.241** (-0.089). The effect survives 2x longer phase A.
