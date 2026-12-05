@@ -772,3 +772,19 @@ embedding is shared and FROZEN during phase A (all experts read the same input c
   (0.24 vs 0.11).
 - T=1600 probe (seed 0): indep smalls 2.940, ens 2.647, heal_cross 2.330, hier@600-0 2.330; freeze_emb smalls
   2.989, ens 2.687, heal_cross 2.308, **hier@600-0 2.241** (-0.089). The effect survives 2x longer phase A.
+- K=8 local probe (seed 0, T=800): indep heal_cross 2.416, hier@600-0 2.562; **freeze_emb heal_cross 2.368,
+  hier@600-0 2.457**. 4/4 comparisons favour a frozen input embedding (K=4 two seeds, K=4 T=1600, K=8).
+
+## Stage 77 (Kaggle): co-distillation rounds (federated E2D) — NEGATIVE
+K=4 d=64, 2 rounds (round 1 distils from the round-0 ensemble). cd1 vs cd0 (plain, same steps):
+ens 2.552 vs 2.274, heal_cross 1.951 vs 1.914, hier@1200-0 1.905 vs 1.876. Distilling towards the ensemble
+destroys diversity (ens loses 0.28) and the merge never recovers. Inheritance via logits is the wrong channel.
+
+## Stage 78 (Kaggle): gated bus and lottery connectors on s39_bus_K8
+gbus@64 2.0670 (pbus@64 2.0672), gbus@128 2.0266 (pbus@128 2.0264): per-pair gates add nothing.
+lottery@38 (1.05M connector params, top-38% of |dW| after a 200-step probe) **2.0388** vs pbus@64 2.067 at ~1.1M:
+better at equal params but costs a 200-step probe and stays behind pbus@128 (2.026, 2.2M). lottery@10 (0.28M) 2.152.
+Pair densities are uniform (0.36-0.39): the probe finds no preferred pairs, only preferred entries.
+
+Kaggle: pushed e2d-s80 (DiLoCo) and e2d-s84 (freeze_emb at d=64); s76b running; hfmerge v5 queued (GPU);
+Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
