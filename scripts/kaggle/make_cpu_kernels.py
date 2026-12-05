@@ -155,6 +155,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s88": [("s88_sharedio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@2400-0,btx@x8")],
     # Stage 89: equal-FLOP BTX at K=8 (btx@x8 used ~21% of E2D healing FLOPs; x40 ~ equal). Eval curve gives x8..x40.
     "e2d-s89": [("s89_sharedio_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x40")],
+    # Stage 90: seed-1 replication of the fixed-interface result at d=64 (seed 0: indep hier 1.8926, frozen IO 1.8403)
+    "e2d-s90": [("s90_indep_K4_s1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed 1", "heal_cross,hier@1200-0"), ("s90_frozenio_K4_s1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed 1 --freeze_emb --freeze_head", "heal_cross,hier@1200-0")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
