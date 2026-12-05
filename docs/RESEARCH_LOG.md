@@ -812,3 +812,6 @@ Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
 - 2x2 factorial (K=4 d=32 T=800, mean of seeds 0/1; heal_cross / hier@600-0):
   learned emb+head 2.649 / 2.602; frozen emb 2.612 / 2.489; frozen head 2.555 / 2.497; frozen both 2.587 / **2.437**.
   Both fixed interfaces help; for hier the effects are roughly additive (-0.113, -0.105, both -0.165).
+- Equal-FLOP dense reference (width 128, 500 steps, seed 0): **2.671**. Independent E2D hier 2.613 (-0.06);
+  frozen-IO E2D hier 2.437 (**-0.23**): the fixed interface roughly quadruples E2D's margin over dense.
+  (Stored in results/loc_fe_s0/res.json as dense_flop; it does not depend on the experts.)

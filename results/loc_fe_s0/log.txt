@@ -11,3 +11,11 @@ heal_cross: (300, 2.6144199154369843) (35s)
   step 600 train 2.265 val 2.5884 (24s)
   step 600 train 2.405 val 2.5559 (24s)
 hier@600-0: 2.4912251252555313 (49s)
+=== Sat Dec  5 12:03:51 2026 args {'name': 'loc_fe_s0', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'dense_flop', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': True, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.3527798794462447, 3.2898243344952767, 3.291352056382891, 3.343490981818044]
+  step 100 train 3.587 val 3.5454 (12s)
+  step 200 train 3.054 val 3.2388 (25s)
+  step 300 train 2.744 val 2.9574 (36s)
+  step 400 train 2.639 val 2.7801 (48s)
+  step 500 train 2.460 val 2.6710 (61s)
+dense_flop: (500, 2.6709731940976478) (62s)
