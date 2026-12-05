@@ -384,6 +384,19 @@ if __name__ == "__main__":
             res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / a.K + H2_}  # K/2 pairs x (2/K)^2
             res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
                          if H2_ > 0 else res[meth + "_init"])  # H2=0: just merge the healed pairs exactly
+        elif meth.startswith("hier3@"):  # THREE-level: pairs heal H1, merge to quads, quads heal H2, ONE exact merge of the quads
+            H1_, H2_ = map(int, meth[6:].split("-")); assert a.K % 4 == 0
+            pairs = []
+            for i in range(0, a.K, 2):
+                pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
+                res[f"{meth}_pair{i // 2}"] = train(pm, D, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log); pairs.append(pm)
+            quads = []
+            for i in range(0, len(pairs), 2):
+                qm = merge_width(pairs[i:i + 2]); res[f"{meth}_quad{i // 2}_init"] = evaluate(qm, vb); torch.manual_seed(a.seed + 50 + i)
+                if H2_ > 0: res[f"{meth}_quad{i // 2}"] = train(qm, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H2_, log=log)
+                quads.append(qm)
+            big = merge_width(quads); res[meth + "_init"] = evaluate(big, vb); res[meth] = res[meth + "_init"]
+            res[meth + "_budget"] = {"flat_equiv_steps": H1_ * 2 / a.K + H2_ * 4 / a.K, "sequential": H1_ * 4 / a.K ** 2 + H2_ * 16 / a.K ** 2}
         elif meth.startswith("hbus@"):  # HIERARCHICAL BUS: dense groups of g experts healed in parallel (cheap: width g*d),
             # merged EXACTLY, then a muP bus across the K/g groups (cost linear in the number of groups). hbus@g-H1-H2-r
             from e2d.bus import add_bus

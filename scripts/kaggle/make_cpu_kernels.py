@@ -113,6 +113,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 74: does "heal pairs long, merge exactly" scale to K=8 (d=64, width 512)? Equal FLOPs: 4 pairs x 2400 steps at
     # width 128 = 600 flat width-512 steps (dense cost ~ width^2)
     "e2d-s74": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "heal_cross,hier@2400-0,hier@1200-0")],
+    # Stage 75: THREE-level hierarchy at K=8 (d=64): pairs -> quads (healed) -> exact merge. Equal FLOPs (600):
+    # H1/4 + H2/2 = 600. Ref: hier@2400-0 1.7324, flat heal_cross 1.8347 (s74_K8_d64)
+    "e2d-s75": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
