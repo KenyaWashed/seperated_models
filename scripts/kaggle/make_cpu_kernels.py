@@ -129,6 +129,7 @@ STAGES = {  # kernel -> (run name, args, methods)
     # gbus = pair-gated muP bus (learned continuous topology, +K^2 r scalars); lottery@p = magnitude-pruned unstructured
     # cross weights (p% of all-to-all; 38% ~ pbus@64 params) rewound to 0 and re-healed
     "e2d-s78": [("s39_bus_K8", K8, "gbus@64,gbus@128,lottery@38,lottery@10")],
+    "e2d-s75b": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],  # rerun after the dispatch fix
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

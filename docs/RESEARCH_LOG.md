@@ -733,3 +733,10 @@ GPU: e2d-experts-01 complete (gpt2s preset, d192 x 12, 2xT4): expert 0 val ppl 1
 ### Stage 72 (K=32) — muP bus with experts adapting at lr/10 (pbusf) and the rank law
 pbusf@128 1.8756 vs frozen-expert pbus@128 1.8775 (no gain: the experts do not need to move, the bus does the work) |
 pbus@256 1.8577 (vs sbus@256 1.8554). muP-bus rank law at K=32: r128 1.878 -> r256 1.858 (-0.020 per doubling).
+### Stage 75 (K=8, d=64) — dispatch bug: "hier3@..." was caught by the 2-level "hier" branch (fixed: hier3 now dispatches)
+What actually ran was 2-level hier with a FULL top-level heal:
+pairs 1600 steps -> exact merge 1.8004 -> +400 full top-level steps 1.8119 (worse) |
+pairs 2000 steps -> exact merge 1.7600 -> +200 full top-level steps 1.8471 (much worse).
+With s74 (pairs 1200 -> 1.847, 2400 -> 1.732): exact-merge quality improves monotonically with pair-healing length
+(1.847 / 1.800 / 1.760 / 1.732 for 1200 / 1600 / 2000 / 2400 steps). A full top-level heal at lr 1e-3 HURTS at K=8 as well,
+replicating the K=4 finding (it destroys Delta, Proposition 3). The real 3-level test (hier3) is re-queued as s75b.

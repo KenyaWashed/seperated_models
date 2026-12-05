@@ -392,7 +392,7 @@ if __name__ == "__main__":
             for q in big.parameters(): q.requires_grad_(True)
             c2 = train(big, D, a.H - h1, bs=a.bs, lr=a.hlr * 0.5, warm=20, vb=vb, eval_every=max(1, (a.H - h1) // 3), log=log)
             res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
-        elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
+        elif meth.startswith("hier") and not meth.startswith("hier3"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
             assert a.K % 2 == 0  # K/2 pairs healed in parallel, then ONE exact merge of all pairs
             hb, _, hopt = meth.partition("@")  # hier@H1-H2: the healing budget split between the two levels
             H1_, H2_ = (map(int, hopt.split("-")) if hopt else (a.H1, a.H2))
