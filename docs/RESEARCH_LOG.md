@@ -822,3 +822,5 @@ ens 2.229, heal_cross **1.9109** (-0.009), hier@1200-0 **1.8528** (-0.040, best 
 Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head) pushed 12:40.
 - Embedding-scale dose-response with frozen IO (seed 0; heal_cross / hier): std 0.02 2.607 / 2.439, **0.01 2.544 /
   2.407**, 0.005 2.590 / 2.434 (frozen emb alone at 0.04: 2.699 / 2.565). Optimum near 0.01; the curve is shallow below 0.02.
+- K=8 bus on the same experts (seed 0, pbus@64, H=300): independent 2.437, frozen IO 2.414 (-0.023). The fixed
+  interface helps every composition, but least through a low-rank bus (heal_cross -0.074, hier -0.145).

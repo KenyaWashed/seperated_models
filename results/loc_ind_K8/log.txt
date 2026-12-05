@@ -13,3 +13,11 @@ heal_cross: (300, 2.4155037094238696) (93s)
   step 600 train 2.588 val 2.6824 (27s)
   step 600 train 2.662 val 2.6571 (28s)
 hier@600-0: 2.5618087199098074 (112s)
+=== Sat Dec  5 12:46:41 2026 args {'name': 'loc_ind_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'pbus@64', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.2935402145808386, 3.3097745054435235, 4.078076465519838, 3.233664168045201, 3.232483381026417, 3.255241994266723, 3.236436115618747, 3.2912411161075745]
+  step 60 train 2.672 val 2.8261 (31s)
+  step 120 train 2.626 val 2.6736 (61s)
+  step 180 train 2.368 val 2.5671 (90s)
+  step 240 train 2.178 val 2.4798 (120s)
+  step 300 train 2.195 val 2.4369 (149s)
+pbus@64: (300, 2.4369084752365837) (155s)
