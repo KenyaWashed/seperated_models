@@ -740,3 +740,11 @@ pairs 2000 steps -> exact merge 1.7600 -> +200 full top-level steps 1.8471 (much
 With s74 (pairs 1200 -> 1.847, 2400 -> 1.732): exact-merge quality improves monotonically with pair-healing length
 (1.847 / 1.800 / 1.760 / 1.732 for 1200 / 1600 / 2000 / 2400 steps). A full top-level heal at lr 1e-3 HURTS at K=8 as well,
 replicating the K=4 finding (it destroys Delta, Proposition 3). The real 3-level test (hier3) is re-queued as s75b.
+### Local quick test (container CPU, K=4, d=32, T=800, H=300; ONE seed, so only a preliminary signal) — shared random init
+| init | smalls mean | ensemble | heal_cross | hier@600-0 |
+| independent | 3.2513 | 3.0505 | 2.6652 | 2.6132 |
+| **same_init** | 3.2279 | 3.0303 | **2.6300** | **2.5819** |
+Shared init is 0.03-0.035 better after healing. Part of that is better experts (-0.023), but the connector gain
+(ensemble -> heal_cross) is also larger: 0.400 vs 0.385. The ensemble gain over the mean expert is unchanged (0.198 vs 0.201).
+So zero-cost "inheritance" (same random init, different data) does NOT reduce diversity and slightly helps
+communication. To be confirmed at d=64 on Kaggle (Stage 82).
