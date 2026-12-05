@@ -445,7 +445,7 @@ Báo cáo kết quả âm giúp người khác khỏi đi lại đường cũ. C
 Huấn luyện độc lập nghĩa là các chuyên gia không có gì chung. Muốn chúng \emph{giao tiếp} tốt sau khi ghép, ta thử cho chúng thừa hưởng một thứ gì đó rẻ:
 \begin{enumerate}
 \item \textbf{Logits} (đồng chưng cất): thất bại, vì làm mất sự khác biệt giữa các chuyên gia.
-\item \textbf{Cùng một khởi tạo ngẫu nhiên}: miễn phí, trung tính đến hơi tốt (ghép phân cấp 2.586 so với 2.602).
+\item \textbf{Cùng một khởi tạo ngẫu nhiên}: miễn phí, giúp một chút (ghép phân cấp 1.879 so với 1.893 ở $d=64$; 2.586 so với 2.602 ở quy mô nhỏ).
 \item \textbf{Giao diện cố định}: trong phase A, mỗi chuyên gia \emph{giữ nguyên} bảng embedding ngẫu nhiên ban đầu (giao diện vào) và/hoặc một head ngẫu nhiên (giao diện ra).
 \end{enumerate}
 Kết quả thứ ba đáng ngạc nhiên. Từng chuyên gia \emph{yếu hơn}, thậm chí rất yếu khi head bị đóng băng (4.8 so với 3.2 bpb, vì logits chỉ nằm trong một không gian con ngẫu nhiên $d$ chiều). Thế nhưng sau khi ghép, chúng lại \emph{mạnh hơn rõ rệt}. Bảng dưới là trung bình hai seed, $K=4$, $d=32$ (heal\_cross / ghép phân cấp):

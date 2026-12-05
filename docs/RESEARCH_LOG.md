@@ -904,3 +904,8 @@ GPU: e2d-hfmerge (Qwen2.5 merge with self-distillation, v5) finally RUNNING sinc
 hbtx@4@x8 (2 groups of 4, 2400 steps each, parallel) 2.311; hbtx@2@x8 (4 groups of 2) 2.371; plain btx@x8 2.309.
 Grouping does not help BTX here; exact merging of BTX groups only adds ensemble gain that the shared trunk already
 captures. Not pursued further unless BTX degrades (long training / large K, see Stage 89).
+
+## Stage 82 (Kaggle): shared random init at d=64, K=4
+ens 2.237, heal_cross 1.9133 (indep 1.9197), hier@1200-0 1.8787 (indep 1.8926), pbus@64 1.9406. Small gain, as in
+the local probe. Ranking of free inheritance at d=64 (hier): independent 1.893 > same_init 1.879 > shared_io 1.846 >
+frozen IO 1.840.
