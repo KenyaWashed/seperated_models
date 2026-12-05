@@ -49,15 +49,19 @@ def cont_logprobs(pairs, bs=16, want_dist=False):
     """pairs of (context_ids, continuation_ids) -> list of (sum logprob, all-greedy-correct);
     want_dist=True: the full next-token log-distribution at the first continuation position instead."""
     out = []
-    for i in range(0, len(pairs), bs):
-        P = pairs[i:i + bs]; seqs = [(c + t)[-(CTX + 1):] for c, t in P]; L = max(map(len, seqs))
+    i = 0
+    while i < len(pairs):  # token-budgeted batches: at most ~4096 tokens per forward (151k-vocab logits)
+        n_ = bs
+        while n_ > 1 and n_ * max(min(len(c) + len(t), CTX + 1) for c, t in pairs[i:i + n_]) > 4096: n_ //= 2
+        P = pairs[i:i + n_]; i += n_; seqs = [(c + t)[-(CTX + 1):] for c, t in P]; L = max(map(len, seqs))
         x = torch.full((len(P), L - 1), EOT, dtype=torch.long); tt = torch.zeros_like(x)
         for j, ((c, t), s) in enumerate(zip(P, seqs)): x[j, :len(s) - 1] = torch.tensor(s[:-1]); tt[j, :max(1, len(s) - len(t))] = 1
-        with amp: lp = F.log_softmax(fwd(x.to(dev), tt.to(dev)).float(), -1).cpu()
+        with amp: lg = fwd(x.to(dev), tt.to(dev))  # log_softmax only at the continuation positions (big vocabularies OOM otherwise)
         for j, ((c, t), s) in enumerate(zip(P, seqs)):
             n = len(t); pos = torch.arange(len(s) - 1 - n, len(s) - 1); tgt = torch.tensor(t)
-            l = lp[j, pos]
+            l = F.log_softmax(lg[j, pos.to(lg.device)].float(), -1).cpu()
             out.append(l[0] if want_dist else (l.gather(-1, tgt[:, None]).sum().item(), bool((l.argmax(-1) == tgt).all())))
+        del lg
     return out
 
 
