@@ -346,6 +346,8 @@ $K$ & Phương pháp & FLOPs (quy ra bước phẳng) & Thời gian tuần tự 
 8 & heal phẳng (cross) & 600 & 600 & 1.835\\
 8 & cặp 1200 bước + ghép chính xác & 300 & 75 & 1.847\\
 8 & cặp 2400 bước + ghép chính xác & 600 & 150 & \textbf{1.732}\\
+8 & cặp 2000 bước + ghép chính xác & 500 & 125 & 1.760\\
+8 & \quad + heal toàn phần tầng trên 200 bước & 700 & 325 & 1.847 (tệ đi)\\
 \bottomrule
 \end{tabular}
 \caption{Lịch phân cấp: cùng FLOPs thì tốt hơn và nhanh hơn heal phẳng; lợi thế tăng theo $K$ (0.027 ở $K{=}4$, 0.102 ở $K{=}8$). Ở $K{=}8$ chuyên gia có $d{=}64$, mô hình ghép rộng 512.}
@@ -431,6 +433,7 @@ Báo cáo kết quả âm giúp người khác khỏi đi lại đường cũ. C
 \item \textbf{Bus có cổng theo cặp (gbus).} Bus thường cho mọi người nghe \emph{cùng một tổng}. gbus cho mỗi cặp $(i,j)$ một vector cổng $G_{ij}\in\mathbb{R}^r$ (khởi tạo bằng 1), nên người nghe $i$ tự chỉnh mức nghe từng người $j$ trên từng kênh: $\text{đọc}_i=s\sum_{j\ne i}G_{ij}\odot z_j$. Đây là một topology \emph{học được và liên tục}, chỉ tốn thêm $K^2r$ số.
 \item \textbf{Connector xổ số (lottery).} Heal nối đầy đủ trong một thời gian ngắn, giữ $p\%$ trọng số kết nối thay đổi nhiều nhất, đặt chúng về 0 (mô hình lại đúng bằng ensemble), rồi heal lại chỉ trên các vị trí đó. Câu hỏi: dữ liệu có tự tìm ra cách nối thưa tốt hơn cấu trúc con người thiết kế (bus, đồ thị) không?
 \item \textbf{Đồng chưng cất theo vòng (E2D kiểu ``federated'').} Phase A chia thành $R$ vòng. Giữa các vòng, các máy chỉ trao đổi trọng số. Từ vòng 2, mỗi chuyên gia học thêm từ ensemble của vòng trước (ghép chính xác) trên dữ liệu của chính mình: $\text{loss}=\text{CE}+\lambda\,\mathrm{KL}(\text{ensemble}\,\|\,\text{chuyên gia})$. Bản đối chứng $\lambda=0$ tách riêng tác dụng của việc khởi động lại learning rate.
+\item \textbf{Snapshot E2D: chuyên gia miễn phí từ quỹ đạo huấn luyện.} Mỗi máy lưu thêm checkpoint ở giữa quá trình huấn luyện. Phase A không tốn thêm FLOPs nào, nhưng số thành viên tăng gấp đôi. Ta ghép cặp (checkpoint cuối, checkpoint giữa) của cùng một máy, heal cặp, rồi ghép chính xác tất cả. Câu hỏi: hai thời điểm của cùng một mô hình có đủ khác nhau để tạo ra $\Delta$ đáng kể không?
 \item \textbf{Phân cấp ba tầng} và \textbf{phân cấp ở $K=16$}: lợi thế của lịch phân cấp có tiếp tục tăng theo $K$ như lý thuyết dự đoán không?
 \end{enumerate}
 
