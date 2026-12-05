@@ -431,15 +431,44 @@ Báo cáo kết quả âm giúp người khác khỏi đi lại đường cũ. C
 \item \textbf{Không gian làm việc chung} (global workspace, một dòng trạng thái chung xuyên qua các lớp): kém bus.
 \item \textbf{Bus phân cấp} ở $K=32$: thua bus phẳng.
 \item \textbf{Cho chuyên gia tự học thêm} khi heal bus (lr nhỏ 10 lần): hầu như không khác (1.876 so với 1.878).
+\item \textbf{Đồng chưng cất theo vòng} (thừa hưởng qua logits): các chuyên gia bị kéo về giống ensemble, ensemble mất 0.28 bpb và mô hình ghép kém hơn (1.905 so với 1.876).
+\item \textbf{Bus có cổng theo cặp (gbus)}: y hệt bus thường (2.067 so với 2.067).
+\item \textbf{Connector xổ số}: tốt hơn bus cùng số tham số (2.039 so với 2.067) nhưng tốn thêm bước dò, và vẫn thua bus hạng 128.
 \end{itemize}
+
+%=====================================================================
+\section{Chuyên gia nên thừa hưởng gì từ nhau? Một ``giao diện cố định''}\label{sec:iface}
+Huấn luyện độc lập nghĩa là các chuyên gia không có gì chung. Muốn chúng \emph{giao tiếp} tốt sau khi ghép, ta thử cho chúng thừa hưởng một thứ gì đó rẻ:
+\begin{enumerate}
+\item \textbf{Logits} (đồng chưng cất): thất bại, vì làm mất sự khác biệt giữa các chuyên gia.
+\item \textbf{Cùng một khởi tạo ngẫu nhiên}: miễn phí, trung tính đến hơi tốt (ghép phân cấp 2.586 so với 2.602).
+\item \textbf{Giao diện đầu vào đóng băng}: mỗi chuyên gia \emph{giữ nguyên} bảng embedding ngẫu nhiên ban đầu trong suốt phase A.
+\end{enumerate}
+Kết quả thứ ba đáng ngạc nhiên. Từng chuyên gia \emph{yếu hơn} (3.32 so với 3.23 bpb), nhưng sau khi ghép lại \emph{mạnh hơn rõ rệt}:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+Cách thừa hưởng & heal\_cross & ghép phân cấp \\
+\midrule
+Độc lập & 2.649 & 2.602 \\
+Cùng khởi tạo & 2.634 & 2.586 \\
+Cùng embedding đóng băng & 2.714 & 2.531 \\
+\textbf{Embedding riêng, đóng băng} & \textbf{2.612} & \textbf{2.489} \\
+\bottomrule
+\end{tabular}
+\end{center}
+(Trung bình hai seed, $K=4$, $d=32$.) Kết quả vẫn đúng khi huấn luyện lâu gấp đôi (2.241 so với 2.330) và khi $K=8$ (2.457 so với 2.562).
+
+\begin{hop}{Vì sao?}
+Embedding được học trên byte có xu hướng ``co lại'': hạng hiệu dụng (effective rank, số chiều thực sự được dùng) giảm từ 32 xuống khoảng 28.5. Embedding ngẫu nhiên đóng băng giữ đủ 31.5 chiều. Thứ tự của các mô hình ghép khớp với hạng của \emph{từng} chuyên gia, chứ không khớp với độ khác nhau \emph{giữa} các chuyên gia. Cách hiểu trực quan: khi ai cũng đọc đầu vào theo một ``bảng chữ cái'' cố định và đầy đủ, phần còn lại của mạng phải học cách diễn giải phong phú hơn, và về sau người khác đọc được nhiều hơn từ đó. Điều này mới được kiểm tra ở quy mô nhỏ; Kaggle Stage 83--84 sẽ kiểm tra ở $d=64$.
+\end{hop}
 
 %=====================================================================
 \section{Các ý tưởng mới đang thử nghiệm}
 \begin{enumerate}
-\item \textbf{Bus có cổng theo cặp (gbus).} Bus thường cho mọi người nghe \emph{cùng một tổng}. gbus cho mỗi cặp $(i,j)$ một vector cổng $G_{ij}\in\mathbb{R}^r$ (khởi tạo bằng 1), nên người nghe $i$ tự chỉnh mức nghe từng người $j$ trên từng kênh: $\text{đọc}_i=s\sum_{j\ne i}G_{ij}\odot z_j$. Đây là một topology \emph{học được và liên tục}, chỉ tốn thêm $K^2r$ số.
-\item \textbf{Connector xổ số (lottery).} Heal nối đầy đủ trong một thời gian ngắn, giữ $p\%$ trọng số kết nối thay đổi nhiều nhất, đặt chúng về 0 (mô hình lại đúng bằng ensemble), rồi heal lại chỉ trên các vị trí đó. Câu hỏi: dữ liệu có tự tìm ra cách nối thưa tốt hơn cấu trúc con người thiết kế (bus, đồ thị) không?
-\item \textbf{Đồng chưng cất theo vòng (E2D kiểu ``federated'').} Phase A chia thành $R$ vòng. Giữa các vòng, các máy chỉ trao đổi trọng số. Từ vòng 2, mỗi chuyên gia học thêm từ ensemble của vòng trước (ghép chính xác) trên dữ liệu của chính mình: $\text{loss}=\text{CE}+\lambda\,\mathrm{KL}(\text{ensemble}\,\|\,\text{chuyên gia})$. Bản đối chứng $\lambda=0$ tách riêng tác dụng của việc khởi động lại learning rate.
 \item \textbf{Snapshot E2D: chuyên gia miễn phí từ quỹ đạo huấn luyện.} Mỗi máy lưu thêm checkpoint ở giữa quá trình huấn luyện. Phase A không tốn thêm FLOPs nào, nhưng số thành viên tăng gấp đôi. Ta ghép cặp (checkpoint cuối, checkpoint giữa) của cùng một máy, heal cặp, rồi ghép chính xác tất cả. Câu hỏi: hai thời điểm của cùng một mô hình có đủ khác nhau để tạo ra $\Delta$ đáng kể không?
+\item \textbf{So sánh với DiLoCo và BTX} ở cùng FLOPs (Stage 80--81).
+\item \textbf{Giao diện đóng băng ở quy mô lớn hơn} (Stage 84) và trên mô hình GPU.
 \item \textbf{Phân cấp ba tầng} và \textbf{phân cấp ở $K=16$}: lợi thế của lịch phân cấp có tiếp tục tăng theo $K$ như lý thuyết dự đoán không?
 \end{enumerate}
 
