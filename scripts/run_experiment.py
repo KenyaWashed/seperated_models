@@ -433,9 +433,12 @@ if __name__ == "__main__":
             assert a.K % 2 == 0  # K/2 pairs healed in parallel, then ONE exact merge of all pairs
             hb, _, hopt = meth.partition("@")  # hier@H1-H2: the healing budget split between the two levels
             H1_, H2_ = (map(int, hopt.split("-")) if hopt else (a.H1, a.H2))
-            pairs = []
+            pairs = []; order = list(range(a.K))  # WHO IS PAIRED WITH WHOM: hier = neighbouring (related) domain shards,
+            if hb.startswith("hierf"): order = [j for i_ in range(a.K // 2) for j in (i_, i_ + a.K // 2)]  # hierf: FAR pairs
+            if hb.startswith("hierp"): random.Random(int(hb[5:] or 0)).shuffle(order)  # hierp<s>: random pairs
+            Sh = [S[j] for j in order]; res[meth + "_order"] = order
             for i in range(0, a.K, 2):
-                pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
+                pm = merge_width(Sh[i:i + 2]); torch.manual_seed(a.seed + i)
                 hk, ps_ = cross_only(pm, 2) if hb == "hierc" else (None, None)  # hierx: full heal at level 1, cross-only at level 2
                 Dp = D
                 if hb.startswith("hierd"):  # hierd<p>: a fraction p (percent; default 100) of the batches from the pair's own shards  # DOMAIN-healed pairs: each pair heals only on its members' shards (keeps the
