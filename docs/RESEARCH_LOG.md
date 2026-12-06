@@ -1036,6 +1036,6 @@ K=8 hier@1200-0: 2.198 / 2.195 / 2.192; K=16 hier@2400-0: 1.968 / 1.968 / 1.970.
 Consistent with the degree-balance law: in a pair each expert reads exactly one partner, the identity is second order.
 
 ## Stage 97 (Kaggle): BTX K=16 shared_io, x60 (36k steps, ~1/2 of E2D healing FLOPs): **1.562** — ties E2D
-Curve ... 1.568 (28.8k), 1.562 (36k). E2D frozen IO hier: 1.559 / 1.567 (two seeds). BTX model 2.2M params vs E2D merged
-~30M. At K=16 BTX and E2D are equal in quality; BTX cheaper to serve, E2D needs no shared start. s98 (full-budget single
+Curve ... 1.568 (28.8k), 1.562 (36k). E2D frozen IO hier: 1.559 / 1.567 (two seeds). BTX model 2.2M params vs E2D merged 51M (23x).
+At K=16 BTX and E2D are equal in quality; BTX cheaper to serve, E2D needs no shared start. s98 (full-budget single
 small) still running.
