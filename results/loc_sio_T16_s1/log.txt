@@ -1,0 +1,12 @@
+=== Sat Dec  5 19:01:56 2026 args {'name': 'loc_sio_T16_s1', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1600, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'hier@600-0,btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 85s
+smalls [2.964112010126132, 3.012531099874753, 2.9442645644152456, 2.992889385543583]
+  step 600 train 2.172 val 2.3484 (24s)
+  step 600 train 2.148 val 2.3731 (24s)
+hier@600-0: 2.279959320902625 (50s)
+  step 480 train 2.608 val 2.6514 (21s)
+  step 960 train 2.406 val 2.4765 (42s)
+  step 1440 train 2.221 val 2.3595 (62s)
+  step 1920 train 2.276 val 2.2825 (83s)
+  step 2400 train 2.117 val 2.2533 (104s)
+btx@x8: (2400, 2.2533381607721017) (104s)

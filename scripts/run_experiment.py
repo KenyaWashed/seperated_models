@@ -2,7 +2,7 @@
 Phase A (parallel, independent "Kaggle workers"): train K small GPTs on disjoint shards.
 Phase B: compose them with several methods and heal; compare with dense baselines.
 """
-import argparse, json, os, sys, time, math, copy
+import random, argparse, json, os, sys, time, math, copy
 import torch, torch.multiprocessing as mp
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from e2d import *
@@ -24,6 +24,13 @@ p.add_argument("--generalist", type=int, default=0, help="experts 0..g-1 train o
 p.add_argument("--swap", action="store_true", help="hot-swap test: replace expert 0 by an independently trained one (other seed), no re-healing")
 p.add_argument("--miss", action="store_true", help="also report val bpb with one expert missing (avg over experts)")
 p.add_argument("--boost", action="store_true", help="SEQUENTIAL experts (boosting): expert k trains on its shard through the loss of the running logit-mean ensemble of experts 0..k")
+p.add_argument("--same_init", action="store_true", help="all workers start from the same random init (zero-cost 'inheritance')")
+p.add_argument("--freeze_emb", action="store_true", help="control for --shared_io: freeze each expert's OWN random embedding (not shared)")
+p.add_argument("--emb_std", type=float, default=0.0, help="re-init the experts' token embedding with this std (0 = default 0.02)")
+p.add_argument("--freeze_head", action="store_true", help="freeze each expert's head at a random init of std d^-1/2 (fixed OUTPUT interface)")
+p.add_argument("--shared_io", action="store_true", help="same_init + FREEZE the shared token embedding in phase A: experts speak one residual 'language'")
+p.add_argument("--snap", action="store_true", help="snapshot E2D: add each worker's T/2 checkpoint as an extra member")
+p.add_argument("--codist", type=int, default=1, help="phase A in R rounds with co-distillation from the previous round's exact merge"); p.add_argument("--codist_w", type=float, default=1.0)
 p.add_argument("--seed_steps", type=int, default=0, help="Branch-E2D: shared seed model trained this many steps on all data before branching")
 a = p.parse_args()
 OUT = f"results/{a.name}"; os.makedirs(OUT, exist_ok=True)
@@ -31,13 +38,20 @@ logf = open(f"{OUT}/log.txt", "a")
 def log(s): print(s); logf.write(s + "\n"); logf.flush()
 
 
-def worker(k):
-    torch.set_num_threads(4 if a.boost else 1); torch.manual_seed(1000 * a.seed + k)
+def worker(k, rnd=0):
+    torch.set_num_threads(4 if a.boost else 1); torch.manual_seed(1000 * a.seed + k + 7919 * rnd)
+    if a.codist > 1: return codist_worker(k, rnd)
     if k < a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1, shard_mode=a.shard, seed=k)
     elif a.generalist: D = Data(d=a.data_dir, seq=a.seq, shard=k - a.generalist, n_shards=a.K - a.generalist, shard_mode=a.shard, seed=k)
     else: D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=k)
+    if a.shared_io: a.same_init = True
+    if a.same_init: torch.manual_seed(1000 * a.seed + 4242)  # SHARED INIT: every worker starts from the same random weights
     m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+    if a.same_init: torch.manual_seed(1000 * a.seed + k)  # ... but sees its own data order
     if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
+    if a.emb_std: torch.nn.init.normal_(m.emb.weight, std=a.emb_std)
+    if a.freeze_head: torch.nn.init.normal_(m.head.weight, std=a.d ** -0.5); m.head.weight.requires_grad_(False)
+    if a.shared_io or a.freeze_emb: [q_.requires_grad_(False) for q_ in (m.emb.weight,)]  # common, frozen input coordinate system (a frozen random head cannot train: v1 smalls 7.1 bpb)
     if a.boost and k > 0:  # experts 0..k-1 are frozen; only the new expert learns what the running ensemble misses
         prev = load_smalls(k)
         for q in prev: q.eval(); [p_.requires_grad_(False) for p_ in q.parameters()]
@@ -48,8 +62,38 @@ def worker(k):
                 lg = (base + s_.m(x)) / (k + 1)
                 return lg if y is None else F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
-    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50)
+    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50,
+                on_step=(lambda st: torch.save(m.state_dict(), f"{OUT}/small{k}_mid.pt") if st + 1 == a.T // 2 else None) if a.snap else None)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
+
+
+def codist_worker(k, rnd):
+    """CO-DISTILLATION ROUNDS (federated E2D): phase A is split into R rounds of T/R steps. Experts still train
+    independently and in parallel; between rounds they only exchange WEIGHTS. In round r > 0 each expert trains on its own
+    shard with CE + lambda * KL(ensemble_{r-1} || expert), where the teacher is the previous round's exact merge (logit
+    average). lambda = 0 isolates the effect of the restarted schedule."""
+    D = Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=k + 100 * rnd)
+    m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); steps = a.T // a.codist
+    if rnd == 0: train(m, D, steps, bs=a.bs, lr=a.lr, warm=50)
+    else:
+        m.load_state_dict(torch.load(f"{OUT}/small{k}_r{rnd - 1}.pt"))
+        prev = []
+        for j in range(a.K):
+            q = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); q.load_state_dict(torch.load(f"{OUT}/small{j}_r{rnd - 1}.pt")); q.eval()
+            [p_.requires_grad_(False) for p_ in q.parameters()]; prev.append(q)
+        class CoD(torch.nn.Module):
+            def __init__(s_): super().__init__(); s_.m = m
+            def forward(s_, x, y=None):
+                lg = s_.m(x)
+                if y is None: return lg
+                loss = F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
+                if a.codist_w > 0:
+                    with torch.no_grad(): t = F.log_softmax(sum(q(x) for q in prev) / len(prev), -1).view(-1, lg.size(-1))
+                    loss = loss + a.codist_w * F.kl_div(F.log_softmax(lg, -1).view(-1, lg.size(-1)), t, log_target=True, reduction="batchmean")
+                return loss
+        train(CoD(), D, steps, bs=a.bs, lr=a.lr, warm=10, params=list(m.parameters()))
+    torch.save(m.state_dict(), f"{OUT}/small{k}_r{rnd}.pt")
+    if rnd == a.codist - 1: torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
 def expert_dropout(big, K, d, p=0.5):
@@ -79,6 +123,23 @@ def replacement_expert():
     torch.manual_seed(1000 * a.seed + 99991)
     D0 = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=99991)
     train(m, D0, a.T, bs=a.bs, lr=a.lr, warm=50); torch.save(m.state_dict(), fn); return m
+
+
+def finetuned_expert(S0):
+    """Aligned replacement: the OLD expert 0 trained further on its shard (other data order) for T/2 steps (cached)."""
+    fn = f"{OUT}/swapft0.pt"; m = copy.deepcopy(S0)
+    if os.path.exists(fn): m.load_state_dict(torch.load(fn)); return m
+    torch.manual_seed(1000 * a.seed + 77777)
+    D0 = Data(d=a.data_dir, seq=a.seq, shard=0, n_shards=1 if a.shard == "all" else a.K, shard_mode=a.shard, seed=77777)
+    train(m, D0, a.T // 2, bs=a.bs, lr=a.lr / 3, warm=20); torch.save(m.state_dict(), fn); return m
+
+
+def swap_tests(meth, big, hook, ps):
+    """Hot-swap variants: aligned (fine-tuned) replacement, and an independent replacement + short connector re-heal."""
+    bf = copy.deepcopy(big); insert_expert(bf, finetuned_expert(S[0]), 0, a.K); res[meth + "_swapft"] = evaluate(bf, vb)
+    insert_expert(big, replacement_expert(), 0, a.K)  # in place: the last thing done with this model
+    train(big, D, max(1, a.H // 10), bs=a.bs, lr=a.hlr, warm=5, grad_hook=hook, params=ps)
+    res[meth + "_swaprh"] = evaluate(big, vb)
 
 
 def cross_only(big, G):
@@ -114,14 +175,23 @@ if __name__ == "__main__":
             for k in range(a.K):
                 if not os.path.exists(f"{OUT}/small{k}.pt"): q = mp.Process(target=worker, args=(k,)); q.start(); q.join()
         else:
-            ps = [mp.Process(target=worker, args=(k,)) for k in range(a.K)]
-            [q.start() for q in ps]; [q.join() for q in ps]
+            for rnd in range(max(1, a.codist)):  # co-distillation rounds (1 round = the standard independent phase A)
+                ps = [mp.Process(target=worker, args=(k, rnd)) for k in range(a.K)]
+                [q.start() for q in ps]; [q.join() for q in ps]
         log(f"phase A done {time.time()-t:.0f}s")
     torch.set_num_threads(4)
     D = Data(d=a.data_dir, seq=a.seq, seed=a.seed + 7); vb = D.val_batches(bs=32, n=30)
     res = json.load(open(f"{OUT}/res.json")) if os.path.exists(f"{OUT}/res.json") else {}
     def save(): json.dump(res, open(f"{OUT}/res.json", "w"), indent=1)
     S = load_smalls()
+    if a.snap:  # SNAPSHOT E2D: each worker's mid-training checkpoint is a free extra member (no extra phase-A FLOPs).
+        # Members are interleaved [final_0, mid_0, final_1, mid_1, ...] so that 'hier' pairs = the two snapshots of one worker
+        Mid = []
+        for k in range(a.K):
+            q = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); q.load_state_dict(torch.load(f"{OUT}/small{k}_mid.pt")); Mid.append(q)
+        res["ens4_final"] = evaluate(merge_width(S), vb); res["ens4_mid"] = evaluate(merge_width(Mid), vb)
+        res["mid_each"] = [evaluate(q, vb) for q in Mid]
+        S = [x for pair in zip(S, Mid) for x in pair]; a.K = 2 * a.K
     ps_small = S[0].nparams()
     res["small_each"] = [evaluate(m, vb) for m in S]; res["params_small"] = ps_small
     log(f"smalls {res['small_each']}")
@@ -133,6 +203,7 @@ if __name__ == "__main__":
         if meth == "ens":
             res[meth] = evaluate(lambda x: sum(m(x) for m in S) / a.K, vb)
             if a.swap:
+                F0 = finetuned_expert(S[0]); res["ens_swapft"] = evaluate(lambda x: (F0(x) + sum(m(x) for m in S[1:])) / a.K, vb)
                 R0 = replacement_expert(); res["ens_swap0"] = evaluate(lambda x: (R0(x) + sum(m(x) for m in S[1:])) / a.K, vb)
             if a.miss: res["ens_miss1"] = sum(evaluate(lambda x, j=j: sum(m(x) for i, m in enumerate(S) if i != j) / (a.K - 1), vb) for j in range(a.K)) / a.K
             res["ens_prob"] = evaluate(lambda x: torch.log(sum(F.softmax(m(x), -1) for m in S) / a.K), vb)
@@ -295,14 +366,19 @@ if __name__ == "__main__":
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
-        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
+                swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
+        elif meth.startswith(("bus@", "abus@", "mbus@", "sbus@", "pbus@", "pbusf@", "gbus@")):  # (attention-/mean-)BUS connectors (e2d/bus.py), cost linear in K
             from e2d.bus import add_bus, add_attn_bus
             if meth.startswith("abus@"): add_bus = add_attn_bus
-            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean=True)
-            if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="sqrt")
-            if meth.startswith("pbus@"): add_bus = lambda big_, K_, r__, f_=add_bus: f_(big_, K_, r__, mean="mup")
+            if meth.startswith("mbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean=True, **kw)
+            if meth.startswith("sbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="sqrt", **kw)
+            if meth.startswith(("pbus@", "pbusf@")): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", **kw)
+            if meth.startswith("gbus@"): add_bus = lambda big_, K_, r__, f_=add_bus, **kw: f_(big_, K_, r__, mean="mup", gated=True, **kw)
+            ftune = meth.startswith("pbusf@")  # pbusf: experts ALSO adapt, at lr/10 (block-diagonal only; emb/pos frozen)
             parts_ = meth.split("@"); ext = parts_[2] if len(parts_) > 2 else ""  # bus@r[+topo][@loopR | @scR]
             rr, _, tp = parts_[1].partition("+")  # bus@r+<topology>: HYBRID = full-rank local links + rank-r global bus
+            rr, _, wh = rr.partition("~")  # bus@r~qkv.fc: put the bus only on these linears (placement ablation)
+            if wh: add_bus = (lambda f_, w_: (lambda big_, K_, r__: f_(big_, K_, r__, where=tuple(w_.split(".")))))(add_bus, wh)
             r_ = int(rr); big = merge_width(S); torch.manual_seed(a.seed + 7); At = topology(tp, a.K, seed=a.seed) if tp else None
             masks = {getattr(b_, n).weight: (topo_mask(getattr(b_, n).weight, a.K, At, 3 if n == "qkv" else 1) if At else
                      torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool))
@@ -317,12 +393,18 @@ if __name__ == "__main__":
                     if w.grad is not None: w.grad.masked_fill_(~M, 0)
             res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps) + sum(M.sum().item() for M in masks.values()))
             hd_ = expert_dropout(big, a.K, a.d) if ext == "xdrop" else None
+            pg = [q for q in big.parameters() if q.requires_grad]
+            if ftune:  # experts' (block-diagonal) weights train at lr/10; bus, norms and head at the full lr
+                for M in masks.values(): M.copy_(~offdiag_mask(M, a.K, 3 if M.shape[0] == 3 * M.shape[1] else 1).bool())
+                ids = {id(w) for w in masks}; pg = [{"params": [q for q in pg if id(q) not in ids]},
+                                                     {"params": [q for q in pg if id(q) in ids], "lr_mult": 0.1}]
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
-                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+                              grad_hook=hook, params=pg, log=log)
             if hd_ is not None: hd_.remove()
             if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
             if a.swap:
                 bs_ = copy.deepcopy(big); insert_expert(bs_, replacement_expert(), 0, a.K); res[meth + "_swap0"] = evaluate(bs_, vb)
+                swap_tests(meth, big, hook, [q for q in big.parameters() if q.requires_grad])
         elif meth.startswith("c2f"):  # cross-then-full: heal connectors first (H*f), then unfreeze everything
             f = float(meth.split("@f")[1]) if "@f" in meth else 0.5
             big = merge_width(S); res[meth + "_init"] = evaluate(big, vb); torch.manual_seed(a.seed + 7)
@@ -331,17 +413,84 @@ if __name__ == "__main__":
             for q in big.parameters(): q.requires_grad_(True)
             c2 = train(big, D, a.H - h1, bs=a.bs, lr=a.hlr * 0.5, warm=20, vb=vb, eval_every=max(1, (a.H - h1) // 3), log=log)
             res[meth] = c1 + [(h1 + s_, v) for s_, v in c2]
-        elif meth.startswith("hier"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
-            assert a.K == 4
+        elif meth.startswith("hier") and not meth.startswith("hier3"):  # hierarchical E2D: merge pairs, heal (parallelisable), merge again, heal
+            assert a.K % 2 == 0  # K/2 pairs healed in parallel, then ONE exact merge of all pairs
+            hb, _, hopt = meth.partition("@")  # hier@H1-H2: the healing budget split between the two levels
+            H1_, H2_ = (map(int, hopt.split("-")) if hopt else (a.H1, a.H2))
             pairs = []
             for i in range(0, a.K, 2):
                 pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
-                hk, ps_ = cross_only(pm, 2) if meth == "hierc" else (None, None)
-                h_ = train(pm, D, a.H1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=a.H1, log=log, grad_hook=hk, params=ps_)
+                hk, ps_ = cross_only(pm, 2) if hb == "hierc" else (None, None)  # hierx: full heal at level 1, cross-only at level 2
+                Dp = D
+                if hb.startswith("hierd"):  # hierd<p>: a fraction p (percent; default 100) of the batches from the pair's own shards  # DOMAIN-healed pairs: each pair heals only on its members' shards (keeps the
+                    # pairs specialised, i.e. the ensemble gain Delta of the exact top merge large; Proposition 3)
+                    class _Mix:
+                        def __init__(s_, ds, p): s_.ds, s_.t, s_.p, s_.g = ds, 0, p, random.Random(900 + i)
+                        def batch(s_, bs, split="train"):
+                            if s_.g.random() >= s_.p: return D.batch(bs, split)
+                            s_.t += 1; return s_.ds[s_.t % len(s_.ds)].batch(bs, split)
+                    Dp = _Mix([Data(d=a.data_dir, seq=a.seq, shard=j, n_shards=a.K, shard_mode=a.shard, seed=700 + j) for j in (i, i + 1)],
+                              int(hb[5:] or 100) / 100)
+                h_ = train(pm, Dp, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log, grad_hook=hk, params=ps_)
                 res[f"{meth}_pair{i//2}"] = h_; pairs.append(pm)
             big = merge_width(pairs); res[meth + "_init"] = evaluate(big, vb)
-            hk, ps_ = cross_only(big, 2) if meth == "hierc" else (None, None)
-            res[meth] = train(big, D, a.H2, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, a.H2 // 5), log=log, grad_hook=hk, params=ps_)
+            hk, ps_ = cross_only(big, a.K // 2) if hb in ("hierc", "hierx") else (None, None)
+            res[meth + "_budget"] = {"H1_per_pair": H1_, "H2": H2_, "flat_equiv_steps": H1_ * 2 / a.K + H2_}  # K/2 pairs x (2/K)^2
+            res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, grad_hook=hk, params=ps_)
+                         if H2_ > 0 else res[meth + "_init"])  # H2=0: just merge the healed pairs exactly
+        elif meth.startswith("lottery@"):  # LOTTERY CONNECTORS: heal all cross blocks for H/3 steps, keep the top-p% cross
+            # weights by |change| (per matrix), REWIND them to 0 (= exact ensemble again), re-heal H steps with that sparse mask
+            pct = float(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            w0 = {id(getattr(b_, n).weight): getattr(b_, n).weight.detach().clone() for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}
+            hk, ps_ = cross_only(big, a.K); h1 = max(1, a.H // 3)
+            res[meth + "_probe"] = train(big, D, h1, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=h1, log=log, grad_hook=hk, params=ps_)
+            big2 = merge_width(S); masks = {}
+            for b1, b2 in zip(big.blocks, big2.blocks):
+                for n in ("qkv", "o", "fc", "pr"):
+                    w1, w2 = getattr(b1, n).weight, getattr(b2, n).weight; off = offdiag_mask(w2, a.K, 3 if n == "qkv" else 1).bool()
+                    dlt = (w1.detach() - w0[id(w1)]).abs()[off]; kk = max(1, int(dlt.numel() * pct / 100))
+                    th = dlt.kthvalue(dlt.numel() - kk + 1).values
+                    masks[w2] = off & ((w1.detach() - w0[id(w1)]).abs() >= th)
+            big = big2; big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(M.sum().item() for M in masks.values()))
+            # per-pair block density of the kept weights (layer 0, fc): which expert pairs did the lottery pick?
+            M0 = masks[big.blocks[0].fc.weight]; do_, di_ = M0.shape[0] // a.K, M0.shape[1] // a.K
+            res[meth + "_pair_density_fc0"] = [[round(M0[i * do_:(i + 1) * do_, j * di_:(j + 1) * di_].float().mean().item(), 3)
+                                                for j in range(a.K)] for i in range(a.K)]
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, grad_hook=hook,
+                              params=[q for q in big.parameters() if q.requires_grad], log=log)
+        elif meth.startswith("hier3@"):  # THREE-level: pairs heal H1, merge to quads, quads heal H2, ONE exact merge of the quads
+            H1_, H2_ = map(int, meth[6:].split("-")); assert a.K % 4 == 0
+            pairs = []
+            for i in range(0, a.K, 2):
+                pm = merge_width(S[i:i + 2]); torch.manual_seed(a.seed + i)
+                res[f"{meth}_pair{i // 2}"] = train(pm, D, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log); pairs.append(pm)
+            quads = []
+            for i in range(0, len(pairs), 2):
+                qm = merge_width(pairs[i:i + 2]); res[f"{meth}_quad{i // 2}_init"] = evaluate(qm, vb); torch.manual_seed(a.seed + 50 + i)
+                if H2_ > 0: res[f"{meth}_quad{i // 2}"] = train(qm, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H2_, log=log)
+                quads.append(qm)
+            big = merge_width(quads); res[meth + "_init"] = evaluate(big, vb); res[meth] = res[meth + "_init"]
+            res[meth + "_budget"] = {"flat_equiv_steps": H1_ * 2 / a.K + H2_ * 4 / a.K, "sequential": H1_ * 4 / a.K ** 2 + H2_ * 16 / a.K ** 2}
+        elif meth.startswith("hbus@"):  # HIERARCHICAL BUS: dense groups of g experts healed in parallel (cheap: width g*d),
+            # merged EXACTLY, then a muP bus across the K/g groups (cost linear in the number of groups). hbus@g-H1-H2-r
+            from e2d.bus import add_bus
+            g_, H1_, H2_, r_ = map(int, meth[5:].split("-")); G_ = a.K // g_; groups = []
+            for i in range(0, a.K, g_):
+                pm = merge_width(S[i:i + g_]); torch.manual_seed(a.seed + i)
+                if H1_ > 0: res[f"{meth}_grp{i // g_}"] = train(pm, D, H1_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=H1_, log=log)
+                groups.append(pm)
+            big = merge_width(groups); res[meth + "_init"] = evaluate(big, vb)
+            for q in big.parameters(): q.requires_grad_(False)
+            bus_ps = add_bus(big, G_, r_, mean="mup") if H2_ > 0 and r_ > 0 else []
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in bus_ps))
+            # cost in units of one block-diagonal K-expert step: a dense group step costs g^2/g = g per expert-slot
+            res[meth + "_budget"] = {"level1_flat_units": g_ * H1_, "level1_sequential_frac": g_ * g_ / a.K, "H2": H2_}
+            res[meth] = (train(big, D, H2_, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, H2_ // 5), log=log, params=bus_ps)
+                         if bus_ps else res[meth + "_init"])
         elif meth == "grow1":  # Net2Net-style: ONE small trained K*T steps on all data, duplicated K times
             sp = f"{OUT}/single.pt"; m1 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
             if os.path.exists(sp): m1.load_state_dict(torch.load(sp))
@@ -356,6 +505,20 @@ if __name__ == "__main__":
                         w = getattr(b, n).weight; w.add_(1e-3 * torch.randn_like(w) * offdiag_mask(w, a.K, 3 if n == "qkv" else 1))
             res[meth + "_init"] = evaluate(big, vb)
             res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("gws@"):  # GLOBAL WORKSPACE: persistent rank-r stream shared across experts AND layers (e2d/bus.py)
+            from e2d.bus import add_workspace
+            r_ = int(meth.split("@")[1]); big = merge_width(S); torch.manual_seed(a.seed + 7)
+            masks = {getattr(b_, n).weight: torch.zeros_like(getattr(b_, n).weight, dtype=torch.bool)
+                     for b_ in big.blocks for n in ("qkv", "o", "fc", "pr")}  # experts frozen
+            big.emb.weight.requires_grad_(False); big.pos.requires_grad_(False)
+            ws_ps = add_workspace(big, a.K, a.d, r_); res[meth + "_init"] = evaluate(big, vb)
+            def hook():
+                for w, M in masks.items():
+                    if w.grad is not None: w.grad.masked_fill_(~M, 0)
+            res[meth + "_connector_params"] = int(sum(q.numel() for q in ws_ps))
+            res[meth] = train(big, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev,
+                              grad_hook=hook, params=[q for q in big.parameters() if q.requires_grad], log=log)
+            if a.miss: res[meth + "_miss1"] = miss_one(big, a.K, a.d, vb)
         elif meth.startswith("mot"):  # MoT-style baseline (Mixture of Training, sabry2026mot) at E2D's phase-A FLOPs
             # 1) scaffold: a dense model of the TARGET size trained on all data; 2) worker k trains only layers l % K == k
             # inside the frozen scaffold on its own shard; 3) the trained layers are reassembled; 4) the same H heal steps.
@@ -379,6 +542,79 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
+        elif meth.startswith("btx") or meth.startswith("hbtx@"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
+            # attention, norms, head), keep their FFNs as a top-2 mixture of experts with a learned router, fine-tune all
+            # for H steps. Meaningful with a shared seed (--seed_steps); without one it is the 'naive' average.
+            class MoEBlock(torch.nn.Module):
+                def __init__(s_, base, fcs, prs, K_, top=2):
+                    super().__init__(); s_.b, s_.fcs, s_.prs, s_.top = base, torch.nn.ModuleList(fcs), torch.nn.ModuleList(prs), top
+                    s_.router = torch.nn.Linear(base.o.weight.shape[0], K_, bias=False); torch.nn.init.normal_(s_.router.weight, std=0.02)
+                def forward(s_, x):
+                    b = s_.b; B_, T_, D_ = x.shape
+                    q, k_, v = b.qkv(b.n1(x)).split(D_, -1); nh = D_ // b.hd
+                    q, k_, v = (t.view(B_, T_, nh, b.hd).transpose(1, 2) for t in (q, k_, v))
+                    x = x + b.o(F.scaled_dot_product_attention(q, k_, v, is_causal=True).transpose(1, 2).reshape(B_, T_, D_))
+                    h_ = b.n2(x); val, idx = s_.router(h_).topk(s_.top, -1); w_ = val.softmax(-1)
+                    out = 0
+                    for e, (fc_, pr_) in enumerate(zip(s_.fcs, s_.prs)):
+                        g_ = (w_ * (idx == e)).sum(-1, keepdim=True); out = out + g_ * pr_(F.gelu(fc_(h_)))
+                    return x + out
+            def build_btx(Sg):
+                torch.manual_seed(a.seed + 7); m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq)
+                avg = {kk: sum(q.state_dict()[kk] for q in Sg) / len(Sg) for kk in m.state_dict()}; m.load_state_dict(avg)
+                for l in range(a.L):
+                    m.blocks[l] = MoEBlock(m.blocks[l], [copy.deepcopy(q.blocks[l].fc) for q in Sg], [copy.deepcopy(q.blocks[l].pr) for q in Sg], len(Sg))
+                    m.blocks[l].b.fc = m.blocks[l].b.pr = None
+                return m
+            if meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
+                # in parallel), then the groups are composed by an EXACT merge (= logit average, no top-level healing)
+                g_ = int(meth.split("@")[1]); Hb = int(a.H * float(meth.split("@x")[1])); Ms = []
+                for gi in range(a.K // g_):
+                    mg = build_btx(S[gi * g_:(gi + 1) * g_]); res[f"{meth}_grp{gi}"] = train(mg, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=Hb, log=log)
+                    mg.eval(); Ms.append(mg)
+                res[meth + "_steps_per_group"] = Hb
+                res[meth] = evaluate(lambda x: sum(q(x) for q in Ms) / len(Ms), vb); big = Ms[0]
+            else:
+                big = build_btx(S); res[meth + "_init"] = evaluate(big, vb)
+                res[meth + "_params"] = sum(q.numel() for q in big.parameters())
+                Hb = int(a.H * float(meth.split("@x")[1])) if "@x" in meth else a.H  # btx@x8: 8x longer fine-tune (~E2D heal FLOPs)
+                res[meth + "_steps"] = Hb
+                res[meth] = train(big, D, Hb, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=max(1, Hb // 5), log=log)
+        elif meth.startswith("diloco@"):  # DiLoCo baseline (Douillard et al. 2023): K workers each train a COPY of the dense
+            # merged-size model on their own shard; every Hin inner AdamW steps the outer Nesterov SGD (lr 0.7, momentum 0.9)
+            # applies the averaged parameter delta. Same total FLOPs as dense_flop (= E2D), split over K workers.
+            # diloco@<Hin>[@iid]: iid -> every worker samples the full data (otherwise the same domain shards as E2D)
+            parts_ = meth.split("@"); Hin = int(parts_[1]); iid = len(parts_) > 2 and parts_[2] == "iid"
+            total = int(a.H + a.K * a.T * c_s / c_b); per = max(1, total // a.K); R = max(1, round(per / Hin))
+            torch.manual_seed(a.seed + 11); big = GPT(d=a.d * a.K, L=a.L, h=a.h * a.K, T=a.seq)
+            outer = torch.optim.SGD(big.parameters(), lr=0.7, momentum=0.9, nesterov=True)
+            W_ = [copy.deepcopy(big) for _ in range(a.K)]
+            O_ = [torch.optim.AdamW(w.parameters(), lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0) for w in W_]
+            Dk = [D if iid else Data(d=a.data_dir, seq=a.seq, shard=k, n_shards=a.K, shard_mode=a.shard, seed=300 + k) for k in range(a.K)]
+            hist, step = [], 0
+            for rnd in range(R):
+                for k in range(a.K):
+                    W_[k].load_state_dict(big.state_dict()); W_[k].train()
+                    for i_ in range(Hin):
+                        st = rnd * Hin + i_; f_ = min(1, (st + 1) / 50); cos_ = 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * st / (R * Hin)))
+                        for gp in O_[k].param_groups: gp["lr"] = a.lr * f_ * cos_
+                        x, y = Dk[k].batch(a.bs); loss = W_[k](x, y)
+                        O_[k].zero_grad(set_to_none=True); loss.backward()
+                        torch.nn.utils.clip_grad_norm_(W_[k].parameters(), 1.0); O_[k].step()
+                with torch.no_grad():  # outer gradient = theta - mean_k theta_k
+                    for p_, *ws in zip(big.parameters(), *[w.parameters() for w in W_]): p_.grad = p_ - sum(ws) / a.K
+                outer.step(); outer.zero_grad(set_to_none=True)
+                if (rnd + 1) % max(1, R // 5) == 0 or rnd == R - 1:
+                    big.eval(); hist.append(((rnd + 1) * Hin * a.K, evaluate(big, vb))); log(f"  diloco round {rnd+1}/{R} val {hist[-1][1]:.4f}")
+            res[meth + "_budget"] = {"total_worker_steps": R * Hin * a.K, "rounds_of_communication": R, "inner_steps": Hin}
+            res[meth] = hist
+        elif meth.startswith("small_flop"):  # ONE small expert-sized model trained for ALL the FLOPs (phase A + healing):
+            # the token-efficiency baseline. small_flop@<f>: f x that budget (default 1).
+            f_ = float(meth.split("@")[1]) if "@" in meth else 1.0
+            steps = int(f_ * (a.K * a.T + a.H * c_b / c_s)); torch.manual_seed(a.seed + 99)
+            m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); res[meth + "_steps"] = steps
+            res[meth] = train(m, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
+            big = m
         elif meth.startswith("dense"):
             base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
             G = a.K if base == "dense_G" else 1

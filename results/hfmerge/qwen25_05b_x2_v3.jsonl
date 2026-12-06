@@ -1,0 +1,35 @@
+RESULT {"members": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"], "kind": "cross", "r": 64, "connector_params": 70385664.0, "val0": 2.591015797394973, "val": 2.591015797394973, "steps_done": 0}
+RESULT {"members": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"], "kind": "cross", "r": 64, "connector_params": 70385664.0, "val0": 2.591015797394973, "val": 2.3399960939700786, "steps_done": 1500}
+RESULT {"members": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"], "kind": "diag", "r": 64, "connector_params": 70385664.0, "val0": 2.591015797394973, "val": 2.356342244148254, "steps_done": 1500}
+RESULT {"members": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"], "kind": "cross", "r": 64, "connector_params": 70385664.0, "val0": 2.591015797394973, "val": 2.3399960939700786, "steps_done": 1500}
+RESULT {"members": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"], "kind": "diag", "r": 64, "connector_params": 70385664.0, "val0": 2.591015797394973, "val": 2.356342244148254, "steps_done": 1500}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.642, "arc_easy_acc_norm": 0.596}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.642, "arc_easy_acc_norm": 0.596, "winogrande_acc": 0.562}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.642, "arc_easy_acc_norm": 0.596, "winogrande_acc": 0.562, "boolq_acc": 0.684}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.642, "arc_easy_acc_norm": 0.596, "winogrande_acc": 0.562, "boolq_acc": 0.684, "mmlu_acc": 0.462}
+{"model": "/kaggle/working/ens.pt", "params": 1330665216, "arc_challenge_acc": 0.282, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.642, "arc_easy_acc_norm": 0.596, "winogrande_acc": 0.562, "boolq_acc": 0.684, "mmlu_acc": 0.462, "hellaswag_acc": 0.422, "hellaswag_acc_norm": 0.524}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316, "arc_easy_acc": 0.608, "arc_easy_acc_norm": 0.562}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316, "arc_easy_acc": 0.608, "arc_easy_acc_norm": 0.562, "winogrande_acc": 0.59}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316, "arc_easy_acc": 0.608, "arc_easy_acc_norm": 0.562, "winogrande_acc": 0.59, "boolq_acc": 0.654}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316, "arc_easy_acc": 0.608, "arc_easy_acc_norm": 0.562, "winogrande_acc": 0.59, "boolq_acc": 0.654, "mmlu_acc": 0.38}
+{"model": "/kaggle/working/cross.pt", "params": 1330665216, "arc_challenge_acc": 0.262, "arc_challenge_acc_norm": 0.316, "arc_easy_acc": 0.608, "arc_easy_acc_norm": 0.562, "winogrande_acc": 0.59, "boolq_acc": 0.654, "mmlu_acc": 0.38, "hellaswag_acc": 0.402, "hellaswag_acc_norm": 0.468}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298, "arc_easy_acc": 0.61, "arc_easy_acc_norm": 0.548}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298, "arc_easy_acc": 0.61, "arc_easy_acc_norm": 0.548, "winogrande_acc": 0.57}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298, "arc_easy_acc": 0.61, "arc_easy_acc_norm": 0.548, "winogrande_acc": 0.57, "boolq_acc": 0.628}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298, "arc_easy_acc": 0.61, "arc_easy_acc_norm": 0.548, "winogrande_acc": 0.57, "boolq_acc": 0.628, "mmlu_acc": 0.368}
+{"model": "/kaggle/working/diag.pt", "params": 1330665216, "arc_challenge_acc": 0.266, "arc_challenge_acc_norm": 0.298, "arc_easy_acc": 0.61, "arc_easy_acc_norm": 0.548, "winogrande_acc": 0.57, "boolq_acc": 0.628, "mmlu_acc": 0.368, "hellaswag_acc": 0.39, "hellaswag_acc_norm": 0.458}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324, "arc_easy_acc": 0.636, "arc_easy_acc_norm": 0.588}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324, "arc_easy_acc": 0.636, "arc_easy_acc_norm": 0.588, "winogrande_acc": 0.57}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324, "arc_easy_acc": 0.636, "arc_easy_acc_norm": 0.588, "winogrande_acc": 0.57, "boolq_acc": 0.652}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324, "arc_easy_acc": 0.636, "arc_easy_acc_norm": 0.588, "winogrande_acc": 0.57, "boolq_acc": 0.652, "mmlu_acc": 0.462}
+{"model": "Qwen/Qwen2.5-0.5B", "params": 494032768, "arc_challenge_acc": 0.27, "arc_challenge_acc_norm": 0.324, "arc_easy_acc": 0.636, "arc_easy_acc_norm": 0.588, "winogrande_acc": 0.57, "boolq_acc": 0.652, "mmlu_acc": 0.462, "hellaswag_acc": 0.412, "hellaswag_acc_norm": 0.508}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.634, "arc_easy_acc_norm": 0.606}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.634, "arc_easy_acc_norm": 0.606, "winogrande_acc": 0.574}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.634, "arc_easy_acc_norm": 0.606, "winogrande_acc": 0.574, "boolq_acc": 0.676}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.634, "arc_easy_acc_norm": 0.606, "winogrande_acc": 0.574, "boolq_acc": 0.676, "mmlu_acc": 0.452}
+{"model": "Qwen/Qwen2.5-0.5B-Instruct", "params": 494032768, "arc_challenge_acc": 0.292, "arc_challenge_acc_norm": 0.334, "arc_easy_acc": 0.634, "arc_easy_acc_norm": 0.606, "winogrande_acc": 0.574, "boolq_acc": 0.676, "mmlu_acc": 0.452, "hellaswag_acc": 0.424, "hellaswag_acc_norm": 0.512}

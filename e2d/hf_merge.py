@@ -37,6 +37,7 @@ class HeadNorm(nn.Module):
 
 class CrossLinear(nn.Module):
     """A frozen block-diagonal linear plus low-rank connectors between member groups."""
+    off = False  # global switch (class attribute): True = connectors off = exactly the ensemble
     def __init__(self, base, K, r, M):
         super().__init__(); self.K, self.r = K, r
         self.din, self.dout = base.in_features // K, base.out_features // K
@@ -52,7 +53,8 @@ class CrossLinear(nn.Module):
         s = x.shape[:-1]; xg = x.view(*s, self.K, self.din)
         y = torch.einsum("...kd,kod->...ko", xg, self.Wb.to(x.dtype))
         z = torch.einsum("...kd,krd->...kr", xg.to(self.A.dtype), self.A)
-        if self.bus: y = y + torch.einsum("...ir,ior->...io", z.sum(-2, keepdim=True) - z, self.B).to(y.dtype)
+        if CrossLinear.off: pass  # connectors switched off: the merged model is exactly the ensemble (self-distillation teacher)
+        elif self.bus: y = y + torch.einsum("...ir,ior->...io", z.sum(-2, keepdim=True) - z, self.B).to(y.dtype)
         else: y = y + torch.einsum("...jr,ijor,ij->...io", z, self.B, self.M).to(y.dtype)
         y = y.reshape(*s, self.K * self.dout)
         return y if self.bias is None else y + self.bias.to(y.dtype)

@@ -1,0 +1,21 @@
+=== Sat Dec  5 11:07:56 2026 args {'name': 'loc_ind_s1', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 52s
+smalls [3.2507286420946206, 3.258991846658585, 3.1700465242849414, 3.250662956187501]
+ens: 3.026591065677374 (2s)
+  step 60 train 2.758 val 2.8997 (7s)
+  step 120 train 2.777 val 2.7857 (14s)
+  step 180 train 2.755 val 2.7214 (20s)
+  step 240 train 2.780 val 2.6634 (27s)
+  step 300 train 2.361 val 2.6320 (34s)
+heal_cross: (300, 2.6319939970119304) (36s)
+  step 600 train 2.486 val 2.6741 (27s)
+  step 600 train 2.386 val 2.6613 (25s)
+hier@600-0: 2.5901259786758954 (53s)
+=== Sat Dec  5 16:20:20 2026 args {'name': 'loc_ind_s1', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.2507286420946206, 3.258991846658585, 3.1700465242849414, 3.250662956187501]
+  step 480 train 2.804 val 3.0441 (23s)
+  step 960 train 2.694 val 2.8295 (46s)
+  step 1440 train 2.370 val 2.6769 (68s)
+  step 1920 train 2.314 val 2.5882 (90s)
+  step 2400 train 2.245 val 2.5555 (112s)
+btx@x8: (2400, 2.5555488437889076) (120s)

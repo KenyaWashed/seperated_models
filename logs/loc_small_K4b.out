@@ -1,0 +1,13 @@
+=== Sun Dec  6 01:14:15 2026 args {'name': 'loc_small_K4', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'small_flop@0.4', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.2850534784327925, 3.271440306358847, 3.197777259151282, 3.251048896721547]
+  step 320 train 3.252 val 3.3953 (8s)
+  step 640 train 3.124 val 3.1168 (15s)
+  step 960 train 2.745 val 2.9130 (22s)
+  step 1280 train 2.497 val 2.7792 (29s)
+  step 1600 train 2.301 val 2.6644 (36s)
+  step 1920 train 2.393 val 2.5822 (42s)
+  step 2240 train 2.276 val 2.5403 (49s)
+  step 2560 train 2.417 val 2.4869 (56s)
+  step 2880 train 2.139 val 2.4605 (64s)
+  step 3200 train 2.019 val 2.4410 (72s)
+small_flop@0.4: (3200, 2.440964731919223) (73s)

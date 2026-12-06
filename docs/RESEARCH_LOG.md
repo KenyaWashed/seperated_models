@@ -563,3 +563,383 @@ push_queue for a free CPU slot. CPU-trained experts will see far fewer tokens th
 - Stage 61 (e2d-s61): HOT-SWAP. insert_expert (e2d/merge.py, verified exact) replaces expert 0 of a healed composition
   by an independently retrained expert (same shard, other seed), without re-healing; with and without expert dropout.
 - Read-scale theory: Stage 59 (muP-style pbus) is the test.
+### Stage 59a (K=8, s39 experts) — muP-style read scale 20/sqrt((K-1) r): PRE-REGISTERED expectation CONFIRMED
+pbus@64 2.0672 (sum-bus@64 2.0559: "~ sum") | pbus@128 2.0264 (= all-to-all 2.0261) | **pbus@256 1.9845** (beats all-to-all
+by 0.042, and abus@64 2.0042). With the step-size-preserving read scale, rank pays monotonically at K=8, whereas with
+1/sqrt(K-1) it did not (sbus@64 2.136). Caveat: at K=8 a rank-256 bus has MORE connector params (~4.2M) than all-to-all
+(2.75M); the bus saves parameters only for K large enough. K=32 check: e2d-s59b (pbus@128; prediction ~ sbus@128 1.888).
+(Thu 07:00: the CPU version of e2d-experts-01 was OOM-killed: two spawned trainers with FineWeb streaming exceeded the
+CPU kernel's RAM. It is not retried, since CPU-trained experts would see a small fraction of the GPU experts' tokens anyway.
+Experts 0/1 wait for the weekly GPU quota reset.)
+## Stage 62 — GLOBAL WORKSPACE composition (e2d/bus.py WorkspaceBlock, run_experiment gws@r)
+A persistent rank-r stream shared by all experts and carried across LAYERS (Global Workspace Theory). Before each block,
+every expert reads ws (x_i += B_{l,i} ws); after the block every expert writes (ws += K^-1/2 sum_j A_{l,j} y_j). Exact
+at init (B=0; verified 4e-8). Cost: 2*K*r*d per layer, ~8x less than a rank-r bus at d=32, so gws@512 ~ bus@64 in params.
+Question: does memory ACROSS depth (accumulated, shared state) beat per-linear ephemeral buses at equal parameters?
+Kernels: e2d-s62a (K=8: gws@64/256/512), e2d-s62b (K=32: gws@1024 ~ sbus@128 params).
+### Stage 59b (K=32, H=600): **pbus@128 1.8775** (PRE-REGISTERED ~sbus@128 1.888): CONFIRMED, slightly better.
+One rule, read scale = 20/sqrt((K-1) r) (Adam effective step held constant), works at K=8 (rank pays monotonically) and
+at K=32. The open read-scale question is closed by a muP-style argument.
+### Stage 60 — DIRECT COMPARISON WITH MoT at equal FLOPs (K=4, d=64, T=1500, H=600; Kaggle)
+ens 2.246 | **E2D heal_cross 1.926** | bus@64 1.964 | dense (equal FLOPs) 2.089 | MoT f=0.5 2.239 | MoT f=0.25 2.272
+MoT internals: the scaffold gets 187 (93) target-size steps under E2D's phase-A FLOPs -> scaffold bpb 3.12 (3.43);
+reassembled 3.33 (4.05); healed 2.239 (2.272).
+=> At equal total FLOPs, E2D beats MoT by 0.31 bpb and the dense baseline by 0.16. MoT's handicap is structural: its
+   scaffold must be trained at the TARGET size, so under a fixed budget it gets K^2 fewer tokens per FLOP than E2D's small
+   experts, and the reassembled layers were never trained together. Caveat: MoT is designed for a PRE-EXISTING scaffold
+   (its cost already paid). A "free scaffold" variant would be a different, scaffold-subsidised regime.
+### Stage 61 — HOT-SWAP (K=8, Kaggle): replace expert 0 by an independently retrained one (same shard, other seed), no re-healing
+| wiring | full team | expert missing | expert swapped |
+| ensemble | 2.681 | 2.691 | 2.681 |
+| ring | 2.157 | 2.405 (+0.248) | 2.266 (+0.110) |
+| ring@xdrop | 2.209 | 2.281 (+0.072) | 2.297 (+0.088) |
+| all | 2.024 | 2.205 (+0.181) | 2.149 (+0.126) |
+| all@xdrop | 2.107 | 2.154 (+0.047) | 2.238 (+0.131) |
+| bus@64 | 2.070 | 2.432 (+0.362) | 2.246 (+0.176) |
+| abus@64@xdrop | 2.062 | 2.147 (+0.085) | 2.189 (+0.127) |
+=> Expert dropout protects against ABSENCE but not against SUBSTITUTION. A retrained expert computes in a different hidden
+   basis (different seed), so the healed connectors misread it. For dropout-trained models a swap costs MORE than a missing
+   expert (all@xdrop: +0.131 vs +0.047), because a zeroed stream is in-distribution for dropout and a foreign basis is not.
+   Every swapped composition still beats the ensemble by a wide margin (2.15-2.30 vs 2.68).
+   Hot-swap needs representation ALIGNMENT: a replacement that shares the old expert's basis (fine-tuned from it, or
+   distilled), or a short re-heal of only the swapped expert's connectors.
+## Stage 63 — making hot-swap work (e2d-s63, K=8): _swapft = an ALIGNED replacement (the old expert trained T/2 more steps on
+its shard, a new "version" sharing the basis), no re-heal; _swaprh = an independent replacement + a short connector re-heal
+(H/10 = 60 steps). Compare with _swap0 (independent, no re-heal) from Stage 61.
+### Stage 62a (K=8) — GLOBAL WORKSPACE: NEGATIVE at equal params
+gws@64 2.361 (0.13M) | gws@256 2.279 (0.52M) | gws@512 2.244 (1.05M)
+vs bus at the same params: bus@8 2.296 | bus@32 2.139 | bus@64 2.056.
+=> A persistent cross-layer shared stream is clearly worse than per-linear buses at every budget (-0.19 at 1.05M). What
+   matters is how many PROJECTIONS can read the other experts (q/k/v and both MLP matmuls in every layer), not memory
+   across depth. This matches the earlier negatives on recurrence and answer-space refinement: composition gains come
+   from width connectivity inside each computation, not from extra state or extra passes. (K=32 gws@1024: e2d-s62b pending.)
+## Stage 64 — bus PLACEMENT ablation (e2d-s64, K=8): bus@64 on only qkv / o / fc / pr / attention (qkv+o) / MLP (fc+pr).
+Motivation: Stage 62 says the gains come from which projections read the other experts. This finds where the reading matters
+(attention inputs, attention output, MLP in or out), to design cheaper targeted connectors.
+### Stage 62b (K=32): gws@1024 1.9795 (8.4M) vs pbus@128 1.8775 / sbus@128 1.8875 at the same params. Global workspace loses
+again (still below all-to-all 2.001). Negative confirmed at both K.
+### Stage 63 (K=8) — HOT-SWAP THAT WORKS. Swap cost vs the full team:
+| wiring | full | independent, no re-heal | ALIGNED (old expert fine-tuned) | independent + 60-step re-heal |
+| ring | 2.157 | +0.192 | **+0.014** | +0.084 |
+| all | 2.028 | +0.398 | **+0.006** | +0.089 |
+| bus@64 | 2.061 | +0.446 | **+0.012** | +0.119 |
+| abus@64@xdrop | 2.061 | +0.396 | **+0.007** | +0.102 |
+(ensemble: aligned 2.663 < original 2.681; the fine-tuned expert is simply better.)
+=> An UPDATED version of an expert (trained further from its own weights) can be hot-swapped into a healed composition
+   almost for free (+0.006-0.014). A from-scratch replacement needs a short re-heal, which recovers ~75% of the damage in 10%
+   of the healing budget. The independent-swap cost varies between runs (Stage 61: ring +0.110 vs +0.192 here) because the
+   replacement's init depends on the RNG state; that is the nature of an unaligned basis.
+### Stage 64 (K=8) — WHERE should experts read each other? bus@64 on one group of linears (all linears: 2.056; none 2.4535)
+qkv 2.293 | o 2.327 | **fc 2.188** | pr 2.290 | attention (qkv+o) 2.216 | **MLP (fc+pr) 2.144**
+=> The MLP input (fc) is the most valuable single read point: 67% of the full bus gain with ~31% of its params.
+   The MLP pair gives 78%; attention alone 60%. The parts are sub-additive. Design rule: connect experts at the MLP input first.
+## Stage 65 — K=32 combined design rules: pbus@256 on MLP only (fc+pr) and on fc only (e2d-s65); ref pbus@128 on all linears 1.8775 (8.4M).
+### Stage 65 (K=32, H=600) — the placement rule does NOT beat spreading at equal params
+pbus@256 MLP-only (fc+pr) 1.8847 (10.5M) | pbus@256 fc-only 1.9065 (5.2M) vs pbus@128 on all linears 1.8775 (8.4M).
+=> Concentrating a higher-rank bus on the MLP is slightly WORSE than spreading a lower-rank bus over all linears, at more
+   params. The Stage 64 rule "MLP input first" holds only for a TINY budget (one group of linears). Once there is budget
+   for several groups, spreading moderate rank over every linear is the efficient choice. Paper wording adjusted.
+## Stage 66 — K=64 experts (d=16, merged width 1024; byte-range shards ~160 KB): none / pbus@64 / all / ring.
+PRE-REGISTERED: the muP-scaled bus beats all-to-all at K=64 (as at K=16 for abus and K=32 for bus), and the ring beats
+all-to-all at the short budget (as at K=32). Kernels e2d-s66a/b.
+### Stage 66 — K=64 experts (d=16, merged width 1024, H=600; Kaggle): PRE-REGISTERED predictions vs measured
+none 2.5897 | ring 2.2453 (1.6M) | all-to-all 2.1919 (49.5M) | **pbus@64 2.0685 (4.2M)**
+=> Prediction 1 CONFIRMED: the muP-scaled bus beats all-to-all at K=64, by 0.12 bpb with 8.5% of its connector params,
+   and it is the best wiring at every K tested from 16 up (abus at 16, bus/sbus/pbus at 32 and 64).
+=> Prediction 2 FALSIFIED: the degree-2 ring does NOT beat all-to-all at K=64 (2.245 vs 2.192), although it did at K=32.
+   With narrower experts (d=16) a ring link carries less, and a ring reads 2 of 63 experts. A fixed tiny degree stops being
+   enough, while a GLOBAL low-rank channel keeps scaling. Gains over none: pbus 0.521 | all 0.398 | ring 0.344.
+## Stage 67 — pbus@64, pbus@128 at K=16 (e2d-s67): completes the muP bus across K = 8/16/32/64.
+### Stage 67 (K=16): pbus@64 1.9796 (2.1M) | **pbus@128 1.9351 (4.2M)** vs all-to-all 1.9432 (~11.8M), abus@64 1.9338 (3.9M)
+### SUMMARY — the muP-scaled bus vs all-to-all across K (H=600, Kaggle; one read-scale rule 20/sqrt((K-1) r), no tuning)
+| K (expert d) | all-to-all bpb (params) | best pbus bpb (params) | params ratio |
+| 8 (32) | 2.026 (2.75M) | 1.985 r=256 (4.2M) | 153% |
+| 16 (32) | 1.943 (11.8M) | 1.935 r=128 (4.2M) | 36% |
+| 32 (32) | 2.001 (48M) | 1.878 r=128 (8.4M) | 17% |
+| 64 (16) | 2.192 (49.5M) | 2.069 r=64 (4.2M) | 8.5% |
+=> One bus rule beats all-to-all at every K; its parameter share falls as ~1/K (O(K) vs O(K^2)), and its margin GROWS with K.
+## Stage 68 — healing schedule for hierarchical E2D (e2d-s68, K=4): budget splits 600-300 / 200-500 / 1000-100 (equal FLOPs to flat H=600) vs flat heal_full / heal_cross. Review point 5: close the 0.011-0.017 bpb gap.
+### Stage 68 (K=4, equal FLOPs to flat H=600) — healing schedule for hierarchical E2D
+flat: heal_full 1.9294 | heal_cross 1.9197.  hier H1-H2: 600-300 1.9444 (init 1.989) | 200-500 1.9347 (init 2.105) |
+1000-100 1.9722 (init **1.9159**).
+=> KEY: healing each PAIR longer and merging the two healed pairs EXACTLY gives 1.9159 before any level-2 step, which is better
+   than every flat schedule, with ~42% less sequential time (2 x 1000 pair steps run in parallel at 1/4 cost, = 250
+   flat-equivalent steps). The level-2 FULL-parameter heal at lr 1e-3 then DAMAGES it (1.916 -> 1.972), the same disruption
+   seen in Stage 11. Schedule rule: heal at the lowest level, merge exactly, and touch the top level only through connectors.
+## Stage 69 (e2d-s69): hier@1000-0 / hier@1200-0 (no level-2 heal) and hierx@1000-100 / hierx@800-200 (cross-only level 2).
+### Stage 69 (K=4) — hierarchical schedule: heal pairs long, merge exactly, NO top-level healing
+hier@1000-0 1.9152 (500 flat-equiv FLOPs, 250 sequential) | **hier@1200-0 1.8926 (600 = equal FLOPs, 300 sequential)** |
+hierx@1000-100 1.9292 (cross-only level 2 still disrupts: init 1.918) | hierx@800-200 1.9133 (init 1.950).
+Flat references: heal_cross 1.9197 | heal_full 1.9294 (600 steps, 600 sequential).
+=> At EQUAL FLOPs, spending the whole healing budget at the pair level and merging the healed pairs exactly beats flat
+   healing by 0.027 bpb and halves the sequential time. Healing a width-128 pair costs 1/4 of a width-256 step, so the same
+   FLOPs buy 4x more connector updates. Whenever the top-level merge is exact, top-level healing is optional, and at
+   lr 1e-3 it even hurts. This closes review point 5 (hierarchical merge was 0.011-0.017 WORSE): with the right schedule
+   it is 0.027 BETTER and twice as fast in wall-clock.
+### Stage 70 (K=32, d=32) — HIERARCHICAL BUS (hbus): dense groups healed in parallel, exact merge, muP bus across groups
+hbus@4-300-300-128: groups of 4 (width 128) full-healed 300 steps (group val 2.31-2.54), merged exactly (2.205), muP bus
+across the 8 groups for 300 steps -> **1.949**. hbus@8-150-300-128: 4 groups of 8 -> merged 2.257 -> **1.982**.
+Refs (same experts): flat pbus@128 H=600 **1.8775** (cost ~600 units), all-to-all H=600 2.001.
+=> NEGATIVE at K=32: the flat bus over all 32 experts beats dense local clusters plus a bus between clusters, even though
+   hbus uses 1200+300 block-diagonal step-units vs 600. Same lesson as Stage 45 (hybrids with local full-rank links add
+   nothing): with tiny experts (d=32), the useful capacity is GLOBAL low-rank reading, not local dense mixing. The K=4
+   hierarchical win (Stage 69) came from healing wide experts (d=64) long; groups of d=32 experts stay weak (2.31+).
+   (Stage 70a: g=4 / g=2 with 150+450 still running.)
+Stage 70a: hbus@4-150-450-128 1.918 (level-1 600 units + 450 bus) | hbus@2-150-450-128 1.945 (300 + 450).
+=> All four hierarchical-bus schedules (1.918-1.982) lose to the flat muP bus (1.878 at ~600 units). Spending budget on
+   local dense groups is worse than spending it on the global bus; more bus steps (450 vs 300) helps more than more group
+   steps. Design rule: at K=32 with tiny experts, compose FLAT with a global bus; hierarchy pays only when the groups are
+   strong (K=4, d=64: Stage 69).
+GPU (e2d-hfmerge v2, Qwen2.5-0.5B + Instruct): both heal processes died silently after the init eval (likely OOM:
+4x1024x151k fp32 logits); the ensemble eval OOMed at BoolQ (full-vocab log_softmax). Partial: ensemble ARC-C 28.2 / 33.4 (norm).
+Fixed (log_softmax only at continuation positions, token-budgeted eval batches, heal bs1 x accum8, log tails); v3 pushed.
+### Stage 71 (K=4) — DOMAIN-healed pairs (hierd): test of Proposition 3's ensemble gain
+| schedule | pair val (full mix) | mean | merged | Delta |
+| hier@600-0 (pairs heal on all data) | 2.068 / 2.060 | 2.064 | 1.987 | 0.078 |
+| hierd@600-0 (pairs heal on own shards) | 2.125 / 2.264 | 2.195 | 2.005 | 0.190 |
+| hierd@1200-0 | 2.044 / 2.176 | 2.110 | 1.908 | 0.202 |   (hier@1200-0: 1.893, Delta 0.073)
+=> Proposition 3 holds quantitatively. Specialised pairs disagree more, so Delta rises 2.6x (0.078 -> 0.20). It does NOT
+   pay: each pair loses more on the full mixture (+0.05-0.13) than Delta gains, so the result is 0.015-0.018 worse.
+   Merged loss = mean - Delta is a clean accounting identity for designing schedules: an intervention helps only if
+   it moves (mean - Delta) down, and specialisation trades the two terms off almost one for one.
+### Stage 73 (K=4) — fraction p of own-domain batches in pair healing (1200 steps, exact merge, no level-2 heal)
+p=0 1.8926 (Delta 0.073) | p=25% **1.8912** (mean 1.971, Delta 0.080) | p=50% 1.8939 (Delta 0.092) | p=100% 1.9084 (Delta 0.202).
+=> The optimum is flat between 0 and 50%: mild specialisation buys exactly as much Delta as it costs in mean, and the
+   0.0014 gain at p=25% is within noise. The trade-off is near one-for-one until p~50% and then turns unfavourable.
+   Recommendation: heal on the full mixture (simplest); the exact merge already supplies Delta ~0.075 for free.
+### GPU — pretrained merge Qwen2.5-0.5B + Qwen2.5-0.5B-Instruct (e2d-hfmerge v3, 2xT4, WikiText-103 healing, 1500 steps)
+WikiText val loss: ensemble 2.591 -> cross r64 2.340 | diag control 2.356.
+Suite (500/task; ARC-C norm, ARC-E, WG, BoolQ, MMLU, HS norm):
+ensemble 33.4/64.2/56.2/68.4/46.2/52.4 | cross 31.6/60.8/59.0/65.4/38.0/46.8 | diag 29.8/61.0/57.0/62.8/36.8/45.8 |
+Qwen-0.5B 32.4/63.6/57.0/65.2/46.2/50.8 | Instruct 33.4/63.4/57.4/67.6/45.2/51.2 | HRM-Text-1B 44.2/70.0/54.2/86.2/53.8/42.0.
+=> (1) The exact merge (= ensemble) is >= the best member on 4/6 tasks for free. (2) Cross connectors beat the diagonal
+   control on every task (+0.5 to +2.6) and on loss, so cross-member connections carry real information at 1B scale.
+   (3) Narrow-domain healing makes the model FORGET (MMLU -8, HS -5.6), even though only connectors train, because the
+   connectors can override the members' features. (4) Against HRM-Text-1B: better on WinoGrande (59.0 vs 54.2) and
+   HellaSwag (52.4 vs 42.0), worse on ARC/BoolQ/MMLU. Fix in v4: --distill 1.0 (KL to the ensemble = the same model
+   with connectors off, which costs no extra memory).
+### Stage 74 (K=8, d=64 -> width 512) — "heal pairs long, merge exactly" SCALES UP
+| method | flat-equiv FLOPs (width-512 steps) | sequential cost | val bpb |
+| heal_cross (flat, 600 steps) | 600 | 600 | 1.8347 |
+| hier@1200-0 (4 pairs x 1200, exact merge) | 300 | 75 | 1.8474 |
+| **hier@2400-0** (4 pairs x 2400, exact merge) | 600 | 150 | **1.7324** |
+Pair vals 1.83-1.86 (mean 1.843); ensemble gain Delta = 0.111 (and 0.115 for the 1200-step schedule, again nearly constant).
+=> At EQUAL FLOPs the hierarchical schedule beats flat healing by 0.102 bpb at K=8 (0.027 at K=4), at 1/4 of the
+   sequential time. At HALF the FLOPs it already matches flat (1.847 vs 1.835). The advantage GROWS with K: a
+   width-2d pair step costs (2/K)^2 of a full step, so the same FLOPs buy K/2 times more pair-healing tokens per pair,
+   and the exact top merge adds Delta ~0.11 for free (Proposition 3).
+GPU: e2d-experts-01 complete (gpt2s preset, d192 x 12, 2xT4): expert 0 val ppl 113.9, expert 1 val ppl 110.1. With experts
+2/3 (116/117) all four GPT-2-small-scale experts exist -> e2d-heal v4 pushed (K=4 merge to 768 x 12, heal_cross, eval vs GPT-2).
+### Stage 72 (K=32) — muP bus with experts adapting at lr/10 (pbusf) and the rank law
+pbusf@128 1.8756 vs frozen-expert pbus@128 1.8775 (no gain: the experts do not need to move, the bus does the work) |
+pbus@256 1.8577 (vs sbus@256 1.8554). muP-bus rank law at K=32: r128 1.878 -> r256 1.858 (-0.020 per doubling).
+### Stage 75 (K=8, d=64) — dispatch bug: "hier3@..." was caught by the 2-level "hier" branch (fixed: hier3 now dispatches)
+What actually ran was 2-level hier with a FULL top-level heal:
+pairs 1600 steps -> exact merge 1.8004 -> +400 full top-level steps 1.8119 (worse) |
+pairs 2000 steps -> exact merge 1.7600 -> +200 full top-level steps 1.8471 (much worse).
+With s74 (pairs 1200 -> 1.847, 2400 -> 1.732): exact-merge quality improves monotonically with pair-healing length
+(1.847 / 1.800 / 1.760 / 1.732 for 1200 / 1600 / 2000 / 2400 steps). A full top-level heal at lr 1e-3 HURTS at K=8 as well,
+replicating the K=4 finding (it destroys Delta, Proposition 3). The real 3-level test (hier3) is re-queued as s75b.
+### Local quick test (container CPU, K=4, d=32, T=800, H=300; ONE seed, so only a preliminary signal) — shared random init
+| init | smalls mean | ensemble | heal_cross | hier@600-0 |
+| independent | 3.2513 | 3.0505 | 2.6652 | 2.6132 |
+| **same_init** | 3.2279 | 3.0303 | **2.6300** | **2.5819** |
+Shared init is 0.03-0.035 better after healing. Part of that is better experts (-0.023), but the connector gain
+(ensemble -> heal_cross) is also larger: 0.400 vs 0.385. The ensemble gain over the mean expert is unchanged (0.198 vs 0.201).
+So zero-cost "inheritance" (same random init, different data) does NOT reduce diversity and slightly helps
+communication. To be confirmed at d=64 on Kaggle (Stage 82).
+
+### Local quick test: shared frozen token embedding (`--shared_io`, Dec 5 11:00)
+Same setup as the same_init test (K=4, d=32, T=800, H=300, seed 0). `--shared_io` = same_init + the token
+embedding is shared and FROZEN during phase A (all experts read the same input coordinates).
+- v1 also froze the head: smalls could not train (7.14 bpb; a frozen random head gives near-uniform logits). Dropped.
+- v2 (embedding only): smalls 3.342, ens 3.149, heal_cross 2.738, **hier@600-0 2.568** (best of the three inits:
+  indep 2.613, same_init 2.582) although the smalls are the worst. ens->hier gain 0.58 vs 0.44-0.45.
+  A shared input language seems to make communication easier. Seed-1 replicate running; Kaggle Stage 83 queued.
+- Seed-1 replicate (hier@600-0): indep 2.590, same_init 2.589, **shared_io 2.494**. Two-seed means: indep 2.602,
+  same_init 2.586, shared_io **2.531** (-0.07). heal_cross (experts frozen) is worse with shared_io (2.69 vs 2.63)
+  because its smalls are weaker; the gain appears only when pairs heal fully. Control running: `--freeze_emb`
+  (each expert freezes its OWN random embedding) to separate "shared" from "frozen".
+- **Control `--freeze_emb` (each expert freezes its OWN random token embedding, independent init)**: heal_cross
+  2.614 / 2.610, hier@600-0 **2.491 / 2.487** (seeds 0/1; mean 2.489 vs indep 2.602, shared 2.531). So the gain is
+  from FREEZING the input interface, not from sharing it. Smalls are worse (3.32 vs 3.23) but merge better by 0.11.
+  Hypothesis: learned byte embeddings collapse to few directions; frozen random ones stay full-rank and different
+  across experts, which the connectors / joint heal can exploit. Next: T=1600 probe (does it survive longer
+  training?), Kaggle Stages 83 (shared_io) and 84 (freeze_emb) at d=64.
+- Embedding diagnostics (seed 1, effective rank of emb.weight): per expert learned 28.4-29.6 / 32, frozen 31.5;
+  concatenated over 4 experts: freeze_emb 118.5 / 128, indep 97.4, same_init 85.2, shared_io 31.5. hier ranking
+  (fe < sio < si ~ ind) follows the PER-EXPERT rank, not cross-expert diversity. Learned emb rows are 2x larger
+  (0.24 vs 0.11).
+- T=1600 probe (seed 0): indep smalls 2.940, ens 2.647, heal_cross 2.330, hier@600-0 2.330; freeze_emb smalls
+  2.989, ens 2.687, heal_cross 2.308, **hier@600-0 2.241** (-0.089). The effect survives 2x longer phase A.
+- K=8 local probe (seed 0, T=800): indep heal_cross 2.416, hier@600-0 2.562; **freeze_emb heal_cross 2.368,
+  hier@600-0 2.457**. 4/4 comparisons favour a frozen input embedding (K=4 two seeds, K=4 T=1600, K=8).
+
+## Stage 77 (Kaggle): co-distillation rounds (federated E2D) — NEGATIVE
+K=4 d=64, 2 rounds (round 1 distils from the round-0 ensemble). cd1 vs cd0 (plain, same steps):
+ens 2.552 vs 2.274, heal_cross 1.951 vs 1.914, hier@1200-0 1.905 vs 1.876. Distilling towards the ensemble
+destroys diversity (ens loses 0.28) and the merge never recovers. Inheritance via logits is the wrong channel.
+
+## Stage 78 (Kaggle): gated bus and lottery connectors on s39_bus_K8
+gbus@64 2.0670 (pbus@64 2.0672), gbus@128 2.0266 (pbus@128 2.0264): per-pair gates add nothing.
+lottery@38 (1.05M connector params, top-38% of |dW| after a 200-step probe) **2.0388** vs pbus@64 2.067 at ~1.1M:
+better at equal params but costs a 200-step probe and stays behind pbus@128 (2.026, 2.2M). lottery@10 (0.28M) 2.152.
+Pair densities are uniform (0.36-0.39): the probe finds no preferred pairs, only preferred entries.
+
+Kaggle: pushed e2d-s80 (DiLoCo) and e2d-s84 (freeze_emb at d=64); s76b running; hfmerge v5 queued (GPU);
+Qwen3 push loop restarted. Remaining CPU queue: s81, s83, s82, s79, s75b, s76a.
+
+### Local probes: what about the frozen interface matters? (Dec 5 11:40-11:50; K=4 d=32 T=800, seeds 0/1)
+| phase-A variant | smalls | ens | heal_cross | hier@600-0 |
+|---|---|---|---|---|
+| independent | 3.23 | 3.04 | 2.665 / 2.632 | 2.613 / 2.590 |
+| freeze_emb (std 0.02) | 3.32 | 3.11 | 2.614 / 2.610 | 2.491 / 2.487 |
+| freeze_emb, emb_std 0.04 | 3.35 | 3.15 | 2.699 / 2.698 | 2.565 / 2.556 |
+| **freeze_emb + freeze_head (std d^-1/2)** | 4.8 | 3.98 | **2.607 / 2.566** | **2.439 / 2.435** |
+| untrained experts (T=1), control | 7.99 | 7.99 | 3.516 | 3.241 |
+- Scale matters: a frozen embedding at 2x the default std loses most of the gain (rank is the same), so the
+  effective-rank story is at best partial. A SMALL fixed input embedding is what helps.
+- Freezing the head too (random readout, d^-1/2) makes the experts useless alone (4.8 bpb: logits restricted to a
+  random 32-dim subspace) but gives the BEST merges (hier 2.437 mean vs 2.602 independent). heal_cross trains
+  connectors + norms + head, so the merged model gets a learnable head over features that were trained against a
+  fixed random readout. Reading: experts trained against a fixed interface do not co-adapt body and head, so their
+  features are readable by others (cf. "fix your classifier"). Untrained-expert control (3.24-3.52) shows the
+  experts' bodies carry the gain, not the heal alone.
+- Caveat: with a frozen head the ensemble is no longer a useful model / teacher (3.98).
+- Frozen IO robustness (seed 0): T=1600 heal_cross 2.306 / hier 2.234 (freeze_emb 2.308 / 2.241, indep 2.330 / 2.330);
+  K=8 heal_cross **2.342** / hier **2.417** (freeze_emb 2.368 / 2.457, indep 2.416 / 2.562). Frozen IO >= freeze_emb
+  everywhere; the gap over independent grows with K (hier -0.145 at K=8).
+- 2x2 factorial (K=4 d=32 T=800, mean of seeds 0/1; heal_cross / hier@600-0):
+  learned emb+head 2.649 / 2.602; frozen emb 2.612 / 2.489; frozen head 2.555 / 2.497; frozen both 2.587 / **2.437**.
+  Both fixed interfaces help; for hier the effects are roughly additive (-0.113, -0.105, both -0.165).
+- Equal-FLOP dense reference (width 128, 500 steps, seed 0): **2.671**. Independent E2D hier 2.613 (-0.06);
+  frozen-IO E2D hier 2.437 (**-0.23**): the fixed interface roughly quadruples E2D's margin over dense.
+  (Stored in results/loc_fe_s0/res.json as dense_flop; it does not depend on the experts.)
+
+## Stage 84 (Kaggle): frozen embedding at d=64 (K=4, T=1500, H=600) — CONFIRMED
+Same args as s68_hier_K4 (independent: heal_cross 1.9197, hier@1200-0 1.8926). With `--freeze_emb`:
+ens 2.229, heal_cross **1.9109** (-0.009), hier@1200-0 **1.8528** (-0.040, best K=4 result so far), pbus@64 1.938.
+Equal-FLOP dense at this scale: 2.089. Stage 85 (frozen embedding + frozen head) pushed 12:40.
+- Embedding-scale dose-response with frozen IO (seed 0; heal_cross / hier): std 0.02 2.607 / 2.439, **0.01 2.544 /
+  2.407**, 0.005 2.590 / 2.434 (frozen emb alone at 0.04: 2.699 / 2.565). Optimum near 0.01; the curve is shallow below 0.02.
+- K=8 bus on the same experts (seed 0, pbus@64, H=300): independent 2.437, frozen IO 2.414 (-0.023). The fixed
+  interface helps every composition, but least through a low-rank bus (heal_cross -0.074, hier -0.145).
+- K=8 ring on the same experts (seed 0): independent 2.561, frozen IO 2.530 (-0.031). Gain by connection
+  bandwidth: bus@64 -0.023, ring -0.031, all-to-all -0.074, hierarchical full heal -0.145. Readable features pay
+  off in proportion to how much the reader can read: the fixed interface favours dense / full-heal compositions.
+
+## Stage 85 (Kaggle): fixed interfaces (frozen emb + frozen head) at d=64, K=4 — CONFIRMED
+ens 2.428 (experts weak alone), heal_cross **1.9020** (indep 1.9197, frozen emb 1.9109), hier@1200-0 **1.8403**
+(indep 1.8926, frozen emb 1.8528), pbus@64 1.9407. Best K=4 result; -0.052 vs independent at equal FLOPs.
+
+## Stage 80 (Kaggle): DiLoCo at equal FLOPs (K=4, d=64, T=1.5k, budget 975 width-256 steps)
+dense_flop 2.1245 | diloco@50 (5 rounds) 2.9585 | diloco@25 (10 rounds) 2.7899 | diloco@50@iid 2.9614.
+Each worker gets only 250 inner steps; DiLoCo needs many rounds and targets K-x-batch data parallelism, so this
+regime is unfavourable to it by design, but it is E2D's regime (tiny budget, rare sync). More rounds help DiLoCo.
+
+## Stage 76b (Kaggle): hierarchical schedule at K=16 (d=64, merged width 1024)
+hier@4800-0 (8 pairs x 4800 steps, = 600 flat-step FLOPs) **1.5867** (pairs 1.70-1.72); hier@2400-0 (= 300) 1.7041.
+Best number of the project. Scaling of hier at equal FLOPs (600): K=4 1.893, K=8 1.732, K=16 1.587.
+Flat K=16 reference (s76a) pushed 13:45, with s86 (frozen IO at K=8 d=64) and s81 (BTX).
+
+### Cross-expert linear readability (analysis/readability.py, seed-1 local experts, K=4 d=32)
+Ridge R^2 predicting expert j's per-layer hidden states from expert i's (mean over ordered pairs and 4 layers):
+independent 0.641, same_init 0.657, shared frozen emb 0.680, frozen head 0.596, frozen emb 0.579, frozen both 0.559.
+Opposite of the "readable features" hypothesis: fixed interfaces make experts LESS mutually predictable, i.e. more
+complementary, and lower R^2 goes with better merges (hier s1: 2.435 < 2.487 < 2.496 < 2.590), except the shared
+embedding (inputs coincide by construction). Papers updated: the mechanism is complementarity, not readability.
+
+## Stage 86 (Kaggle): fixed interfaces at K=8, d=64 — CONFIRMED (smaller margin)
+ens 2.411, heal_cross 1.8329 (indep 1.8347), hier@2400-0 **1.6978** (indep 1.7324, -0.035; pairs 1.80-1.81).
+
+## Stage 81 (Kaggle): BTX at equal FLOPs — BTX wins when a shared seed exists
+Shared seed (750 steps on all data, then T=1500 per expert), K=4 d=64:
+E2D ens 2.100, heal_cross 1.868, hier@1200-0 1.834 | BTX (avg non-FFN + top-2 MoE of expert FFNs, 0.63M params)
+600 steps 2.092, **btx@x8 (4800 steps, ~E2D heal FLOPs) 1.807**.
+Independent experts (naive BTX on s68): btx 2.563, btx@x8 1.857 vs E2D hier 1.893 (indep) / 1.840 (frozen IO).
+Takeaways: (1) with a shared seed, BTX's long fine-tune of a small MoE is the best K=4 method and gives a 5x
+smaller model; (2) without a shared seed, E2D with fixed interfaces wins; (3) a shared seed also helps E2D
+(hier 1.834 vs 1.893), but costs a synchronised seed phase. BTX's fine-tune is sequential (4800 steps) while E2D's
+pairs heal in parallel (1200 sequential).
+Pushed e2d-s87 (frozen IO K=16) and e2d-s75b (three-level hierarchy).
+
+### Local: BTX with zero-cost inheritance (K=4 d=32 T=800, seed 1, btx@x8 = 2400 small-MoE steps ~0.83x E2D heal FLOPs)
+independent 2.556 (E2D hier 2.590) | same_init 2.429 (E2D hier 2.589) | shared_io (same init + shared frozen emb)
+**2.362** (E2D hier 2.494; frozen-IO E2D 2.435). Zero-cost inheritance makes BTX-style weight averaging work
+WITHOUT a seed phase; shared_io + BTX is the best K=4 local result. Equal-FLOP dense 2.671. K=8 check running.
+- K=8 (seed 0): BTX@x8 on independent experts 2.495 (E2D heal_cross 2.416); on shared_io experts **2.309**
+  (E2D shared_io heal_cross 2.523 / hier 2.519; frozen-IO E2D heal_cross 2.342). At K=8 BTX@x8 also costs ~5x fewer
+  FLOPs than E2D's width-256 healing (top-2 sparse count). Honest conclusion: when experts can share a (free) random
+  init and input code, averaging + MoE (BTX) beats concatenation and yields a K/2.. smaller model. E2D keeps the edge
+  only when experts share nothing. Kaggle s83 (K=4) and s88 (K=8) re-defined to test this at d=64.
+- T=1600 (K=4, seed 0): independent BTX@x8 2.406 (E2D 2.330); shared_io BTX@x8 2.280, E2D shared_io hier 2.296,
+  **frozen-IO E2D hier 2.234**. The BTX advantage REVERSES with longer expert training: T=800 BTX(sio) beats
+  frozen-IO E2D by 0.073, T=1600 E2D wins by 0.046. As experts diverge, weight averaging degrades; concatenation
+  does not. The realistic regime (long expert training) favours E2D with fixed interfaces.
+
+## Stage 76a (Kaggle): flat K=16 reference (d=64, merged width 1024, 51M params)
+heal_cross (600 steps) **1.8624** vs hier@4800-0 1.5867 at equal FLOPs: -0.276. Hierarchical advantage at equal
+FLOPs grows with K: 0.027 (K=4), 0.102 (K=8), **0.276 (K=16)**; sequential time 1/2, 1/4, 1/8 of flat.
+Pushed e2d-s88 (shared_io + BTX at K=8 d=64). s87, s75b running.
+
+## Stage 75b (Kaggle): three-level hierarchy at K=8 d=64 — NEGATIVE
+pairs H1 -> merge to quads -> heal quads H2 -> exact merge; equal FLOPs (600 flat steps).
+hier3@1600-400 1.7706 (quads 1.840->1.839, 1.834->1.829), hier3@2000-200 1.7791 (quads 1.813->1.850, 1.795->1.838:
+quad healing HURTS) vs two-level hier@2400-0 **1.7324**. Mid-level healing does not pay; spend the whole budget at the
+lowest level and merge exactly above it. Pushed e2d-s83.
+- T=1600 seed-1 replicate: frozen-IO E2D heal_cross 2.295, hier **2.238**; shared_io hier 2.280, BTX@x8 2.253.
+  Two-seed means at T=1600: frozen-IO E2D hier **2.236** vs shared_io BTX 2.267 (E2D ahead in both seeds, by 0.046/0.015).
+
+## Stages 83 + 88 (Kaggle): zero-cost inheritance (shared_io) at d=64, E2D vs BTX
+| | ens | heal_cross | hier | btx@x8 (4800 steps) |
+|---|---|---|---|---|
+| K=4 | 2.245 | 1.929 | 1.846 | **1.805** |
+| K=8 | 2.244 | 1.842 | **1.696** | 1.790 |
+K=4: BTX on free shared-init experts matches seeded BTX (1.807) and beats E2D (best frozen IO 1.840).
+K=8: E2D hierarchical wins by 0.094, BUT btx@x8 used only ~21% of E2D's healing FLOPs at K=8 (top-2 count);
+Stage 89 runs btx@x40 (~equal FLOPs) with its eval curve. shared_io E2D ~ frozen-IO E2D at d=64 (1.846/1.840, 1.696/1.698).
+GPU: e2d-hfmerge (Qwen2.5 merge with self-distillation, v5) finally RUNNING since ~20:00.
+
+### Local: hybrid hbtx (BTX inside groups, exact merge of the groups), K=8 shared_io, T=800 seed 0 — NEUTRAL
+hbtx@4@x8 (2 groups of 4, 2400 steps each, parallel) 2.311; hbtx@2@x8 (4 groups of 2) 2.371; plain btx@x8 2.309.
+Grouping does not help BTX here; exact merging of BTX groups only adds ensemble gain that the shared trunk already
+captures. Not pursued further unless BTX degrades (long training / large K, see Stage 89).
+
+## Stage 82 (Kaggle): shared random init at d=64, K=4
+ens 2.237, heal_cross 1.9133 (indep 1.9197), hier@1200-0 1.8787 (indep 1.8926), pbus@64 1.9406. Small gain, as in
+the local probe. Ranking of free inheritance at d=64 (hier): independent 1.893 > same_init 1.879 > shared_io 1.846 >
+frozen IO 1.840.
+- GPU 21:51: e2d-hfmerge-q3 pushed (Qwen3-0.6B-Base + Qwen3-0.6B, mix 0.5, distill 1.0, WikiText-103, r64 / r128); e2d-hfmerge v5 (Qwen2.5 + self-distillation) running.
+
+## Stage 87 (Kaggle): fixed interfaces at K=16, d=64 — CONFIRMED, new best
+hier@4800-0 **1.5589** (independent 1.5867; pairs 1.67-1.70 vs 1.70-1.72), hier@2400-0 1.6708 (independent 1.7041).
+Fixed-interface gain at equal FLOPs (hier, d=64): K=4 0.052, K=8 0.035, K=16 0.028-0.033. Best number of the project:
+1.559 bpb (merged width 1024, 51M params) vs flat cross-healing 1.862 and the independent-expert hierarchy 1.587.
+
+## GPU hfmerge v5 (Qwen2.5-0.5B + Instruct, cross r64, WikiText-103 + self-distillation λ=1, 1500 steps)
+cross: ARC-C 30.8, ARC-E 63.6, WG 57.4, BoolQ 67.0, MMLU 44.0, HS 50.0 | diag: 31.0/63.0/56.8/63.0/41.6/51.0 |
+ensemble 33.4/64.2/56.2/68.4/46.2/52.4. Self-distillation fixes most forgetting (MMLU 38.0 -> 44.0) and cross > diag
+on 5/6, but healing still does not beat the exact merge except on WG. Qwen3 run (mix 0.5 + distill) running.
+
+## Stage 89 (Kaggle): equal-FLOP BTX at K=8 (shared_io, d=64) — BTX WINS CLEARLY
+btx@x40 (24000 steps, ~ E2D healing FLOPs, 1.16M params) **1.5879** vs E2D hier 1.696 (12.9M params).
+Even close to the K=16 E2D best (1.559). Open question: is this the experts or just a long fine-tune of a small model?
+Stage 91 (small_flop: ONE d=64 model trained for all FLOPs) pushed to answer it.
+
+## Stage 90 (Kaggle): seed-1 replication at d=64, K=4
+independent heal_cross 1.9242 / hier 1.8858; frozen IO heal_cross 1.9062 / hier **1.8382**.
+Two-seed means: hier 1.889 -> 1.839 (-0.050), heal_cross 1.922 -> 1.904. Fixed-interface gain replicates.
+
+## Stage 79 (Kaggle): snapshot E2D (final + mid-training checkpoints of the same 4 workers, K=8 members)
+ens4_final 2.246, ens4_mid 2.567, mid checkpoints alone 2.860, 8-member ens 2.355 (worse than 4 finals);
+hier@600-0 2.041, hier@1200-0 1.917 (= 300 flat units). Mid-training snapshots are too weak to add value: NEGATIVE.
+  At equal absolute healing FLOPs (2400 width-128 pair-steps) snapshot hier@600-0 2.041 vs the plain K=4 hier@1200-0 1.893: the mid checkpoints cost healing budget without adding enough.
+
+### Local: compute-optimal baseline (small_flop) — SOBERING (K=4 d=32 T=800, seed 0)
+ONE d=32 model trained sequentially for the whole FLOP budget (K*T + H*c_b/c_s = 8000 steps): **2.203**.
+It beats every composition at equal FLOPs: BTX(shared) 2.362, frozen-IO E2D hier 2.437, flat E2D 2.649, wide dense 2.671.
+At equal WALL-CLOCK (E2D hier = T + H1 x pair cost = 3200 small steps): single small 2.441 vs frozen-IO E2D 2.437 (tie).
+Interpretation: at this scale the compute-optimal model is SMALL; the wide dense baseline used so far is compute-
+inefficient, so "E2D beats dense at equal FLOPs" mostly reflects that. Composition's real advantage is parallelism
+without communication (K workers, none of which can train the single model faster), not FLOP efficiency. Kaggle
+Stage 91 repeats this at d=64 (K=4, K=8). Papers updated with this caveat.

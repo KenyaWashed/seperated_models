@@ -1,0 +1,10 @@
+=== Sat Dec  5 20:59:48 2026 args {'name': 'loc_sio_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'hbtx@4@x8,hbtx@2@x8', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 2400 train 2.342 val 2.4425 (107s)
+  step 2400 train 2.334 val 2.3819 (118s)
+hbtx@4@x8: 2.310992260251653 (232s)
+  step 2400 train 2.358 val 2.5363 (82s)
+  step 2400 train 2.311 val 2.4639 (73s)
+  step 2400 train 2.608 val 2.4920 (77s)
+  step 2400 train 2.265 val 2.5524 (77s)
+hbtx@2@x8: 2.3709930400712067 (310s)

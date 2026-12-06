@@ -78,6 +78,90 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s60": [("s60_mot_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "ens,heal_cross,dense_flop,mot@f0.5,mot@f0.25,bus@64")],
     # Stage 61: HOT-SWAP an expert (independent retrain, other seed) into healed compositions, with/without expert dropout
     "e2d-s61": [("s61_swap_K8", K8 + " --miss --swap", "ens,topo_ring,topo_ring@xdrop,topo_all,topo_all@xdrop,bus@64,abus@64@xdrop")],
+    # Stage 62: GLOBAL WORKSPACE (persistent cross-layer shared stream). gws@r costs 2*K*r*d per layer, ~8x less than a
+    # rank-r bus at d=32, so gws@512 ~ bus@64 in params (K=8 refs: bus@64 2.0559, pbus@256 1.9845, all 2.0261)
+    "e2d-s62a": [("s39_bus_K8", K8, "gws@64,gws@256,gws@512")],
+    "e2d-s62b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "gws@1024")],  # params ~ sbus@128 (1.8875)
+    # Stage 63: making hot-swap work: aligned replacement (old expert fine-tuned) vs independent + short connector re-heal
+    "e2d-s63": [("s63_swap_K8", K8 + " --swap", "ens,topo_ring,topo_all,bus@64,abus@64@xdrop")],
+    # Stage 64: WHERE should the bus read other experts? per-linear placement ablation (K=8, s39 experts; bus@64 all = 2.0559)
+    "e2d-s64": [("s39_bus_K8", K8, "bus@64~qkv,bus@64~o,bus@64~fc,bus@64~pr,bus@64~qkv.o,bus@64~fc.pr")],
+    # Stage 65: combine the design rules at K=32: muP-scaled bus on the MLP only, at higher rank (ref: pbus@128 all linears 1.8775)
+    "e2d-s65": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbus@256~fc.pr,pbus@256~fc")],
+    # Stage 66: K=64 experts (d=16 -> merged width 1024): does the muP bus still beat all-to-all, and how does the ring do?
+    "e2d-s66a": [("s66_K64", "--K 64 --d 16 --h 1 --T 1500 --H 600", "topo_none,pbus@64")],
+    "e2d-s66b": [("s66_K64", "--K 64 --d 16 --h 1 --T 1500 --H 600", "topo_all,topo_ring")],
+    # Stage 67: muP bus at K=16 (completes K = 8/16/32/64 for the same read-scale rule; refs at K=16: all 1.9432, abus@64 1.9338)
+    "e2d-s67": [("s40_K16", "--K 16 --d 32 --h 1 --T 1500 --H 600", "pbus@64,pbus@128")],
+    # Stage 68: HEALING SCHEDULE for hierarchical E2D (K=4: pairs -> width 128, then -> 256). Equal FLOPs to flat H=600:
+    # 2 pairs x H1 at 1/4 cost + H2 = 600 -> splits 600-300 (default), 200-500, 1000-100; plus flat references
+    "e2d-s68": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "heal_full,heal_cross,hier@600-300,hier@200-500,hier@1000-100")],
+    # Stage 69: the schedule suggested by Stage 68: heal pairs long, merge EXACTLY, then no / cross-only level-2 healing
+    "e2d-s69": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hier@1000-0,hierx@1000-100,hierx@800-200,hier@1200-0")],
+    # Stage 70: HIERARCHICAL BUS at K=32: dense groups of g healed in parallel (width g*d), exact merge, muP bus across
+    # groups. Refs (same s43_K32 experts): pbus@128 1.8775, all-to-all 2.0010 (H=600); all-to-all H=1200 1.837
+    "e2d-s70a": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-150-450-128,hbus@2-150-450-128")],
+    "e2d-s70b": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "hbus@4-300-300-128,hbus@8-150-300-128")],
+    # Stage 71: DOMAIN-healed pairs (hierd): pairs heal only on their members' shards -> larger ensemble gain Delta?
+    # refs (s68_hier_K4): hier@1200-0 1.8926 (Delta 0.073), heal_cross 1.9197
+    "e2d-s71": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hierd@1200-0,hierd@600-0,hier@600-0")],
+    # Stage 72: muP bus + experts adapting at lr/10 (pbusf) vs frozen experts (pbus@128 1.8775); pbus@256 for the rank law
+    "e2d-s72": [("s43_K32", "--K 32 --d 32 --h 1 --T 1500 --H 600", "pbusf@128,pbus@256")],
+    # Stage 73: interpolate pair-healing data between all-data (hier, Delta 0.073) and own-domain (hierd, Delta 0.20):
+    # does a mix minimise mean - Delta? refs: hier@1200-0 1.8926, hierd@1200-0 1.9084
+    "e2d-s73": [("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "hierd25@1200-0,hierd50@1200-0")],
+    # Stage 74: does "heal pairs long, merge exactly" scale to K=8 (d=64, width 512)? Equal FLOPs: 4 pairs x 2400 steps at
+    # width 128 = 600 flat width-512 steps (dense cost ~ width^2)
+    "e2d-s74": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "heal_cross,hier@2400-0,hier@1200-0")],
+    # Stage 75: THREE-level hierarchy at K=8 (d=64): pairs -> quads (healed) -> exact merge. Equal FLOPs (600):
+    # H1/4 + H2/2 = 600. Ref: hier@2400-0 1.7324, flat heal_cross 1.8347 (s74_K8_d64)
+    "e2d-s75": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],
+    # Stage 76: does the hierarchical gain keep growing with K? K=16, d=64 (width 1024). Pair step = (2/16)^2 = 1/64 of a
+    # flat step; 8 pairs x 4800 = 600 flat-equiv. Refs at K=4: +0.027; K=8: +0.102 (hier@2400-0 1.732 vs flat 1.835)
+    "e2d-s76a": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "heal_cross")],
+    "e2d-s76b": [("s76_K16_d64", "--K 16 --d 64 --h 2 --T 1500 --H 600", "hier@4800-0,hier@2400-0")],
+    # Stage 77: CO-DISTILLATION ROUNDS (federated E2D): phase A in 3 rounds; rounds 1-2 distil the previous round's exact
+    # merge into each expert on its own shard. lambda=0 controls for the restarted schedule. Ref (R=1, same args):
+    # s68_hier_K4 heal_cross 1.9197, hier@1200-0 1.8926
+    "e2d-s77": [("s77_cd1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --codist 3 --codist_w 1", "ens,heal_cross,hier@1200-0"),
+                ("s77_cd0", "--K 4 --d 64 --h 2 --T 1500 --H 600 --codist 3 --codist_w 0", "ens,heal_cross,hier@1200-0")],
+    # Stage 78: two NEW connector families at K=8 (s39 experts; refs all 2.0261, pbus@64 2.067, pbus@128 2.026, pbus@256 1.985):
+    # gbus = pair-gated muP bus (learned continuous topology, +K^2 r scalars); lottery@p = magnitude-pruned unstructured
+    # cross weights (p% of all-to-all; 38% ~ pbus@64 params) rewound to 0 and re-healed
+    "e2d-s78": [("s39_bus_K8", K8, "gbus@64,gbus@128,lottery@38,lottery@10")],
+    "e2d-s75b": [("s74_K8_d64", "--K 8 --d 64 --h 2 --T 1500 --H 600", "hier3@1600-400,hier3@2000-200")],  # rerun after the dispatch fix
+    # Stage 79: SNAPSHOT E2D: each worker's T/2 checkpoint is a free extra member (8 members from 4 workers, 0 extra phase-A
+    # FLOPs). hier pairs = (final, mid) of one worker. hier@600-0 (4 pairs x 600) = same FLOPs as K=4 hier@1200-0 (1.8926)
+    "e2d-s79": [("s79_snap_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --snap", "ens,hier@600-0,hier@1200-0")],
+    # Stage 80: DiLoCo baseline (the direct low-communication competitor) at E2D's total FLOPs, K=4 workers, width-256 dense.
+    # Same run args as s68_hier_K4 (heal_cross 1.9197, hier@1200-0 1.8926). Domain shards (as E2D) and iid.
+    "e2d-s80": [("s80_diloco_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "dense_flop,diloco@50,diloco@25,diloco@50@iid")],
+    # Stage 81: BTX baseline (average non-FFN weights, FFNs -> top-2 MoE, fine-tune). Needs a shared seed: run with
+    # --seed_steps 750 (Branch setting) next to E2D on the SAME seeded experts; plus naive BTX on independent experts (s68).
+    # btx@x8 ~ E2D's heal FLOPs (a top-2 width-64 step costs ~1/8 of a width-256 step)
+    "e2d-s81": [("s81_btx_seed_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed_steps 750", "ens,heal_cross,hier@1200-0,btx,btx@x8"),
+                ("s68_hier_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "btx,btx@x8")],
+    # Stage 82: SHARED RANDOM INIT (zero-cost inheritance): do experts that start from the same weights communicate better
+    # through connectors? Same args as s68_hier_K4 (independent init: heal_cross 1.9197, hier@1200-0 1.8926)
+    "e2d-s82": [("s82_sameinit_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --same_init", "ens,heal_cross,hier@1200-0,pbus@64")],
+    "e2d-s83": [("s83_sharedio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@1200-0,btx@x8")],
+    "e2d-s84": [("s84_freezeemb_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb", "ens,heal_cross,hier@1200-0,pbus@64")],
+    "e2d-s85": [("s85_frozenio_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@1200-0,pbus@64")],
+    # Stage 86: fixed interfaces (frozen emb + head) at K=8, d=64. Ref s74: heal_cross 1.8347, hier@2400-0 1.7324
+    "e2d-s86": [("s86_frozenio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "ens,heal_cross,hier@2400-0")],
+    # Stage 87: fixed interfaces at K=16 d=64. Ref s76b (independent): hier@4800-0 1.5867, hier@2400-0 1.7041
+    "e2d-s87": [("s87_frozenio_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600 --freeze_emb --freeze_head", "hier@4800-0,hier@2400-0")],
+    # Stage 88: zero-cost inheritance + BTX at K=8 d=64 (refs: s74 indep heal_cross 1.8347 / hier 1.7324; s86 frozen IO hier 1.6978)
+    "e2d-s88": [("s88_sharedio_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "ens,heal_cross,hier@2400-0,btx@x8")],
+    # Stage 89: equal-FLOP BTX at K=8 (btx@x8 used ~21% of E2D healing FLOPs; x40 ~ equal). Eval curve gives x8..x40.
+    "e2d-s89": [("s89_sharedio_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x40")],
+    # Stage 90: seed-1 replication of the fixed-interface result at d=64 (seed 0: indep hier 1.8926, frozen IO 1.8403)
+    "e2d-s90": [("s90_indep_K4_s1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed 1", "heal_cross,hier@1200-0"), ("s90_frozenio_K4_s1", "--K 4 --d 64 --h 2 --T 1500 --H 600 --seed 1 --freeze_emb --freeze_head", "heal_cross,hier@1200-0")],
+    # Stage 91: token-efficiency baseline: ONE small d=64 model trained for all the FLOPs (phase A + healing). Refs:
+    # K=4: frozen IO hier 1.840, BTX(shared) 1.805; K=8: BTX@x40 1.588, frozen IO hier 1.698
+    "e2d-s91": [("s91_small_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "small_flop"), ("s91_small_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
+    # Stage 92: equal-FLOP BTX on INDEPENDENT experts at K=8 (does the free shared init matter for a long fine-tune?). Ref s89 (shared) 1.588
+    "e2d-s92": [("s92_indep_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600", "btx@x40")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
