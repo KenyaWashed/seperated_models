@@ -954,3 +954,11 @@ Equal wall-clock (single model at T + pair-heal time; mid-schedule values): K=4 
 So: the small model saturates as the budget grows; at K=8 the MoE composition (BTX) beats the compute-optimal
 baseline even from independent experts, E2D ties it, and at equal wall-clock both compositions win clearly.
 Stage 93 (single model at the K=16 budget) pushed to compare with E2D K=16 1.559.
+
+## Local: jointly ORTHOGONAL frozen interfaces (--orth_io) — NULL
+Idea: if fixed interfaces help through complementarity, make the experts' private frozen emb/head codes jointly
+orthogonal (one V x Kd orthonormal frame split by columns) so the merged interface has no redundant directions.
+K=4 (2 seeds, cross / hier): orth 2.583 / 2.441 vs random frozen IO 2.587 / 2.437 (tie).
+K=8 (2 seeds): orth 2.328 / 2.396 vs 2.333 / 2.407 (seed 0 favoured orth by 0.02, seed 1 by -0.002): within noise.
+Ensemble is better with orth (3.74 vs 3.87) but that does not carry over. Random codes in K d <= V dims are already
+nearly orthogonal; the gain of fixed interfaces is not geometric. Back to the bandwidth / inheritance line.
