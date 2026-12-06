@@ -35,6 +35,7 @@ HellaSwag acc_norm 50.8 (published 52.1), so the evaluator reproduces published 
 | E2D: + diagonal-only control, same params/steps | 1331M (+70M) | 29.8 | 61.0 | 57.0 | 62.8 | 36.8 | 45.8 |
 | E2D v5: cross r64, healed 1500 steps on WikiText-103 + self-distillation (λ=1) | 1331M (+70M) | 30.8 | 63.6 | 57.4 | 67.0 | 44.0 | 50.0 |
 | E2D v5: diagonal-only control, same recipe | 1331M (+70M) | 31.0 | 63.0 | 56.8 | 63.0 | 41.6 | 51.0 |
+| E2D: Qwen3-0.6B-Base + Qwen3-0.6B, ensemble (exact merge) | 1584M | 32.8 | 61.6 | 59.2 | 69.2 | 40.0 | 49.6 |
 | Qwen2.5-0.5B-Instruct (same run) | 494M | 33.4 | 63.4 | 57.4 | 67.6 | 45.2 | 51.2 |
 
 (500 examples per task; the Qwen2.5-0.5B row above was evaluated earlier, and the same run gives 32.4/63.6/57.0/65.2/46.2/50.8.)
@@ -51,3 +52,7 @@ Targets for our ~1B pretrained merge (e2d-hfmerge): ARC-C > 44.2, ARC-E > 70.0, 
 (5/6 tasks). But the healed model still does not beat the plain ensemble except on WinoGrande (57.4 vs 56.2), so the
 exact merge itself remains the best pretrained composition at this scale. Vs HRM-Text-1B: ahead on WG and HellaSwag,
 behind on ARC, BoolQ, MMLU. Raw: `results/hfmerge/qwen25_05b_x2_v5.jsonl`.
+
+**Qwen3 (Dec 6):** the exact merge of Qwen3-0.6B-Base + Qwen3-0.6B scores 32.8/61.6/59.2/69.2/40.0/49.6 (weaker MMLU
+than the Qwen2.5 pair). Healing OOMed on T4 (1.58B merged, T=1024 logits); not re-run, since pretrained healing has
+not beaten the plain ensemble so far and GPU is reserved for promising full-mode runs. Fix if needed: --T 512.

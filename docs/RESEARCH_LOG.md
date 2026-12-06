@@ -943,3 +943,5 @@ Interpretation: at this scale the compute-optimal model is SMALL; the wide dense
 inefficient, so "E2D beats dense at equal FLOPs" mostly reflects that. Composition's real advantage is parallelism
 without communication (K workers, none of which can train the single model faster), not FLOP efficiency. Kaggle
 Stage 91 repeats this at d=64 (K=4, K=8). Papers updated with this caveat.
+- GPU e2d-hfmerge-q3 (Qwen3-0.6B-Base + Qwen3-0.6B): ensemble 32.8/61.6/59.2/69.2/40.0/49.6 (ARC-C/ARC-E/WG/BoolQ/MMLU/HS);
+  both heal runs OOM on T4 (T=1024). Not re-run (GPU reserved for promising full-mode runs).
