@@ -162,6 +162,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s91": [("s91_small_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "small_flop"), ("s91_small_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
     # Stage 92: equal-FLOP BTX on INDEPENDENT experts at K=8 (does the free shared init matter for a long fine-tune?). Ref s89 (shared) 1.588
     "e2d-s92": [("s92_indep_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600", "btx@x40")],
+    # Stage 93: compute-optimal single small model at the K=16 budget (0.6x of 177600 steps, curve). Ref E2D frozen IO hier 1.559
+    "e2d-s93": [("s93_small_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600", "small_flop@0.6")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

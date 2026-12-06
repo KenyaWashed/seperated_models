@@ -945,3 +945,12 @@ without communication (K workers, none of which can train the single model faste
 Stage 91 repeats this at d=64 (K=4, K=8). Papers updated with this caveat.
 - GPU e2d-hfmerge-q3 (Qwen3-0.6B-Base + Qwen3-0.6B): ensemble 32.8/61.6/59.2/69.2/40.0/49.6 (ARC-C/ARC-E/WG/BoolQ/MMLU/HS);
   both heal runs OOM on T4 (T=1024). Not re-run (GPU reserved for promising full-mode runs).
+
+## Stages 91 + 92 (Kaggle, d=64): compute-optimal single small model vs compositions — CROSSOVER
+ONE d=64 model trained for the whole budget: K=4 (15600 steps) **1.777**; K=8 (50400 steps) **1.697** (curve flat:
+1.700 at 45k). Equal-FLOP comparison: K=4 single 1.777 < BTX(shared) 1.805 < E2D frozen IO 1.839;
+K=8 BTX@x40 shared **1.588** < BTX@x40 independent 1.613 < single 1.697 ~ E2D frozen IO 1.698.
+Equal wall-clock (single model at T + pair-heal time; mid-schedule values): K=4 1.961 vs E2D 1.839; K=8 1.889 vs 1.698.
+So: the small model saturates as the budget grows; at K=8 the MoE composition (BTX) beats the compute-optimal
+baseline even from independent experts, E2D ties it, and at equal wall-clock both compositions win clearly.
+Stage 93 (single model at the K=16 budget) pushed to compare with E2D K=16 1.559.
