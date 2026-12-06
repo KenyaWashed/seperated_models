@@ -561,7 +561,7 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
-        elif meth.startswith("btx") or meth.startswith("hbtx@"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
+        elif meth.startswith("btx") or meth.startswith("hbtx@") or meth.startswith("moe_flop"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
             # attention, norms, head), keep their FFNs as a top-2 mixture of experts with a learned router, fine-tune all
             # for H steps. Meaningful with a shared seed (--seed_steps); without one it is the 'naive' average.
             class MoEBlock(torch.nn.Module):
@@ -585,7 +585,19 @@ if __name__ == "__main__":
                     m.blocks[l] = MoEBlock(m.blocks[l], [copy.deepcopy(q.blocks[l].fc) for q in Sg], [copy.deepcopy(q.blocks[l].pr) for q in Sg], len(Sg))
                     m.blocks[l].b.fc = m.blocks[l].b.pr = None
                 return m
-            if meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
+            if meth.startswith("moe_flop"):  # CONTROL for BTX: the SAME top-2 MoE architecture trained FROM SCRATCH on all
+                # data for the whole FLOP budget (phase A + healing, as small_flop). moe_flop@<f>: f x that budget.
+                # Does BTX gain from the experts, or only from being a (capacity-rich) MoE?
+                f_ = float(meth.split("@")[1]) if "@" in meth else 1.0
+                steps = int(f_ * (a.K * a.T + a.H * c_b / c_s)); torch.manual_seed(a.seed + 98)
+                m0 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); Sg = []
+                for k_ in range(a.K):  # shared non-FFN init (averaging returns m0), private random FFNs
+                    q = copy.deepcopy(m0); torch.manual_seed(a.seed + 1000 + k_)
+                    for b_ in q.blocks: b_.fc.apply(GPT._init); torch.nn.init.normal_(b_.pr.weight, std=0.02 / math.sqrt(2 * a.L))
+                    Sg.append(q)
+                big = build_btx(Sg); res[meth + "_params"] = sum(q.numel() for q in big.parameters()); res[meth + "_steps"] = steps
+                res[meth] = train(big, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
+            elif meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
                 # in parallel), then the groups are composed by an EXACT merge (= logit average, no top-level healing)
                 g_ = int(meth.split("@")[1]); Hb = int(a.H * float(meth.split("@x")[1])); Ms = []
                 for gi in range(a.K // g_):
