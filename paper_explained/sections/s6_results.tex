@@ -83,9 +83,10 @@ Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model receive
 (1.677 at 96k steps, 1.678 at 107k).}\label{tab:kscale}
 \begin{tabular}{lcccc}\toprule
  & $K$ & single small (steps) & \E{} & margin \\\midrule
-\multirow{3}{*}{$d{=}32$, $T{=}800$ (local)} & 4 & 2.203 (8k) & 2.437 & $-0.23$ \\
+\multirow{4}{*}{$d{=}32$, $T{=}800$ (local)} & 4 & 2.203 (8k) & 2.437 & $-0.23$ \\
  & 8 & 2.102 (25.6k) & 2.198 & $-0.10$ \\
- & 16 & 2.043 (89.6k) & \textbf{1.968} & $+0.075$ \\\midrule
+ & 16 & 2.043 (89.6k) & \textbf{1.968} & $+0.075$ \\
+ & 32 & 2.009 (333k) & \textbf{1.794} & $+0.215$ \\\midrule
 \multirow{3}{*}{$d{=}64$, $T{=}1500$ (Kaggle)} & 4 & 1.777 (15.6k) & 1.839 & $-0.06$ \\
  & 8 & 1.697 (50.4k) & 1.698 & $0.00$ \\
  & 16 & 1.678 (107k, 60\%) & \textbf{1.559} & $+0.12$ \\\bottomrule
@@ -94,7 +95,7 @@ Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model receive
 \begin{keyresult}
 Composition does \emph{not} buy FLOP efficiency at small budgets: a single small model trained long is better. As the
 budget grows with $K$, the single model saturates while the composition keeps improving, and the margin turns positive
-at $K{=}16$ at both scales. At equal \emph{wall-clock} the compositions win everywhere we measured (e.g.\ $d{=}64$:
+at $K{=}16$ at both scales and keeps growing ($+0.215$ at $K{=}32$). At equal \emph{wall-clock} the compositions win everywhere we measured (e.g.\ $d{=}64$:
 single 1.96/1.89 vs.\ \E{} 1.839/1.698 at $K{=}4/8$), because $K$ workers that cannot communicate can all contribute.
 \end{keyresult}
 

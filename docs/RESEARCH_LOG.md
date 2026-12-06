@@ -1013,3 +1013,7 @@ with K, and fixed interfaces move the crossover earlier.
 hier@4800-0, d=64, K=16, private frozen emb+head, seed 1: **1.567** (seed 0: 1.559; mean 1.563). Pairs 1.679-1.702.
 Still 0.11 below the saturated single small model (1.678). Local K=32 (d=32): E2D frozen IO hier 1.794 (single small
 baseline still running).
+
+## Local: crossover at K=32 (d=32, T=800, equal FLOPs) — margin keeps growing
+E2D frozen IO hier@4800-0: **1.794**. Single small model, 332,800 steps: 2.130 (33k) ... 2.015 (300k), **2.009** (333k).
+Margin single - E2D: K=4 -0.23, K=8 -0.10, K=16 +0.075, K=32 **+0.215**.
