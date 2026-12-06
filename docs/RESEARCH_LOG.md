@@ -1017,3 +1017,9 @@ baseline still running).
 ## Local: crossover at K=32 (d=32, T=800, equal FLOPs) — margin keeps growing
 E2D frozen IO hier@4800-0: **1.794**. Single small model, 332,800 steps: 2.130 (33k) ... 2.015 (300k), **2.009** (333k).
 Margin single - E2D: K=4 -0.23, K=8 -0.10, K=16 +0.075, K=32 **+0.215**.
+
+## Local: K=32 hierarchical vs flat muP bus on the SAME frozen-IO experts (d=32, T=800, equal FLOPs)
+hier@4800-0 (16 pairs x 4800 steps, exact merge): **1.794**. pbus@128 flat (300 merged steps, 8.4M connector params):
+2.164 (curve 2.736 / 2.529 / 2.356 / 2.227 / 2.164, still falling fast). At K=32 the flat budget is only 300 steps of
+the width-1024 model; the pure two-level schedule gives each pair 16x more steps. The earlier "hierarchy loses to a flat
+bus at K=32" result came from schedules that also spent budget on a top-level bus phase; papers qualified accordingly.
