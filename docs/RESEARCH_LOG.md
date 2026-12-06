@@ -1008,3 +1008,8 @@ with K, and fixed interfaces move the crossover earlier.
 - s95: BTX@x40 K=8 with shared frozen emb AND head: 1.592 vs 1.588 with shared emb only. The small local gain of the
   shared frozen head (4/4 pairs, ~0.02-0.03) does NOT transfer to d=64.
 - Stage 97: BTX@x60 at K=16 (longest that fits the 12 h kernel limit) to see whether BTX catches E2D.
+
+## Stage 96 (Kaggle): seed-1 replication of E2D frozen IO K=16 — REPLICATES
+hier@4800-0, d=64, K=16, private frozen emb+head, seed 1: **1.567** (seed 0: 1.559; mean 1.563). Pairs 1.679-1.702.
+Still 0.11 below the saturated single small model (1.678). Local K=32 (d=32): E2D frozen IO hier 1.794 (single small
+baseline still running).
