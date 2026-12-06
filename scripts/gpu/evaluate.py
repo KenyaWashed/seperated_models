@@ -18,13 +18,24 @@ a = p.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
 CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
 HFM = CK is not None and CK.get("e2d_hf", False)  # an E2D merge of pretrained HF models (scripts/gpu/heal_hf.py)
-if CK is not None and not HFM: tok = tokenizer()
+BTX = CK is not None and CK.get("e2d_btx", False)  # a BTX composition of fine-tunes of one base (scripts/gpu/task_sft.py)
+if BTX:
+    from transformers import AutoTokenizer
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    from e2d.hf_btx import build_btx
+    tok = AutoTokenizer.from_pretrained(CK["members"][0])
+elif CK is not None and not HFM: tok = tokenizer()
 else:
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
-if HFM:
+if BTX:
+    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False))
+    if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
+    if dev == "cuda": m = m.half()
+    CTX = 2048; fwd = lambda x, tt=None: m(x).logits
+elif HFM:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     from e2d.hf_merge import load_merged
     m = load_merged(CK, torch.float16 if dev == "cuda" else torch.float32, dev); CTX = 2048

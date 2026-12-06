@@ -1,0 +1,82 @@
+"""Task-specialised experts from ONE base (short full fine-tunes stay close to the base, so BTX averaging works), and
+the BTX router fine-tune that composes them.
+  expert:  python scripts/gpu/task_sft.py --base Qwen/Qwen2.5-0.5B --group reading --steps 2000 --out /kaggle/working/x_reading
+  MTL:     ... --group all --steps 6000 --out /kaggle/working/x_all            (equal-compute single-model baseline)
+  BTX:     ... --btx dirA,dirB,dirC --group all --steps 500 --out /kaggle/working/btx   (trains the routers only)
+Loss: 0-shot multiple choice in the evaluation templates; cross-entropy over the options' summed log-likelihoods (the
+quantity evaluate.py ranks), plus the LM loss of the gold continuation."""
+import argparse, json, math, os, sys, time
+import torch, torch.nn.functional as F
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from e2d.task_data import GROUPS, mixture, as_pairs
+
+p = argparse.ArgumentParser()
+p.add_argument("--base", default="Qwen/Qwen2.5-0.5B"); p.add_argument("--group", default="reading")
+p.add_argument("--steps", type=int, default=2000); p.add_argument("--bs", type=int, default=8); p.add_argument("--lr", type=float, default=1e-5)
+p.add_argument("--out", required=True); p.add_argument("--hours", type=float, default=11.0); p.add_argument("--device", default="cuda")
+p.add_argument("--btx", default=""); p.add_argument("--top_k", type=int, default=2); p.add_argument("--ctx", type=int, default=384)
+p.add_argument("--cap", type=int, default=None, help="max examples per task (smoke tests)"); p.add_argument("--lm_w", type=float, default=0.1)
+a = p.parse_args()
+from transformers import AutoModelForCausalLM, AutoTokenizer
+dev = a.device if torch.cuda.is_available() or a.device == "cpu" else "cpu"
+if a.btx:
+    from e2d.hf_btx import build_btx
+    members = a.btx.split(","); tok = AutoTokenizer.from_pretrained(members[0])
+    m = build_btx(members, top_k=a.top_k, dtype=torch.float32)
+    for n_, q in m.named_parameters(): q.requires_grad_(".router." in n_)
+    lr = a.lr if a.lr != 1e-5 else 1e-3
+else:
+    tok = AutoTokenizer.from_pretrained(a.base); m = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32); lr = a.lr
+m.config.use_cache = False; m.to(dev).train()
+if dev == "cuda": m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+params = [q for q in m.parameters() if q.requires_grad]
+print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() for q in m.parameters()) / 1e6:.1f}M", flush=True)
+opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95))
+scaler = torch.amp.GradScaler("cuda", enabled=dev == "cuda")
+names = sum(GROUPS.values(), []) if a.group == "all" else GROUPS[a.group]
+it = mixture(names, per_task_cap=a.cap); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+
+
+def option_scores(pairs):
+    """pairs of (context, continuation) texts -> tensor of summed continuation log-probs, per-pair gold-token NLL mean."""
+    seqs, spans = [], []
+    for c, e in pairs:
+        ci = tok(c)["input_ids"][-a.ctx:]; ei = tok(e, add_special_tokens=False)["input_ids"][:64]
+        seqs.append(ci + ei); spans.append((len(ci), len(ei)))
+    L = max(map(len, seqs)); x = torch.full((len(seqs), L), PAD, dtype=torch.long); am = torch.zeros_like(x)
+    for j, s in enumerate(seqs): x[j, :len(s)] = torch.tensor(s); am[j, :len(s)] = 1
+    x, am = x.to(dev), am.to(dev)
+    with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
+        h = m.model(input_ids=x, attention_mask=am).last_hidden_state
+    out, ntok = [], []
+    for j, (lc, le) in enumerate(spans):
+        pos = torch.arange(lc - 1, lc + le - 1, device=dev); tgt = x[j, lc:lc + le]
+        lp = F.log_softmax(m.lm_head(h[j, pos]).float(), -1).gather(-1, tgt[:, None]).squeeze(-1)
+        out.append(lp.sum()); ntok.append(le)
+    return torch.stack(out), torch.tensor(ntok, device=dev)
+
+
+t0 = time.time(); stats = {"loss": 0.0, "acc": 0.0, "n": 0}; log = []
+for step in range(a.steps):
+    lr_t = lr * min(1, (step + 1) / 50) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / a.steps)))
+    for g_ in opt.param_groups: g_["lr"] = lr_t
+    loss_tot = 0.0
+    for _ in range(a.bs):
+        task, ex = next(it); pairs, gold = as_pairs(ex)
+        s, n = option_scores(pairs)
+        loss = F.cross_entropy(s[None], torch.tensor([gold], device=dev)) - a.lm_w * s[gold] / n[gold]
+        scaler.scale(loss / a.bs).backward(); loss_tot += loss.item() / a.bs
+        stats["acc"] += float(s.argmax().item() == gold) / a.bs
+    scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
+    stats["loss"] += loss_tot; stats["n"] += 1
+    if (step + 1) % 50 == 0 or step + 1 == a.steps:
+        r = {"step": step + 1, "loss": round(stats["loss"] / stats["n"], 4), "train_acc": round(stats["acc"] / stats["n"], 4), "sec": int(time.time() - t0)}
+        print(json.dumps(r), flush=True); log.append(r); stats = {"loss": 0.0, "acc": 0.0, "n": 0}
+    if time.time() - t0 > a.hours * 3600: print("time limit", flush=True); break
+os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
+if a.btx:
+    router = {n_: q.detach().cpu() for n_, q in m.named_parameters() if ".router." in n_}
+    torch.save({"e2d_btx": True, "members": members, "top_k": a.top_k, "router": router, "log": log}, a.out + ".pt"); print("saved", a.out + ".pt")
+else:
+    m.config.use_cache = True; m.half().save_pretrained(a.out); tok.save_pretrained(a.out)
+    json.dump(log, open(os.path.join(a.out, "sft_log.json"), "w")); print("saved", a.out)
