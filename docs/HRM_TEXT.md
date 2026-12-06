@@ -56,3 +56,19 @@ behind on ARC, BoolQ, MMLU. Raw: `results/hfmerge/qwen25_05b_x2_v5.jsonl`.
 **Qwen3 (Dec 6):** the exact merge of Qwen3-0.6B-Base + Qwen3-0.6B scores 32.8/61.6/59.2/69.2/40.0/49.6 (weaker MMLU
 than the Qwen2.5 pair). Healing OOMed on T4 (1.58B merged, T=1024 logits); not re-run, since pretrained healing has
 not beaten the plain ensemble so far and GPU is reserved for promising full-mode runs. Fix if needed: --T 512.
+
+## Pretrained BTX probe (CPU, LM loss in nats/token; WikiText-103 test / Python stdlib code, 24 x 512 tokens)
+| model | WikiText | code |
+|---|---|---|
+| Qwen2.5-0.5B | 2.862 | 1.708 |
+| Qwen2.5-0.5B-Instruct | 2.965 | 1.744 |
+| Qwen2.5-Coder-0.5B | 2.977 | 1.583 |
+| soup(Base, Instruct, Coder) | 3.805 | 2.395 |
+| BTX zero-router(Base, Instruct, Coder) | 3.633 | 2.144 |
+| soup(Base, Instruct) | 2.889 | 1.716 |
+| BTX zero-router(Base, Instruct) | 2.888 | 1.716 |
+The Coder model (long continued pre-training) has drifted too far from the base for weight averaging: averaging its
+attention destroys the model, even when all three MLPs are kept. Base + Instruct are still compatible, but sit between
+their members and add no knowledge. So BTX on public family members cannot close the HRM gap (BoolQ / ARC / MMLU);
+components would need new, complementary knowledge AND stay close to a common ancestor (short task-specialised
+fine-tunes of one base), or be concatenated (E2D) instead of averaged.
