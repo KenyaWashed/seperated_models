@@ -1,0 +1,13 @@
+=== Sun Dec  6 08:59:00 2026 args {'name': 'loc_teth0_T16', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 1600, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8,hier@600-0', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': True, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 86s
+smalls [4.20072589298265, 4.316374571728421, 4.207953280436999, 4.268443293570707]
+ens: 3.867374855985843 (2s)
+  step 480 train 2.387 val 2.6992 (24s)
+  step 960 train 2.302 val 2.4873 (49s)
+  step 1440 train 2.173 val 2.3762 (73s)
+  step 1920 train 1.784 val 2.2959 (97s)
+  step 2400 train 2.126 val 2.2639 (120s)
+btx@x8: (2400, 2.2638754403336305) (121s)
+  step 600 train 2.162 val 2.3738 (32s)
+  step 600 train 2.246 val 2.3731 (30s)
+hier@600-0: 2.286725662999296 (63s)

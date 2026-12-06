@@ -973,3 +973,15 @@ K=8 seed0 2.309 -> 2.279, seed1 2.273 -> 2.262 (mean 2.291 -> 2.271). 4/4 pairs 
 Reading: for BTX (which AVERAGES the non-FFN weights), a common frozen output code is useful inheritance: the experts
 keep a common language at both ends, so averaging their attention/norms is less destructive. The opposite of E2D,
 where PRIVATE interfaces help (complementarity). Kaggle Stage 95 tests it at d=64 K=8 BTX@x40 (ref 1.588).
+
+## Local: TETHERED experts (--tether) — NEGATIVE
+Pull every non-MLP weight towards the shared init each phase-A step (p += t (p0 - p)), so attention/norms stay
+averageable for BTX while FFNs specialise; no communication. K=4 d=32 T=1600, shared frozen emb + head, seed 0:
+| tether | ens | BTX@x8 | E2D hier |
+|---|---|---|---|
+| 0 | 3.867 | 2.264 | 2.287 |
+| 0.001 | 4.170 | 2.302 | 2.343 |
+| 0.01 | 5.251 | 2.487 | 2.756 |
+Tethering cripples the experts more than it helps averaging. Side results: at T=1600 the shared frozen head again
+helps BTX (2.264 vs 2.280 with shared emb only), while E2D prefers private interfaces (shared emb+head 2.287 vs private
+frozen IO 2.234). E2D with private frozen IO remains the best composition of long-trained experts at this scale.

@@ -29,6 +29,7 @@ p.add_argument("--freeze_emb", action="store_true", help="control for --shared_i
 p.add_argument("--emb_std", type=float, default=0.0, help="re-init the experts' token embedding with this std (0 = default 0.02)")
 p.add_argument("--freeze_head", action="store_true", help="freeze each expert's head at a random init of std d^-1/2 (fixed OUTPUT interface)")
 p.add_argument("--orth_io", action="store_true", help="frozen IO whose embeddings (and heads, with --freeze_head) are JOINTLY orthogonal across experts: the merged interface has no redundant directions")
+p.add_argument("--tether", type=float, default=0.0, help="each phase-A step, pull every NON-MLP weight towards the (shared) init: p <- p + tether*(p0 - p). Keeps attention/norms averageable for BTX while FFNs specialise; needs no communication")
 p.add_argument("--shared_io", action="store_true", help="same_init + FREEZE the shared token embedding in phase A: experts speak one residual 'language'")
 p.add_argument("--snap", action="store_true", help="snapshot E2D: add each worker's T/2 checkpoint as an extra member")
 p.add_argument("--codist", type=int, default=1, help="phase A in R rounds with co-distillation from the previous round's exact merge"); p.add_argument("--codist_w", type=float, default=1.0)
@@ -72,8 +73,13 @@ def worker(k, rnd=0):
                 lg = (base + s_.m(x)) / (k + 1)
                 return lg if y is None else F.cross_entropy(lg.view(-1, lg.size(-1)), y.view(-1))
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
-    else: train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50,
-                on_step=(lambda st: torch.save(m.state_dict(), f"{OUT}/small{k}_mid.pt") if st + 1 == a.T // 2 else None) if a.snap else None)
+    else:
+        tp = [(q_, q_.detach().clone()) for n_, q_ in m.named_parameters() if q_.requires_grad and ".fc." not in n_ and ".pr." not in n_] if a.tether else []
+        def on_step(st):
+            with torch.no_grad():
+                for q_, q0 in tp: q_.lerp_(q0, a.tether)
+            if a.snap and st + 1 == a.T // 2: torch.save(m.state_dict(), f"{OUT}/small{k}_mid.pt")
+        train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50, on_step=on_step if (a.snap or a.tether) else None)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 
 
