@@ -608,6 +608,13 @@ if __name__ == "__main__":
                     big.eval(); hist.append(((rnd + 1) * Hin * a.K, evaluate(big, vb))); log(f"  diloco round {rnd+1}/{R} val {hist[-1][1]:.4f}")
             res[meth + "_budget"] = {"total_worker_steps": R * Hin * a.K, "rounds_of_communication": R, "inner_steps": Hin}
             res[meth] = hist
+        elif meth.startswith("small_flop"):  # ONE small expert-sized model trained for ALL the FLOPs (phase A + healing):
+            # the token-efficiency baseline. small_flop@<f>: f x that budget (default 1).
+            f_ = float(meth.split("@")[1]) if "@" in meth else 1.0
+            steps = int(f_ * (a.K * a.T + a.H * c_b / c_s)); torch.manual_seed(a.seed + 99)
+            m = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); res[meth + "_steps"] = steps
+            res[meth] = train(m, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
+            big = m
         elif meth.startswith("dense"):
             base, _, opt_ = meth.partition("@")  # e.g. dense_flop@lr1e-3, dense_long@x4
             G = a.K if base == "dense_G" else 1
