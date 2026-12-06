@@ -242,12 +242,13 @@ BTX, independent experts, long fine-tune & 8 & 1.613 \\
 BTX, shared-init experts, long fine-tune & 8 & \textbf{1.588} \\\midrule
 Single small model (60\% of budget, saturated) & 16 & 1.678 \\
 BTX, shared init, $\frac14$ of \E{}'s healing FLOPs & 16 & 1.577 \\
+BTX, shared init, $\approx\frac12$ of \E{}'s healing FLOPs & 16 & 1.562 \\
 \E{} hierarchical, fixed interfaces & 16 & \textbf{1.559} \\\bottomrule
 \end{tabular}\end{table}
 DiLoCo is designed for thousands of inner steps; with our small budget each worker gets only 250 steps and it performs
 poorly. MoT's scaffold must be trained at the target size and sees $K^2$ fewer tokens per FLOP. BTX, a sparse mixture,
 is the strongest composition at $K{=}8$, but improves little from $K{=}8$ to $K{=}16$, whereas \E{} improves by 0.14 bpb.
-(A longer BTX run at $K{=}16$ is in progress.)
+A $1.5\times$ longer BTX fine-tune at $K{=}16$ reaches 1.562, tying \E{} (1.559 / 1.567 over two seeds) with a model about $14\times$ smaller, so at $K{=}16$ the two are equal in quality.
 
 \subsection{Composing pretrained models and the HRM-Text-1B target}\label{sec:hrm}
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
