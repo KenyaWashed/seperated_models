@@ -1028,3 +1028,4 @@ bus at K=32" result came from schedules that also spent budget on a top-level bu
 Fixed-interface gain at equal-FLOP hierarchical healing SHRINKS with K: d=32 K=4 0.165, K=16 0.105, K=32 0.058;
 d=64 K=4 0.053, K=8 0.034, K=16 0.028. (The earlier "gain grows with K" was at half-budget healing.) Even independent
 experts beat the single small model at K=32 by 0.157. Papers corrected.
+- K=8 independent, equal-budget hier@1200-0: 2.347 (frozen IO 2.198): gain 0.149. d=32 series: 0.165 / 0.149 / 0.105 / 0.058.

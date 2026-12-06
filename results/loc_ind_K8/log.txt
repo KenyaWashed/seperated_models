@@ -37,3 +37,10 @@ smalls [3.2935402145808386, 3.3097745054435235, 4.078076465519838, 3.23366416804
   step 1920 train 2.034 val 2.5384 (159s)
   step 2400 train 2.423 val 2.4954 (200s)
 btx@x8: (2400, 2.495399436562478) (201s)
+=== Sun Dec  6 19:58:32 2026 args {'name': 'loc_ind_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'hier@1200-0', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.2935402145808386, 3.3097745054435235, 4.078076465519838, 3.233664168045201, 3.232483381026417, 3.255241994266723, 3.236436115618747, 3.2912411161075745]
+  step 1200 train 2.286 val 2.4937 (63s)
+  step 1200 train 2.393 val 2.4648 (70s)
+  step 1200 train 2.337 val 2.4785 (68s)
+  step 1200 train 2.403 val 2.4606 (69s)
+hier@1200-0: 2.346959410517709 (273s)

@@ -210,7 +210,7 @@ dense model at equal FLOPs & \multicolumn{2}{c}{2.671} \\\bottomrule
 \end{tabular}\end{table}
 Freezing each expert's own random embedding and head makes it individually much worse (a frozen head: 4.8 vs.\ 3.2 bpb),
 yet the composition is clearly better, and the effect replicates at width 64 ($K{=}4$: 1.893$\to$1.840, second seed
-1.886$\to$1.838; $K{=}8$: 1.732$\to$1.698; $K{=}16$: 1.587$\to$\textbf{1.559}, our best result, and 1.567 with a second seed). With equal-FLOP hierarchical healing the gain shrinks as $K$ grows (0.053, 0.034, 0.028 at $K{=}4,8,16$, $d{=}64$; 0.165, 0.105, 0.058 at $K{=}4,16,32$, $d{=}32$): many experts already supply diversity.
+1.886$\to$1.838; $K{=}8$: 1.732$\to$1.698; $K{=}16$: 1.587$\to$\textbf{1.559}, our best result, and 1.567 with a second seed). With equal-FLOP hierarchical healing the gain shrinks as $K$ grows (0.053, 0.034, 0.028 at $K{=}4,8,16$, $d{=}64$; 0.165, 0.149, 0.105, 0.058 at $K{=}4,8,16,32$, $d{=}32$): many experts already supply diversity.
 
 \paragraph{Mechanism: complementarity, not readability.} We fit ridge regressions predicting expert $j$'s hidden states
 from expert $i$'s on the same inputs. Mean $R^2$: independent 0.641, shared init 0.657, frozen head 0.596, frozen
