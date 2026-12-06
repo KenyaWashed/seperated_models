@@ -915,3 +915,22 @@ frozen IO 1.840.
 hier@4800-0 **1.5589** (independent 1.5867; pairs 1.67-1.70 vs 1.70-1.72), hier@2400-0 1.6708 (independent 1.7041).
 Fixed-interface gain at equal FLOPs (hier, d=64): K=4 0.052, K=8 0.035, K=16 0.028-0.033. Best number of the project:
 1.559 bpb (merged width 1024, 51M params) vs flat cross-healing 1.862 and the independent-expert hierarchy 1.587.
+
+## GPU hfmerge v5 (Qwen2.5-0.5B + Instruct, cross r64, WikiText-103 + self-distillation λ=1, 1500 steps)
+cross: ARC-C 30.8, ARC-E 63.6, WG 57.4, BoolQ 67.0, MMLU 44.0, HS 50.0 | diag: 31.0/63.0/56.8/63.0/41.6/51.0 |
+ensemble 33.4/64.2/56.2/68.4/46.2/52.4. Self-distillation fixes most forgetting (MMLU 38.0 -> 44.0) and cross > diag
+on 5/6, but healing still does not beat the exact merge except on WG. Qwen3 run (mix 0.5 + distill) running.
+
+## Stage 89 (Kaggle): equal-FLOP BTX at K=8 (shared_io, d=64) — BTX WINS CLEARLY
+btx@x40 (24000 steps, ~ E2D healing FLOPs, 1.16M params) **1.5879** vs E2D hier 1.696 (12.9M params).
+Even close to the K=16 E2D best (1.559). Open question: is this the experts or just a long fine-tune of a small model?
+Stage 91 (small_flop: ONE d=64 model trained for all FLOPs) pushed to answer it.
+
+## Stage 90 (Kaggle): seed-1 replication at d=64, K=4
+independent heal_cross 1.9242 / hier 1.8858; frozen IO heal_cross 1.9062 / hier **1.8382**.
+Two-seed means: hier 1.889 -> 1.839 (-0.050), heal_cross 1.922 -> 1.904. Fixed-interface gain replicates.
+
+## Stage 79 (Kaggle): snapshot E2D (final + mid-training checkpoints of the same 4 workers, K=8 members)
+ens4_final 2.246, ens4_mid 2.567, mid checkpoints alone 2.860, 8-member ens 2.355 (worse than 4 finals);
+hier@600-0 2.041, hier@1200-0 1.917 (= 300 flat units). Mid-training snapshots are too weak to add value: NEGATIVE.
+  At equal absolute healing FLOPs (2400 width-128 pair-steps) snapshot hier@600-0 2.041 vs the plain K=4 hier@1200-0 1.893: the mid checkpoints cost healing budget without adding enough.

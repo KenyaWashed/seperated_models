@@ -33,6 +33,8 @@ HellaSwag acc_norm 50.8 (published 52.1), so the evaluator reproduces published 
 | E2D: Qwen2.5-0.5B + Instruct, ensemble (exact merge, 0 steps) | 1331M | 33.4 | 64.2 | 56.2 | 68.4 | 46.2 | 52.4 |
 | E2D: + cross connectors r64, healed 1500 steps on WikiText-103 | 1331M (+70M) | 31.6 | 60.8 | **59.0** | 65.4 | 38.0 | 46.8 |
 | E2D: + diagonal-only control, same params/steps | 1331M (+70M) | 29.8 | 61.0 | 57.0 | 62.8 | 36.8 | 45.8 |
+| E2D v5: cross r64, healed 1500 steps on WikiText-103 + self-distillation (λ=1) | 1331M (+70M) | 30.8 | 63.6 | 57.4 | 67.0 | 44.0 | 50.0 |
+| E2D v5: diagonal-only control, same recipe | 1331M (+70M) | 31.0 | 63.0 | 56.8 | 63.0 | 41.6 | 51.0 |
 | Qwen2.5-0.5B-Instruct (same run) | 494M | 33.4 | 63.4 | 57.4 | 67.6 | 45.2 | 51.2 |
 
 (500 examples per task; the Qwen2.5-0.5B row above was evaluated earlier, and the same run gives 32.4/63.6/57.0/65.2/46.2/50.8.)
@@ -43,3 +45,9 @@ ensemble (the merged model with connectors off) to keep the members' knowledge.
 HRM-Text-1B under this protocol is far below its reported numbers (ARC-C 81.9, MMLU 60.7, HellaSwag 63.4, WinoGrande 72.4).
 Its strong points are BoolQ and MMLU. On HellaSwag and WinoGrande, SmolLM2-360M is better. Raw: `results/bench_ref/hrm.json`.
 Targets for our ~1B pretrained merge (e2d-hfmerge): ARC-C > 44.2, ARC-E > 70.0, WG > 54.2, BoolQ > 86.2, MMLU > 53.8, HS > 42.0.
+
+**v5 (Dec 6):** self-distillation from the merged model with connectors off (= the ensemble), same WikiText-103 data
+(no suite mix), cut forgetting: MMLU 38.0 -> 44.0, BoolQ 65.4 -> 67.0, ARC-E 60.8 -> 63.6. Cross again beats diag
+(5/6 tasks). But the healed model still does not beat the plain ensemble except on WinoGrande (57.4 vs 56.2), so the
+exact merge itself remains the best pretrained composition at this scale. Vs HRM-Text-1B: ahead on WG and HellaSwag,
+behind on ARC, BoolQ, MMLU. Raw: `results/hfmerge/qwen25_05b_x2_v5.jsonl`.
