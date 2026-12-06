@@ -191,7 +191,7 @@ The ensemble gain of the final merge stays nearly constant across schedules (0.0
 $K{=}8$), so every improvement made cheaply at the pair level carries over one-for-one, exactly as
 Proposition~\ref{prop:jensen} predicts. A third level (healing quads) does not help (1.771--1.779 vs.\ 1.732), and
 healing pairs only on their own domains raises $\Delta$ (0.078$\to$0.20) but lowers the mean more, ending 0.015--0.018
-worse. Hierarchy with an extra top-level bus phase loses to a flat bus at $K{=}32$, but the pure two-level schedule does not: on the same 32 experts with fixed interfaces it reaches 1.794 against 2.164 for a flat $\mu$P bus at equal FLOPs, because the flat budget buys only 300 steps of the wide model while each pair gets 4800.
+worse. Hierarchy with an extra top-level bus phase loses to a flat bus at $K{=}32$, but the pure two-level schedule does not: on the same 32 experts with fixed interfaces it reaches 1.794 against 2.164 for a flat $\mu$P bus at equal FLOPs, because the flat budget buys only 300 steps of the wide model while each pair gets 4800. Who is paired with whom does not matter either: pairing neighbouring (related) domain shards, far shards or a random permutation gives 2.198 / 2.195 / 2.192 at $K{=}8$ and 1.968 / 1.968 / 1.970 at $K{=}16$ ($d{=}32$, fixed interfaces, equal FLOPs), as the degree-balance law predicts: every expert reads exactly one partner.
 
 \subsection{What should independent experts inherit?}\label{sec:inherit}
 Table~\ref{tab:iface} is the central result on inheritance.

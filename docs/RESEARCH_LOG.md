@@ -1029,3 +1029,8 @@ Fixed-interface gain at equal-FLOP hierarchical healing SHRINKS with K: d=32 K=4
 d=64 K=4 0.053, K=8 0.034, K=16 0.028. (The earlier "gain grows with K" was at half-budget healing.) Even independent
 experts beat the single small model at K=32 by 0.157. Papers corrected.
 - K=8 independent, equal-budget hier@1200-0: 2.347 (frozen IO 2.198): gain 0.149. d=32 series: 0.165 / 0.149 / 0.105 / 0.058.
+
+## Local: who should be paired in the hierarchical merge? — does not matter (d=32, T=800, frozen IO, equal FLOPs)
+hier (neighbouring shards) / hierf (far: i with i+K/2) / hierp1 (random permutation):
+K=8 hier@1200-0: 2.198 / 2.195 / 2.192; K=16 hier@2400-0: 1.968 / 1.968 / 1.970. All within 0.006 (seed noise ~0.02).
+Consistent with the degree-balance law: in a pair each expert reads exactly one partner, the identity is second order.

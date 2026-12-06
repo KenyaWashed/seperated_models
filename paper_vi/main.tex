@@ -381,7 +381,7 @@ Thực nghiệm đo được $\Delta$ \emph{gần như không đổi} giữa cá
 
 \paragraph{Kiểm chứng: chuyên môn hoá tăng $\Delta$ nhưng không miễn phí.} Nếu mỗi cặp chỉ heal trên dữ liệu thuộc miền của chính mình, chúng bất đồng nhiều hơn và $\Delta$ tăng từ 0.078 lên 0.20, đúng như dự đoán. Nhưng mỗi cặp lại kém đi trên dữ liệu chung nhiều hơn thế, nên kết quả cuối tệ hơn 0.015. Trộn một phần dữ liệu miền (25--50\%) thì gần như hoà: hai đại lượng đánh đổi gần một-một.
 
-\paragraph{Giới hạn.} Ở $K=32$ với chuyên gia rất nhỏ ($d=32$), ghép theo nhóm rồi nối các nhóm bằng bus lại \emph{thua} một bus phẳng nối thẳng cả 32 chuyên gia (1.918--1.982 so với 1.878). Phân cấp chỉ có lợi khi các nhóm đủ mạnh.
+\paragraph{Giới hạn.} Ở $K=32$ với chuyên gia rất nhỏ ($d=32$), ghép theo nhóm rồi nối các nhóm bằng bus lại \emph{thua} một bus phẳng nối thẳng cả 32 chuyên gia (1.918--1.982 so với 1.878). Phân cấp chỉ có lợi khi các nhóm đủ mạnh. Ai ghép cặp với ai cũng không quan trọng: ghép các shard miền gần nhau, xa nhau hay ngẫu nhiên cho 2.198 / 2.195 / 2.192 ở $K=8$ và 1.968 / 1.968 / 1.970 ở $K=16$ ($d=32$, giao diện cố định, cùng FLOPs), đúng như luật cân bằng bậc dự đoán: mỗi chuyên gia đọc đúng một bạn.
 
 %=====================================================================
 \section{Tính mô-đun: thay một chuyên gia có được không?}
