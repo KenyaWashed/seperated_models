@@ -476,6 +476,11 @@ Giả thuyết đầu tiên của chúng tôi là giao diện cố định làm 
 \end{enumerate}
 
 %=====================================================================
+\section{Một đối chứng quan trọng: một mô hình nhỏ huấn luyện lâu}
+Đường cơ sở ``dense'' dùng trong bài có độ rộng bằng mô hình ghép. Với ngân sách nhỏ như của chúng tôi, mô hình rộng như vậy dùng tính toán không hiệu quả: mô hình tối ưu cho ngân sách này nhỏ hơn nhiều. Vì vậy chúng tôi thêm một đối chứng khác. Lấy \emph{một} mô hình có kích thước bằng một chuyên gia, huấn luyện tuần tự với toàn bộ FLOPs của phase A cộng heal. Kết quả ($K=4$, $d=32$): \textbf{2.203}. Con số này tốt hơn mọi cách ghép ở cùng FLOPs: BTX 2.362, E2D phân cấp với giao diện cố định 2.437, dense rộng 2.671.
+
+Nếu so ở cùng \emph{thời gian thực}, mô hình nhỏ chỉ chạy được 3200 bước tuần tự và đạt 2.441, ngang E2D phân cấp (2.437). Kết luận trung thực: ở quy mô này, ghép mô hình \emph{không} tiết kiệm FLOPs hơn một mô hình nhỏ huấn luyện đúng cách. Lợi thế thật của nó là cho phép $K$ máy không liên lạc với nhau cùng đóng góp, điều mà một mô hình đơn lẻ không tận dụng được. Thí nghiệm lặp lại ở $d=64$ đang chạy.
+
 \section{Tóm tắt các bài học thiết kế}
 \begin{enumerate}
 \item Ghép theo chiều rộng với ma trận khối đường chéo, RMSNorm theo nhóm và đầu ra chia $K$ cho ra \emph{đúng} ensemble. Mọi cách nối đều xuất phát từ cùng một điểm.

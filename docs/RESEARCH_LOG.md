@@ -934,3 +934,12 @@ Two-seed means: hier 1.889 -> 1.839 (-0.050), heal_cross 1.922 -> 1.904. Fixed-i
 ens4_final 2.246, ens4_mid 2.567, mid checkpoints alone 2.860, 8-member ens 2.355 (worse than 4 finals);
 hier@600-0 2.041, hier@1200-0 1.917 (= 300 flat units). Mid-training snapshots are too weak to add value: NEGATIVE.
   At equal absolute healing FLOPs (2400 width-128 pair-steps) snapshot hier@600-0 2.041 vs the plain K=4 hier@1200-0 1.893: the mid checkpoints cost healing budget without adding enough.
+
+### Local: compute-optimal baseline (small_flop) — SOBERING (K=4 d=32 T=800, seed 0)
+ONE d=32 model trained sequentially for the whole FLOP budget (K*T + H*c_b/c_s = 8000 steps): **2.203**.
+It beats every composition at equal FLOPs: BTX(shared) 2.362, frozen-IO E2D hier 2.437, flat E2D 2.649, wide dense 2.671.
+At equal WALL-CLOCK (E2D hier = T + H1 x pair cost = 3200 small steps): single small 2.441 vs frozen-IO E2D 2.437 (tie).
+Interpretation: at this scale the compute-optimal model is SMALL; the wide dense baseline used so far is compute-
+inefficient, so "E2D beats dense at equal FLOPs" mostly reflects that. Composition's real advantage is parallelism
+without communication (K workers, none of which can train the single model faster), not FLOP efficiency. Kaggle
+Stage 91 repeats this at d=64 (K=4, K=8). Papers updated with this caveat.
