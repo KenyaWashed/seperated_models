@@ -172,6 +172,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s96": [("s96_frozenio_K16_s1", "--K 16 --d 64 --h 2 --T 1500 --H 600 --seed 1 --freeze_emb --freeze_head", "hier@4800-0")],
     # Stage 97: BTX at K=16 with a longer fine-tune (x60 = 36k steps, ~half of E2D's healing FLOPs; 12 h kernel limit). s94 x40: 1.577
     "e2d-s97": [("s97_sharedio_K16_btx60", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x60")],
+    # Stage 98: single small model with the FULL K=16 budget (s93 had 60%: 1.678, flat) to remove that caveat
+    "e2d-s98": [("s98_small_K16_full", "--K 16 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
