@@ -1000,3 +1000,11 @@ grows with K (K=4: -0.06, K=8: 0.00, K=16: +0.12 for E2D frozen IO). Papers upda
 | 16 | 2.043 (89.6k, still -0.004 / 9k steps) | **1.968** | 2.073 | **+0.075** |
 Same pattern as Kaggle d=64 (-0.06 / 0.00 / +0.12): the single small model saturates, the composition keeps scaling
 with K, and fixed interfaces move the crossover earlier.
+
+## Stages 94 + 95 (Kaggle d=64)
+- s94: BTX@x40 (24k MoE steps, about 1/4 of E2D's healing FLOPs at K=16) on shared-seed (shared_io) K=16 experts: **1.577**
+  (curve 1.662 / 1.611 / 1.588 / 1.577 at 9.6k / 14.4k / 19.2k / 24k, still falling). E2D frozen IO hier K=16 1.559;
+  single small model 1.678. BTX barely gains from K=8 (1.588) to K=16 (1.577), E2D gains 0.14 (1.698 -> 1.559).
+- s95: BTX@x40 K=8 with shared frozen emb AND head: 1.592 vs 1.588 with shared emb only. The small local gain of the
+  shared frozen head (4/4 pairs, ~0.02-0.03) does NOT transfer to d=64.
+- Stage 97: BTX@x60 at K=16 (longest that fits the 12 h kernel limit) to see whether BTX catches E2D.
