@@ -160,6 +160,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 91: token-efficiency baseline: ONE small d=64 model trained for all the FLOPs (phase A + healing). Refs:
     # K=4: frozen IO hier 1.840, BTX(shared) 1.805; K=8: BTX@x40 1.588, frozen IO hier 1.698
     "e2d-s91": [("s91_small_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "small_flop"), ("s91_small_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
+    # Stage 92: equal-FLOP BTX on INDEPENDENT experts at K=8 (does the free shared init matter for a long fine-tune?). Ref s89 (shared) 1.588
+    "e2d-s92": [("s92_indep_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600", "btx@x40")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
