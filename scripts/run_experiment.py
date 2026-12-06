@@ -51,7 +51,10 @@ def worker(k, rnd=0):
     if a.same_init: torch.manual_seed(1000 * a.seed + k)  # ... but sees its own data order
     if a.seed_steps: m.load_state_dict(torch.load(f"{OUT}/seed.pt"))
     if a.emb_std: torch.nn.init.normal_(m.emb.weight, std=a.emb_std)
-    if a.freeze_head: torch.nn.init.normal_(m.head.weight, std=a.d ** -0.5); m.head.weight.requires_grad_(False)
+    if a.freeze_head:  # with same_init the frozen head is SHARED by all experts, otherwise private
+        g_ = torch.Generator().manual_seed(1000 * a.seed + (4243 if a.same_init else 5000 + k))
+        with torch.no_grad(): m.head.weight.copy_(torch.randn(m.head.weight.shape, generator=g_) * a.d ** -0.5)
+        m.head.weight.requires_grad_(False)
     if a.orth_io:  # one V x (K d) orthonormal frame, expert k takes columns k*d:(k+1)*d (requires K d <= V)
         g_ = torch.Generator().manual_seed(1000 * a.seed + 31337)
         for W_, sd_ in ((m.emb.weight, a.emb_std or 0.02), (m.head.weight, a.d ** -0.5)):

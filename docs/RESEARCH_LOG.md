@@ -962,3 +962,14 @@ K=4 (2 seeds, cross / hier): orth 2.583 / 2.441 vs random frozen IO 2.587 / 2.43
 K=8 (2 seeds): orth 2.328 / 2.396 vs 2.333 / 2.407 (seed 0 favoured orth by 0.02, seed 1 by -0.002): within noise.
 Ensemble is better with orth (3.74 vs 3.87) but that does not carry over. Random codes in K d <= V dims are already
 nearly orthogonal; the gain of fixed interfaces is not geometric. Back to the bandwidth / inheritance line.
+
+## Local: BTX on experts sharing a frozen embedding AND a frozen head — POSITIVE (small)
+(Bug found first: with --shared_io --freeze_head the frozen head was re-drawn from the per-expert RNG, i.e. private;
+those runs are kept as loc_sio_privh_* : BTX 2.375 / 2.327, slightly worse than shared emb only. Fixed: the frozen head
+now uses its own generator, shared under same_init.)
+BTX@x8, d=32 T=800, shared frozen emb vs shared frozen emb + shared frozen head:
+K=4 seed1 2.362 -> 2.321, seed0 2.370 -> 2.345 (mean 2.366 -> 2.333);
+K=8 seed0 2.309 -> 2.279, seed1 2.273 -> 2.262 (mean 2.291 -> 2.271). 4/4 pairs improve.
+Reading: for BTX (which AVERAGES the non-FFN weights), a common frozen output code is useful inheritance: the experts
+keep a common language at both ends, so averaging their attention/norms is less destructive. The opposite of E2D,
+where PRIVATE interfaces help (complementarity). Kaggle Stage 95 tests it at d=64 K=8 BTX@x40 (ref 1.588).

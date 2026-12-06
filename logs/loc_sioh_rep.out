@@ -1,0 +1,39 @@
+=== Sun Dec  6 07:35:02 2026 args {'name': 'loc_sio', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 41s
+smalls [3.353785186833598, 3.314262805476151, 3.3375087143594118, 3.3599246464351187]
+  step 480 train 2.635 val 2.9262 (21s)
+  step 960 train 2.555 val 2.6702 (43s)
+  step 1440 train 2.307 val 2.5153 (63s)
+  step 1920 train 1.910 val 2.4114 (83s)
+  step 2400 train 2.284 val 2.3700 (102s)
+btx@x8: (2400, 2.3699543967133607) (104s)
+=== Sun Dec  6 07:37:29 2026 args {'name': 'loc_sioh_s0', 'K': 4, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': True, 'orth_io': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 40s
+smalls [4.7004486124613365, 4.667366327844628, 4.70517952268678, 4.736622984623418]
+ens: 4.45277922893479 (2s)
+  step 480 train 2.597 val 2.9005 (21s)
+  step 960 train 2.509 val 2.6601 (41s)
+  step 1440 train 2.301 val 2.4887 (61s)
+  step 1920 train 1.870 val 2.3851 (82s)
+  step 2400 train 2.240 val 2.3455 (102s)
+btx@x8: (2400, 2.345458489259854) (103s)
+=== Sun Dec  6 07:39:57 2026 args {'name': 'loc_sio_K8_s1', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 86s
+smalls [3.3526120014479828, 3.342343674088628, 4.204480320113025, 3.2658376390072, 3.285933112364405, 3.3461318212840823, 3.3033746067810466, 3.347230905078196]
+ens: 3.123623121216933 (3s)
+  step 480 train 2.592 val 2.8287 (35s)
+  step 960 train 2.416 val 2.5724 (68s)
+  step 1440 train 2.125 val 2.4098 (100s)
+  step 1920 train 2.028 val 2.3178 (135s)
+  step 2400 train 1.942 val 2.2727 (171s)
+btx@x8: (2400, 2.272658622976969) (172s)
+=== Sun Dec  6 07:44:22 2026 args {'name': 'loc_sioh_K8_s1', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': True, 'orth_io': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 86s
+smalls [4.973685406951061, 4.975729283170445, 6.037372889880916, 4.951806370314817, 4.945258612434638, 5.044861114941238, 4.966759952238567, 4.945513926412599]
+ens: 4.731250533248215 (3s)
+  step 480 train 2.597 val 2.8241 (32s)
+  step 960 train 2.425 val 2.5781 (64s)
+  step 1440 train 2.104 val 2.4000 (98s)
+  step 1920 train 2.023 val 2.3018 (133s)
+  step 2400 train 1.949 val 2.2623 (167s)
+btx@x8: (2400, 2.262271381080053) (168s)
