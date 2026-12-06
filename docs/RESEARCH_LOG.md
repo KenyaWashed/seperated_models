@@ -985,3 +985,9 @@ averageable for BTX while FFNs specialise; no communication. K=4 d=32 T=1600, sh
 Tethering cripples the experts more than it helps averaging. Side results: at T=1600 the shared frozen head again
 helps BTX (2.264 vs 2.280 with shared emb only), while E2D prefers private interfaces (shared emb+head 2.287 vs private
 frozen IO 2.234). E2D with private frozen IO remains the best composition of long-trained experts at this scale.
+
+## Stage 93 (Kaggle): single small d=64 model at 60% of the K=16 budget — E2D WINS AT EQUAL FLOPs
+small_flop@0.6 = 106,560 steps: val 1.763 (32k), 1.743 (43k), 1.718 (53k), 1.701 (64k), 1.693 (75k), 1.682 (85k),
+1.677 (96k), **1.678** (107k). Flat. E2D K=16 hierarchical: frozen IO **1.559**, independent 1.587.
+So at K=16 composition beats the compute-optimal single small model by 0.09-0.12 bpb with no more FLOPs; the margin
+grows with K (K=4: -0.06, K=8: 0.00, K=16: +0.12 for E2D frozen IO). Papers updated.
