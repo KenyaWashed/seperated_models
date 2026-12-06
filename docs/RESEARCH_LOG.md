@@ -1023,3 +1023,8 @@ hier@4800-0 (16 pairs x 4800 steps, exact merge): **1.794**. pbus@128 flat (300 
 2.164 (curve 2.736 / 2.529 / 2.356 / 2.227 / 2.164, still falling fast). At K=32 the flat budget is only 300 steps of
 the width-1024 model; the pure two-level schedule gives each pair 16x more steps. The earlier "hierarchy loses to a flat
 bus at K=32" result came from schedules that also spent budget on a top-level bus phase; papers qualified accordingly.
+
+## Local: K=32 independent experts (d=32, T=800), hier@4800-0: 1.852 (frozen IO 1.794; single small 2.009)
+Fixed-interface gain at equal-FLOP hierarchical healing SHRINKS with K: d=32 K=4 0.165, K=16 0.105, K=32 0.058;
+d=64 K=4 0.053, K=8 0.034, K=16 0.028. (The earlier "gain grows with K" was at half-budget healing.) Even independent
+experts beat the single small model at K=32 by 0.157. Papers corrected.
