@@ -1,0 +1,60 @@
+\section{Related work and the research gap}\label{sec:related}
+
+\subsection{Families of prior approaches}
+\paragraph{Low-communication training of one model.} DiLoCo~\cite{douillard2023diloco} lets $K$ workers each run hundreds of
+local optimiser steps on a copy of the \emph{same} large model and then averages their parameter changes with an outer
+Nesterov step. Streaming and open variants~\cite{douillard2025streaming,jaghouar2024opendiloco} reduce communication
+further, and DiLoCo scales at least as well as data parallelism~\cite{charles2025diloco}. It is the closest competitor to
+our motivation. It still needs (a) repeated synchronisation and (b) memory for the full model in every worker.
+
+\paragraph{Ensembles and routing over independent experts.} Branch-Train-Merge (BTM)~\cite{li2022btm} trains domain experts
+from a shared seed and ensembles them at inference; SmallTalk~\cite{filippova2024smalltalk} and HDEE~\cite{hdee2025} route
+each input to one of several independently trained models. The experts never exchange internal features.
+
+\paragraph{Averaging and upcycling.} Model soups~\cite{wortsman2022soups} and merging during pre-training~\cite{li2025merging,kim2026mtm}
+average weights. This only works if the models lie in the same ``basin'', i.e.\ started from a shared seed and stayed close
+to it. BTX~\cite{sukhbaatar2024btx} averages all non-MLP weights of experts branched from a seed and keeps their MLPs as a
+mixture of experts~\cite{shazeer2017moe,fedus2022switch} with a learned router. It is very effective when a shared seed
+exists.
+
+\paragraph{Learned connections between frozen models.} CALM~\cite{bansal2024calm} keeps two pretrained models frozen and
+learns cross-attention between them. Our ``cross-only'' healing is a dense, many-model relative of this idea.
+
+\paragraph{Scaffolded training.} Mixture of Training (MoT)~\cite{sabry2026mot} trains different layer blocks of a target
+model separately, each inside a frozen pretrained \emph{scaffold} of the target size, and reassembles them.
+
+\paragraph{Function-preserving growth.} Net2Net~\cite{chen2016net2net}, composable expansions~\cite{gesmundo2023composable}
+and LiGO~\cite{wang2023ligo} enlarge \emph{one} trained model without changing its function, then continue training.
+Lok~\cite{lok2026growth} argues that added capacity and preservation of the learned function pull in different directions.
+
+\subsection{What each family requires}
+Table~\ref{tab:gap} lists the constraints of the fragmented-compute setting and which approaches satisfy them.
+
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Requirements of approaches that build one model from distributed work. \checkmark: satisfied; $\times$: violated;
+$\sim$: partly.}\label{tab:gap}
+\begin{tabular}{lcccccc}\toprule
+ & no comm.\ & no shared & memory of one & preserves & features & connection \\
+ & in training & seed & small model & experts & interact & cost tunable \\\midrule
+DiLoCo & $\sim$ (rare) & $\times$ & $\times$ & -- & \checkmark & -- \\
+BTM / routing & \checkmark & $\times$/\checkmark & \checkmark & \checkmark & $\times$ & -- \\
+Soups / averaging & \checkmark & $\times$ & \checkmark & $\times$ & \checkmark & -- \\
+BTX & \checkmark & $\times$ & \checkmark & $\sim$ & $\sim$ (shared attn.) & $\times$ \\
+CALM & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & $\sim$ (2 models) \\
+MoT & \checkmark & $\times$ (scaffold) & $\times$ & $\sim$ & \checkmark & $\times$ \\
+\textbf{\E{} (ours)} & \checkmark & \checkmark & \checkmark & \checkmark (exact) & \checkmark & \checkmark (topology, bus) \\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{The gap, stated precisely}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{A joining operation that is exact for unrelated models.} Averaging needs relatedness; routing and ensembling
+forgo interaction. No prior method turns $K$ \emph{unrelated} small models into one model that is exactly their ensemble
+and can then learn interactions.
+\item \textbf{Arrangement as a variable.} Prior work fixes how experts are joined. There is no controlled study of
+\emph{which} expert should read \emph{which}, where, and at what cost, and no law that predicts it.
+\item \textbf{Honest baselines.} Claims of efficiency for composed models are usually made against wide dense models,
+which are compute-inefficient at small budgets. The comparison with the compute-optimal single small model is rarely made.
+\item \textbf{What independently trained experts should share.} Prior work offers two extremes: share everything (a seed)
+or nothing. The space of cheap, communication-free inheritance in between is unexplored.
+\end{enumerate}
+This report addresses all four.

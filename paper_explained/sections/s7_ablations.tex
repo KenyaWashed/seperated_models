@@ -1,0 +1,86 @@
+\section{Ablations and negative results}\label{sec:ablations}
+An ablation removes or changes one ingredient and measures the effect. Table~\ref{tab:abl} collects every ablation and
+alternative we ran, grouped by the question it answers. Negative results are kept on purpose: they delimit where the
+method works and stop others from repeating dead ends.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.6cm}c}
+\caption{Ablations and alternatives (val bpb unless stated; ``ref'' is the corresponding reference). $\uparrow$ worse,
+$\downarrow$ better, $\approx$ within noise.}\label{tab:abl}\\
+\toprule Change & Result & Reference & Effect \\\midrule\endfirsthead
+\toprule Change & Result & Reference & Effect \\\midrule\endhead
+\bottomrule\endlastfoot
+
+\multicolumn{4}{l}{\emph{Does the merge itself matter?}} \\
+Grouped architecture trained from scratch (Dense-G) & 2.328 & dense 2.341 & $\approx$ \\
+Connectors forced to zero (heal-diag) & 2.020 & \E{} 1.923 & $\uparrow$ \\
+Low-rank connectors on frozen experts, $r{=}32$ & 2.018 & 1.923 & $\uparrow$ \\
+Low-rank cross connections, trainable experts, $r{=}32$ & 1.980 ($H{=}600$); 1.792 ($H{=}2.4$k) & 1.930; 1.680 & $\uparrow$ \\
+Cross-then-full healing (unfreeze experts later) & 1.939 / 1.710 & 1.923 / 1.704 & $\uparrow$ \\
+Healing learning rate $3\times10^{-4}$ / $3\times10^{-3}$ & 1.983 / 1.927 (cross) & $10^{-3}$: 1.923 & $\approx$ best \\
+iid instead of domain shards & 1.936 & 1.923 & $\approx$ \\
+\midrule
+\multicolumn{4}{l}{\emph{How should experts be joined?}} \\
+Token router over expert outputs (BTX-style) & 2.481 ($K{=}8$); 1.772 ($K{=}4$) & none 2.452; 1.782 & $\approx$ none \\
+Serial stack (expert reads previous expert) & 2.793; 2.016 & ensemble 2.680; 1.855 & $\uparrow$ \\
+Boosting (expert $k$ trained on ensemble residual) & no gain & independent & $\approx$ \\
+Recurrence (run the block stack twice) & ring 0.308 vs.\ 0.305 (gap) & no recurrence & $\approx$ \\
+Answer-space refinement (self-conditioning) & +0.005 bpb over none & ring +0.297 & tiny \\
+Global workspace stream across layers & 2.244 & per-linear bus 2.056 & $\uparrow$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Topology}} \\
+Ring ordered by domain similarity & no gain & ring & $\approx$ \\
+Learned graph (group lasso, top-$m$) & 2.147 & ring 2.144 & $\approx$ \\
+Balanced graph from \emph{lowest} learned scores & 2.147 & highest scores 2.146 & $\approx$ \\
+Fixed in-degree only (read 2 best partners) & 2.157 & balanced 2.146 & $\uparrow$ \\
+Ring + bus hybrid (same params) & gap 0.101 & pure bus 0.070 & $\uparrow$ \\
+Bus without read scaling at $K{=}32$, rank 128 & 2.092 & rank 64: 1.929 & $\uparrow$ \\
+Per-pair gates on the bus & 2.067 & 2.067 & $\approx$ \\
+Lottery-style connector pruning & 2.039 (+ probe cost) & bus 2.067 & $\downarrow$ small \\
+Knowledge-graph wiring (read the 2 most relevant) & $-0.045$ vs.\ law & law prediction & $\downarrow$ small \\
+\midrule
+\multicolumn{4}{l}{\emph{Healing schedule}} \\
+Hierarchical with top-level healing & 1.916$\to$1.972 & no top heal & $\uparrow$ \\
+Three levels (pairs, quads) & 1.771--1.779 & two levels 1.732 & $\uparrow$ \\
+Pairs heal only on own domains ($p{=}100\%$) & 1.908 & $p{=}0$: 1.893 & $\uparrow$ \\
+Hierarchy with 32 tiny experts + bus & 1.918--1.982 & flat bus 1.878 & $\uparrow$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Inheritance}} \\
+Co-distillation rounds (towards previous ensemble) & 1.905 & 1.876 & $\uparrow$ \\
+Shared random initialisation & 1.879 & 1.893 & $\downarrow$ small \\
+Shared (not private) frozen embedding & 2.531 & private 2.489 & $\uparrow$ \\
+Frozen embedding at $2\times$ scale & 2.560 & 2.489 & $\uparrow$ \\
+Jointly orthogonal private interfaces ($K{=}8$) & 2.328 / 2.396 & 2.333 / 2.407 & $\approx$ \\
+Tether non-MLP weights to init ($10^{-3}$/step) & BTX 2.302, \E{} 2.343 & 2.264, 2.287 & $\uparrow$ \\
+Snapshot (mid-training) experts as extra members & no gain & final only & $\approx$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Robustness of the composed model}} \\
+One of $K{=}8$ experts missing: ring / all / bus & $+0.248$ / $+0.181$ / $+0.369$ & ensemble $+0.010$ & fragile \\
+Same, connectors trained with expert dropout & $+0.072$ / $+0.046$ / $+0.089$ & & $3$--$5\times$ more robust \\
+Expert replaced by an independently retrained one & $+0.11$ to $+0.18$ & & fragile \\
+Replaced by an \emph{updated} copy of itself & $+0.006$ to $+0.014$ & & robust \\
+Same, after a 60-step connector re-heal & recovers $\approx75\%$ & & \\
+\midrule
+\multicolumn{4}{l}{\emph{Pretrained members}} \\
+Heal cross connectors on WikiText (no distillation) & MMLU 38.0 & ensemble 46.2 & $\uparrow$ forgetting \\
+Weight-average Qwen2.5 Base+Instruct+Coder & WikiText 3.63 nats & Base 2.86 & $\uparrow$ \\
+\end{longtable}}
+
+
+\subsection{What the ablations teach}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Width connections are what works.} Every alternative way of making experts interact (routing on outputs,
+stacking in series, boosting, recurrence, refinement through answers, a global memory stream) is worse than layer-wise
+parallel connectors. Interaction must happen \emph{inside} the computation, at many projections.
+\item \textbf{Keep the experts intact.} Unfreezing the experts' own weights during healing never helped, and low-rank
+restrictions of the connectors hurt. The best use of healing is to learn full-rank connections between intact experts.
+\item \textbf{Balance beats cleverness.} Learned, semantic or famous graph structures add little beyond the degree
+sequence. The single strong exception is a natural hub (a generalist expert), where the star is right.
+\item \textbf{Specialise data, not schedules.} Domain shards make experts complementary; making the \emph{healing}
+domain-specific raises the ensemble gain but loses more on average.
+\item \textbf{Differences are valuable for concatenation; sameness for averaging.} Interventions that make experts more
+alike (co-distillation, tethering, shared interfaces) hurt \E{}; private fixed interfaces that make them more different
+help. For BTX the direction reverses.
+\item \textbf{Composition creates dependencies.} A healed composition relies on all its members. Expert dropout during
+healing buys modularity at a small cost.
+\end{enumerate}

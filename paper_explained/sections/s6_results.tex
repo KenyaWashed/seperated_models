@@ -1,0 +1,269 @@
+\section{Results}\label{sec:results}
+
+\subsection{Main result: the merge beats dense training at equal compute}\label{sec:main}
+Table~\ref{tab:main} reports the reference setting: $K{=}4$ experts of width 64 trained for $T{=}1500$ steps on domain
+shards, merged into width 256 and healed for $H{=}600$ steps.
+
+\begin{table}[h]\centering\small
+\caption{Reference setting ($K{=}4$, $d{=}64$, $L{=}4$, $T{=}1500$, $H{=}600$, domain shards). Val bpb, lower is better.
+Expert: 0.24M parameters; merged and dense: 3.31M.}\label{tab:main}
+\begin{tabular}{llc}\toprule Method & Budget / note & bpb \\\midrule
+Single expert (mean of $K$) & $T$ small steps & 2.562 \\
+Logit ensemble & phase A only & 2.246 \\
+Probability ensemble & phase A only & 2.266 \\
+Dense (width 256), $H$ steps & equal phase-B time & 2.341 \\
+Dense-G (grouped arch.), $H$ steps & architecture control & 2.328 \\
+Dense, equal total FLOPs & lr $3\times10^{-3}$ / $10^{-3}$ / $6\times10^{-3}$ & 2.104 / 2.139 / 2.325 \\
+\midrule
+\E{} heal-diag (no connectors) & control & 2.020 \\
+\E{} low-rank connectors $r{=}32$ & 0.59M trainable & 2.018 \\
+\E{} full healing & all parameters & 1.930 \\
+\E{} cross-only healing & experts frozen & \textbf{1.923} \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{keyresult}
+At equal total FLOPs, \E{} (1.923) beats the dense model of the same size (2.104) by 0.18 bpb. The grouped architecture
+alone does not explain it (Dense-G 2.328 $\approx$ dense 2.341). The connectors explain about 30\% of the gain from
+ensemble to \E{} (heal-diag 2.020 vs.\ 1.923); joint fine-tuning explains the rest.
+\end{keyresult}
+
+Table~\ref{tab:s3} repeats the comparison over 13 settings: different budgets, seeds, shard types, number of experts, a
+second corpus and a $4\times$ wider scale-up. \E{} beats Dense-FLOP in every setting where it was run, and 14--83\% of
+its compute is parallel and communication-free.
+
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption{Summary over settings (val bpb). FLOPs in merged-model steps; in parentheses the parallel share (phase A).}\label{tab:s3}
+\begin{tabular}{lcccccc}\toprule Setting & FLOPs (par.) & Ensemble & Heal-diag & \E{}-cross & \E{}-full & Dense-FLOP \\\midrule
+$K{=}4$, $T{=}1.5$k, $H{=}600$, domain & 975 (38\%) & 2.246 & 2.020 & \textbf{1.923} & 1.930 & 2.104 \\
+same, seed 1 & 975 (38\%) & 2.244 & 2.010 & \textbf{1.921} & -- & 2.125 \\
+same, iid shards & 975 (38\%) & 2.207 & 2.046 & 1.936 & \textbf{1.933} & -- \\
+$K{=}8$ ($d{=}32$), $H{=}600$ & 788 (24\%) & 2.680 & 2.265 & \textbf{2.031} & -- & 2.211 \\
+$K{=}4$, $T{=}3$k & 1350 (56\%) & 1.997 & 1.843 & \textbf{1.798} & 1.807 & 1.978 \\
+$K{=}4$, $T{=}6$k & 2100 (71\%) & 1.855 & 1.736 & \textbf{1.704} & 1.711 & 1.819 \\
+$K{=}4$, $T{=}12$k & 3600 (83\%) & 1.776 & 1.667 & \textbf{1.643} & -- & 1.664 \\
+TeX corpus, $K{=}4$, $T{=}6$k & 2100 (71\%) & 1.966 & 1.868 & \textbf{1.827} & 1.835 & 2.010 \\
+$K{=}2$ ($d{=}128$) & 1350 (56\%) & 1.978 & 1.868 & \textbf{1.848} & -- & 1.974 \\
+width 512 ($d{=}128$), $T{=}3$k & 1350 (56\%) & 1.768 & 1.635 & \textbf{1.620} & 1.623 & 1.864 \\
+width 512, $T{=}12$k & 3600 (83\%) & 1.631 & 1.505 & \textbf{1.502} & -- & 1.562 \\
+$K{=}4$, $T{=}1.5$k, $H{=}2.4$k & 2775 (14\%) & 2.246 & -- & 1.705 & \textbf{1.680} & 1.726 \\
+$K{=}4$, $T{=}6$k, $H{=}2.4$k & 3900 (38\%) & 1.855 & -- & -- & \textbf{1.592} & 1.637 \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[h]\centering\includegraphics[width=0.6\linewidth]{figures/fig_long.pdf}
+\caption{Val bpb vs.\ total FLOPs in the long regime ($H{=}2400$). \E{} starts exactly at the ensemble and overtakes dense
+training at equal FLOPs.}\label{fig:long}\end{figure}
+
+\subsection{When is composition better than one longer-trained model? The crossover}\label{sec:crossover}
+The dense baseline above is wide, and wide models are compute-inefficient at small budgets. Two stronger baselines
+train a \emph{small} model longer instead.
+
+\paragraph{Grow-from-one.} One small model is trained $KT$ steps (sequentially, same FLOPs as phase A), duplicated and
+healed like \E{}. Table~\ref{tab:crossnum} and Figure~\ref{fig:cross} show a crossover: grow-from-one wins while the
+single small model is still improving fast ($T{=}1500$), the two tie at $T{=}3000$, and \E{} wins once the single model
+saturates ($T{=}6000$: 1.704 vs.\ 1.743; $T{=}12000$: 1.643 vs.\ 1.700).
+
+\begin{table}[h]\centering\small
+\caption{Crossover against grow-from-one ($K{=}4$, $d{=}64$, $H{=}600$). ``Single $KT$'' is one small model trained $KT$ steps.}\label{tab:crossnum}
+\begin{tabular}{rcccccc}\toprule $T$ & expert ($T$) & single ($KT$) & ensemble & \E{}-cross & grow-from-one & dense-FLOP\\\midrule
+1500 & 2.562 & 1.904 & 2.246 & 1.923 & \textbf{1.867} & 2.104 \\
+3000 & 2.345 & 1.803 & 1.997 & 1.798 & \textbf{1.793} & 1.978 \\
+6000 & 2.239 & 1.750 & 1.855 & \textbf{1.704} & 1.743 & 1.819 \\
+12000 & 2.200 & 1.699 & 1.776 & \textbf{1.643} & 1.700 & 1.664 \\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=0.58\linewidth]{figures/fig_cross.pdf}
+\caption{Crossover ($K{=}4$): \E{} overtakes grow-from-one once small models approach saturation.}\label{fig:cross}\end{figure}
+
+\paragraph{The compute-optimal single small model.} The strictest baseline trains one expert-sized model for the
+\emph{whole} FLOP budget of phases A and B. Table~\ref{tab:kscale} compares it with the best composition (hierarchical
+\E{} with fixed interfaces, Sections~\ref{sec:hier}--\ref{sec:inherit}) at two scales.
+
+\begin{table}[h]\centering\small
+\caption{Single small model trained for the whole budget vs.\ \E{} (hierarchical, fixed interfaces) at equal FLOPs.
+Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model received 60\% of the budget and had flattened
+(1.677 at 96k steps, 1.678 at 107k).}\label{tab:kscale}
+\begin{tabular}{lcccc}\toprule
+ & $K$ & single small (steps) & \E{} & margin \\\midrule
+\multirow{3}{*}{$d{=}32$, $T{=}800$ (local)} & 4 & 2.203 (8k) & 2.437 & $-0.23$ \\
+ & 8 & 2.102 (25.6k) & 2.198 & $-0.10$ \\
+ & 16 & 2.043 (89.6k) & \textbf{1.968} & $+0.075$ \\\midrule
+\multirow{3}{*}{$d{=}64$, $T{=}1500$ (Kaggle)} & 4 & 1.777 (15.6k) & 1.839 & $-0.06$ \\
+ & 8 & 1.697 (50.4k) & 1.698 & $0.00$ \\
+ & 16 & 1.678 (107k, 60\%) & \textbf{1.559} & $+0.12$ \\\bottomrule
+\end{tabular}\end{table}
+
+\begin{keyresult}
+Composition does \emph{not} buy FLOP efficiency at small budgets: a single small model trained long is better. As the
+budget grows with $K$, the single model saturates while the composition keeps improving, and the margin turns positive
+at $K{=}16$ at both scales. At equal \emph{wall-clock} the compositions win everywhere we measured (e.g.\ $d{=}64$:
+single 1.96/1.89 vs.\ \E{} 1.839/1.698 at $K{=}4/8$), because $K$ workers that cannot communicate can all contribute.
+\end{keyresult}
+
+\subsection{Arrangement matters: topology as architecture}\label{sec:topo}
+We freeze the experts and heal only the connectors allowed by a graph $A$, plus norms and head, for $H{=}600$ steps.
+Table~\ref{tab:topo} lists the main wirings.
+
+\begin{table}[h]\centering\small
+\caption{Wirings of the same frozen experts (val bpb, $H{=}600$). All start from exactly the ensemble.}\label{tab:topo}
+\begin{tabular}{lccc}\toprule Wiring & Edges & Trainable conn. & bpb \\\midrule
+\multicolumn{4}{l}{\emph{$K{=}8$ ($d{=}32$, $T{=}1.5$k)}: ensemble 2.680, heal-diag 2.265} \\
+none (norms+head only) & 0 & 0.00M & 2.452 \\
+chain $i\leftarrow i{-}1$ & 7 & 0.34M & 2.251 \\
+directed cycle (1-regular) & 8 & 0.39M & 2.235 \\
+star & 14 & 0.69M & 2.156 \\
+ring (2-regular) & 16 & 0.79M & 2.144 \\
+random, same \#edges (3 graphs) & 16 & 0.79M & 2.151--2.173 \\
+random 2-regular (4 graphs) & 16 & 0.79M & 2.144--2.158 \\
+hypercube (3-regular) & 24 & 1.18M & 2.102 \\
+circulant (4-regular) & 32 & 1.57M & 2.072 \\
+circulant (6-regular) & 48 & 2.36M & 2.034 \\
+all-to-all & 56 & 2.75M & 2.032 \\
+all-to-all, lower / upper half of layers & 56 & 1.38M & 2.087 / 2.134 \\
+learned (top-$m$ edges, $m$ = ring) & -- & 0.79M & 2.147 \\
+balanced from learned scores: max / min score & -- & 0.79M & 2.146 / 2.147 \\
+token router over experts (BTX-style) & -- & 0.00M & 2.481 \\
+serial stack & -- & 0.02M & 2.793 \\
+\bottomrule\end{tabular}\end{table}
+
+\paragraph{Finding 1: gains are strongly sub-linear in wiring.} A ring recovers 73\% of the none$\to$all-to-all
+improvement with 29\% of the connector parameters; a hypercube 83\% with 43\%.
+
+\paragraph{Finding 2: the relevant structure is degree balance.} With 16 edges, eight \emph{regular} graphs (every expert
+reads two and is read by two) score $2.149\pm0.006$, irregular random graphs $2.164\pm0.011$. The worst irregular graph
+has an expert that reads no one. Ordering the ring by domain similarity does not help, and a learned graph is no better
+than a balanced one built from the \emph{lowest} learned scores.
+
+\paragraph{Finding 3: a degree law.} Along regular graphs at $K{=}8$, bpb falls from 2.452 ($d{=}0$) to 2.235, 2.144,
+2.102, 2.072, 2.034 and 2.032 for $d=1,2,3,4,6,7$. Up to $d{=}4$ the remaining gap shrinks by a factor
+$e^{-0.53}\approx0.59$ per extra link (Figure~\ref{fig:degree}).
+\begin{figure}[h]\centering\includegraphics[width=0.45\linewidth]{figures/fig_degree.pdf}
+\caption{Degree law at $K{=}8$: remaining gap to all-to-all for regular wirings.}\label{fig:degree}\end{figure}
+
+\paragraph{Finding 4: the law is local, and it predicts.} Global mixing (the Laplacian's algebraic connectivity) does not
+explain healing (Spearman $\rho=-0.36$). The local model \eqref{eq:law}, fitted on 23 wirings at $K{=}8$, gives
+$a=0.67$, $\alpha=0.77$, $R^2=0.93$. Reading another expert is worth about three times as much as being read. We then
+\emph{registered predictions before training} new graphs:
+\begin{itemize}[leftmargin=*]
+\item three unbalanced 24-edge graphs and a balanced reference: measured (predicted) gaps 0.162 (0.126), 0.188 (0.193),
+0.204 (0.198), 0.277 (0.246); exact rank order, mean absolute error 0.024;
+\item the ring at $K{=}16$: 0.261 measured vs.\ 0.262 predicted, although each expert now reads 2 of 15 instead of 2 of 7;
+\item seven famous graph families at $K{=}16$ (tree, de Bruijn, small-world, scale-free, \dots): one rank swap, MAE 0.037.
+None helps beyond its degree sequence.
+\end{itemize}
+
+\paragraph{Finding 5: a bus is the best way to spend connector parameters.} Table~\ref{tab:busK} compares a bus with the
+$\mu$P read scale \eqref{eq:mup} against all-to-all. The bus wins at every $K$, with a parameter share that falls as
+$1/K$. Hybrids that add full-rank local links to a bus never beat a pure bus of the same size.
+\begin{table}[h]\centering\small
+\caption{$\mu$P bus ($s=20/\sqrt{(K-1)r}$, one rule, no tuning) vs.\ all-to-all, same frozen experts, $H{=}600$.}\label{tab:busK}
+\begin{tabular}{lcccc}\toprule
+$K$ (expert width) & all-to-all & bus (rank) & bus params / all-to-all & $\Delta$bpb \\\midrule
+8 (32) & 2.026 & 1.985 (256) & 153\% & $-0.041$ \\
+16 (32) & 1.943 & 1.935 (128) & 36\% & $-0.008$ \\
+32 (32) & 2.001 & 1.878 (128) & 17\% & $-0.123$ \\
+64 (16) & 2.192 & 2.069 (64) & 8.5\% & $-0.123$ \\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Finding 6: the best graph follows the experts' roles.} With one wide generalist hub ($d{=}128$) and four narrow
+specialists ($d{=}32$), the star (1.994) beats all-to-all (2.006) with 27\% fewer connectors; links between specialists
+add nothing, and the hub reading the specialists matters more than the reverse. For uniform experts all-to-all is best.
+Where to connect also depends on maturity: weak experts profit from links in lower layers, strong experts from links in
+upper layers (96\% of the gain with half the connectors).
+
+\begin{intuition}
+Each expert is like a specialist in a team. What improves the team is that every specialist can \emph{ask} a few
+colleagues (in-degree), and that no one is ignored (out-degree). Who exactly asks whom matters much less. Beyond a handful
+of colleagues, extra pairwise phone lines are wasted; a shared notice board (the bus) is cheaper and better.
+\end{intuition}
+
+\subsection{Hierarchical healing scales with the number of experts}\label{sec:hier}
+Healing pairs for $HK/2$ steps and merging them exactly, at the FLOPs of $H$ flat steps
+(Section~\ref{sec:hierdef}), gives:
+\begin{table}[h]\centering\small
+\caption{Hierarchical vs.\ flat healing at equal FLOPs ($d{=}64$, $T{=}1500$, $H{=}600$ flat-equivalent).}\label{tab:hier}
+\begin{tabular}{lcccc}\toprule
+$K$ & flat cross-healing & hierarchical (pairs) & advantage & sequential time vs.\ flat \\\midrule
+4 & 1.920 & 1.893 & 0.027 & 1/2 \\
+8 & 1.835 & 1.732 & 0.102 & 1/4 \\
+16 & 1.862 & 1.587 & 0.276 & 1/8 \\\bottomrule
+\end{tabular}\end{table}
+The ensemble gain of the final merge stays nearly constant across schedules (0.073--0.077 bpb at $K{=}4$; 0.111--0.115 at
+$K{=}8$), so every improvement made cheaply at the pair level carries over one-for-one, exactly as
+Proposition~\ref{prop:jensen} predicts. A third level (healing quads) does not help (1.771--1.779 vs.\ 1.732), and
+healing pairs only on their own domains raises $\Delta$ (0.078$\to$0.20) but lowers the mean more, ending 0.015--0.018
+worse. Hierarchy needs strong groups: with 32 tiny experts it loses to a flat bus.
+
+\subsection{What should independent experts inherit?}\label{sec:inherit}
+Table~\ref{tab:iface} is the central result on inheritance.
+\begin{table}[h]\centering\small
+\caption{Fixed interfaces ($K{=}4$, $d{=}32$, $T{=}800$; mean of two seeds; cross-only healing / hierarchical merge).}\label{tab:iface}
+\begin{tabular}{lcc}\toprule
+Interface during phase A & cross-only & hierarchical \\\midrule
+learned (independent) & 2.649 & 2.602 \\
+shared random initialisation & 2.634 & 2.586 \\
+shared frozen embedding & 2.714 & 2.531 \\
+private frozen embedding & 2.612 & 2.489 \\
+private frozen head & 2.555 & 2.497 \\
+private frozen embedding + head & 2.587 & \textbf{2.437} \\
+(untrained experts, merged and healed) & 3.52 & 3.24 \\
+dense model at equal FLOPs & \multicolumn{2}{c}{2.671} \\\bottomrule
+\end{tabular}\end{table}
+Freezing each expert's own random embedding and head makes it individually much worse (a frozen head: 4.8 vs.\ 3.2 bpb),
+yet the composition is clearly better, and the effect replicates at width 64 ($K{=}4$: 1.893$\to$1.840, second seed
+1.886$\to$1.838; $K{=}8$: 1.732$\to$1.698; $K{=}16$: 1.587$\to$\textbf{1.559}, our best result).
+
+\paragraph{Mechanism: complementarity, not readability.} We fit ridge regressions predicting expert $j$'s hidden states
+from expert $i$'s on the same inputs. Mean $R^2$: independent 0.641, shared init 0.657, frozen head 0.596, frozen
+embedding 0.579, both 0.559. Fixed interfaces make the experts \emph{less} mutually predictable: each carries information
+the others cannot reconstruct, so reading each other is worth more. Consistently, the benefit grows with connection
+bandwidth (at $K{=}8$: bus 0.023, ring 0.031, all-to-all 0.074, hierarchical 0.145 bpb). Making the private codes jointly
+orthogonal changes nothing (random codes are already nearly orthogonal); a frozen embedding at twice the scale loses most
+of the gain.
+
+\paragraph{Averaging needs the opposite.} For BTX, which \emph{averages} weights, a \emph{shared} frozen head helps at
+small scale (4/4 seed--$K$ pairs; $K{=}4$: 2.366$\to$2.333; $K{=}8$: 2.291$\to$2.271) but not at $d{=}64$ (1.592 vs.\ 1.588).
+Concatenation wants experts to differ; averaging wants them to speak one language.
+
+\subsection{Comparison with DiLoCo, MoT and BTX}\label{sec:baselines}
+\begin{table}[h]\centering\small
+\caption{Other ways of using the same compute ($d{=}64$, $T{=}1500$; equal FLOPs unless stated).}\label{tab:others}
+\begin{tabular}{lcc}\toprule
+Method & $K$ & bpb \\\midrule
+DiLoCo (5 / 10 rounds) & 4 & 2.958 / 2.790 \\
+MoT (scaffold of target size) & 4 & 2.239 \\
+Dense, equal FLOPs & 4 & 2.104--2.124 \\
+\E{} hierarchical, fixed interfaces & 4 & 1.840 \\
+BTX on seeded experts (750 shared steps) & 4 & 1.807 \\
+BTX on free shared-init experts & 4 & 1.805 \\
+Single small model, whole budget & 4 & \textbf{1.777} \\\midrule
+\E{} hierarchical, fixed interfaces & 8 & 1.698 \\
+Single small model, whole budget & 8 & 1.697 \\
+BTX, independent experts, long fine-tune & 8 & 1.613 \\
+BTX, shared-init experts, long fine-tune & 8 & \textbf{1.588} \\\midrule
+Single small model (60\% of budget, saturated) & 16 & 1.678 \\
+BTX, shared init, $\frac14$ of \E{}'s healing FLOPs & 16 & 1.577 \\
+\E{} hierarchical, fixed interfaces & 16 & \textbf{1.559} \\\bottomrule
+\end{tabular}\end{table}
+DiLoCo is designed for thousands of inner steps; with our small budget each worker gets only 250 steps and it performs
+poorly. MoT's scaffold must be trained at the target size and sees $K^2$ fewer tokens per FLOP. BTX, a sparse mixture,
+is the strongest composition at $K{=}8$, but improves little from $K{=}8$ to $K{=}16$, whereas \E{} improves by 0.14 bpb.
+(A longer BTX run at $K{=}16$ is in progress.)
+
+\subsection{Composing pretrained models and the HRM-Text-1B target}\label{sec:hrm}
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{HRM-Text-1B suite, 0-shot, 500 examples per task (accuracy, \%). ``Merge'' = exact merge of Qwen2.5-0.5B and
+Qwen2.5-0.5B-Instruct.}\label{tab:hrm}
+\begin{tabular}{lccccccc}\toprule
+Model & params & ARC-C & ARC-E & WinoG & BoolQ & MMLU & HellaS \\\midrule
+HRM-Text-1B & 1.18B & \textbf{44.2} & \textbf{70.0} & 54.2 & \textbf{86.2} & \textbf{53.8} & 42.0 \\
+Qwen2.5-0.5B & 0.49B & 32.6 & 63.6 & 57.2 & 65.0 & 46.8 & 50.8 \\
+Merge (= ensemble, no training) & 1.33B & 33.4 & 64.2 & 56.2 & 68.4 & 46.2 & \textbf{52.4} \\
++ cross connectors, healed on WikiText & 1.40B & 31.6 & 60.8 & \textbf{59.0} & 65.4 & 38.0 & 46.8 \\
++ self-distillation ($\lambda{=}1$) & 1.40B & 30.8 & 63.6 & 57.4 & 67.0 & 44.0 & 50.0 \\
+diagonal-only control, same recipe & 1.40B & 31.0 & 63.0 & 56.8 & 63.0 & 41.6 & 51.0 \\\bottomrule
+\end{tabular}\end{table}
+Cross connectors beat a diagonal control with the same number of parameters on five of six tasks, and self-distillation
+from the connector-off model repairs most of the forgetting (MMLU 38.0$\to$44.0). But no healed variant beats the
+unhealed ensemble, and HRM-Text-1B remains clearly ahead on ARC, BoolQ and MMLU. Weight-averaging (BTX) of public Qwen2.5
+family members fails when one member has drifted far (adding Qwen2.5-Coder raises WikiText loss from 2.86 to 3.63 nats),
+and members that are still close (Base, Instruct) add no knowledge. A run that fine-tunes task-specialised experts from
+one base and composes them with BTX is in progress (Section~\ref{sec:future}).

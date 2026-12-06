@@ -1,0 +1,193 @@
+\section{Method and mathematical foundations}\label{sec:method}
+
+\subsection{Premises}
+The construction rests on three premises, each of which we test.
+\begin{enumerate}[leftmargin=*,label=\textbf{P\arabic*.}]
+\item \emph{Independently trained small models are complementary.} Trained on different shards from different random
+starts, they learn different features, so their ensemble beats each member. (Tested: Table~\ref{tab:main}, ensemble 2.25
+vs.\ members 2.56 bpb.)
+\item \emph{What the experts learned should be kept exactly.} Any joining that starts below the ensemble wastes phase A.
+Hence we want a function-preserving merge (Proposition~\ref{prop:exact}).
+\item \emph{Reading each other's internal features is worth more than combining outputs.} If true, connections at every
+layer should beat routing or stacking. (Tested: Sections~\ref{sec:main} and~\ref{sec:topo}.)
+\end{enumerate}
+
+\subsection{The grouped Transformer}
+\begin{definition}[Grouped Transformer]
+A grouped Transformer with $G$ groups of width $d$ has residual width $D=Gd$. All linear maps are full $D\times D$ (or
+$4D\times D$, $D\times 4D$) matrices. RMSNorm is applied \emph{per group}: the $D$-vector is split into $G$ slices of
+width $d$ and each slice is normalised with its own statistics (GroupRMSNorm). Each attention head lies inside one group.
+With $G=1$ this is the standard Transformer of Section~\ref{sec:transformer}.
+\end{definition}
+Write a vector $u\in\R^{D}$ as $u=(u^{1},\dots,u^{G})$ with $u^{k}\in\R^d$, and a matrix $W\in\R^{D\times D}$ as a $G\times G$
+grid of $d\times d$ blocks $W^{ij}$, so that $(Wu)^{i}=\sum_j W^{ij}u^{j}$. The block $W^{ij}$ carries information
+\emph{from} group $j$ \emph{to} group $i$.
+
+\subsection{The exact merge}\label{sec:merge}
+Let $f_1,\dots,f_K$ be small Transformers with identical shapes (width $d$, $L$ layers, $h$ heads), with parameters
+$E_k$ (embedding), $P_k$ (positions), $g_k$ (norm gains), $W_{Q,k},W_{K,k},W_{V,k},W_{O,k},W_{1,k},W_{2,k}$ and $U_k$
+(head). The merged model $F$ is the grouped Transformer with $G{=}K$ and
+\begin{align}
+E &= [E_1,\dots,E_K],\quad P=[P_1,\dots,P_K] &&\text{(concatenate features)}\\
+W &= \mathrm{diag}(W_1,\dots,W_K)\ \text{for every linear map} &&\text{(block-diagonal)}\\
+g &= [g_1,\dots,g_K] &&\text{(concatenate norm gains)}\\
+U &= \tfrac1K\,[U_1,\dots,U_K] &&\text{(head averages the logits)}
+\end{align}
+with the heads laid out so that head $j$ of group $k$ is head $j$ of expert $k$.
+
+\begin{proposition}[Exactness]\label{prop:exact}
+For every input sequence $x$, $\;F(x) = \frac1K\sum_{k=1}^{K} f_k(x)$ (logits), i.e.\ the merged model is exactly the
+logit ensemble.
+\end{proposition}
+\begin{proof}
+We show by induction over the layers that the $k$-th slice of $F$'s residual stream equals $f_k$'s residual stream.
+\emph{Base.} After the embedding, slice $k$ is $E_{k,x_t}+P_{k,t}$, which is $f_k$'s initial stream.
+\emph{Step.} Assume slice $k$ equals $h_k$ (the stream of $f_k$) before a block. (i) GroupRMSNorm normalises slice $k$
+with its own statistics and gains $g_k$, giving $\mathrm{RMSNorm}_k(h_k)$. (ii) A block-diagonal map sends slice $k$
+to $W_k$ times slice $k$, because all off-diagonal blocks are zero: $(Wu)^k=W^{kk}u^k=W_ku^k$. (iii) Each attention head
+uses queries, keys and values from a single slice, so the attention pattern and output of head $j$ of group $k$ equal
+those of head $j$ in $f_k$; $W_O$ is block-diagonal, so their mix stays in slice $k$. (iv) GELU acts elementwise and the
+MLP maps are block-diagonal, so the MLP update of slice $k$ is that of $f_k$. (v) The residual additions are slice-wise.
+Hence after the block slice $k$ equals $f_k$'s stream. \emph{Head.} The final GroupRMSNorm gives slice-wise normalised
+streams $\bar h_k$, and $U\bar h=\frac1K\sum_k U_k\bar h_k=\frac1K\sum_k f_k(x)$.
+\end{proof}
+Numerically, the merged model matches the ensemble to $6\times10^{-7}$ in float32. Two details are essential: the norm
+must be per group (a global RMSNorm would mix the scales of different experts) and attention heads must not straddle
+groups. A control in which the grouped architecture is trained from scratch (Dense-G) scores the same as a standard dense
+model (2.328 vs.\ 2.341 bpb), so the grouping itself costs nothing.
+
+\begin{example}
+Take $K{=}2$ experts of width $d{=}1$ whose MLP input weights are the numbers $a$ and $b$. The merged weight is the
+$2\times2$ matrix $\begin{pmatrix} a & 0\\ 0 & b\end{pmatrix}$. Fed with $(u_1,u_2)$ it returns $(a u_1, b u_2)$: each
+expert computes exactly what it computed alone. During healing the zeros may become $c$ and $c'$:
+$\begin{pmatrix} a & c\\ c' & b\end{pmatrix}$ returns $(a u_1 + c\,u_2,\; c' u_1 + b u_2)$. Now expert 1's MLP reads
+expert 2's feature with weight $c$. The zeros are the \emph{connectors}.
+\end{example}
+
+\begin{proposition}[Composability]\label{prop:compose}
+Merged models are grouped Transformers of the same depth and head layout, so two merged models (of $K_1$ and $K_2$ groups,
+possibly after healing, as long as each is a grouped Transformer) can be merged again exactly into $K_1+K_2$ groups,
+provided all off-diagonal blocks \emph{between} the two are zero and the heads are re-weighted by $K_1/(K_1{+}K_2)$ and
+$K_2/(K_1{+}K_2)$. Merges therefore form trees.
+\end{proposition}
+The proof is the same induction, treating each merged model as one ``expert'' with internal block structure; we measure an
+error of $2\times 10^{-7}$. Note that a merged model that has been healed is no longer block-diagonal \emph{inside}, but
+that is irrelevant: only blocks between the two sub-models must be zero.
+
+\subsection{Connectors, topology and healing}
+\begin{definition}[Topology]
+A topology is a directed graph on the $K$ experts with adjacency matrix $A\in\{0,1\}^{K\times K}$, $A_{ii}=0$. Connector
+block $W^{ij}$ of every merged linear map is \emph{trainable} iff $A_{ij}=1$ (``expert $i$ reads expert $j$''); otherwise it
+stays zero. The in-degree $d^{\mathrm{in}}_i=\sum_j A_{ij}$ counts how many experts $i$ reads; the out-degree
+$d^{\mathrm{out}}_j=\sum_i A_{ij}$ how many read $j$.
+\end{definition}
+\begin{intuition}
+Because every connector starts at zero, \emph{every} topology starts from exactly the same function, the ensemble. Two
+wirings can therefore differ only in what healing is allowed to learn. This is what makes ``arrangement'' a clean
+experimental variable: there are no confounds from different starting points.
+\end{intuition}
+Healing variants (all use AdamW, learning rate $10^{-3}$, $H$ steps, cosine schedule):
+\begin{itemize}[leftmargin=*]
+\item \textbf{Full healing:} all parameters train.
+\item \textbf{Cross-only healing:} the experts' own diagonal blocks are frozen (gradient masked); only connectors, norm
+gains and head train. With $A$ all-ones this is ``all-to-all'' wiring; with $A=0$ it is ``none''.
+\item \textbf{Heal-diag (control):} all \emph{diagonal} blocks train but connectors stay zero. This is a jointly fine-tuned
+ensemble with the same number of training steps; it isolates the value of the connectors.
+\end{itemize}
+
+\subsection{An accounting identity: merged loss = mean $-$ ensemble gain}
+\begin{proposition}[Jensen decomposition]\label{prop:jensen}
+Let $z_1,\dots,z_K$ be the logits of $K$ models at one position and $y$ the true symbol. Cross-entropy
+$\ell(z)=-z_y+\log\sum_v e^{z_v}$ is convex in $z$. Hence
+\begin{equation}
+\ell\Big(\tfrac1K\textstyle\sum_k z_k\Big) \;=\; \tfrac1K\textstyle\sum_k \ell(z_k) \;-\; \Delta,\qquad \Delta\ge 0,
+\end{equation}
+and $\Delta=0$ iff all $z_k$ agree up to an additive constant.
+\end{proposition}
+\begin{proof}
+$-z_y$ is linear and the log-sum-exp is convex (its Hessian is the covariance matrix of the softmax distribution, which
+is positive semi-definite), so $\ell$ is convex and Jensen's inequality gives $\Delta\ge0$. Equality in Jensen for the
+log-sum-exp holds iff the $z_k$ differ by constants along the directions where it is strictly convex, i.e.\ iff they
+induce the same distribution.
+\end{proof}
+Averaged over the data, the exact merge's loss is the mean loss of its groups minus a non-negative \emph{ensemble gain}
+$\Delta$ that measures their disagreement. This identity is the tool we use to reason about schedules
+(Section~\ref{sec:hier}): an intervention helps the merged model iff it lowers ``mean $-\Delta$''.
+
+\subsection{A local law for arrangements}\label{sec:lawdef}
+Let $\mathrm{gap}(A)$ be the bpb of wiring $A$ after healing, minus that of all-to-all, divided by the same quantity for
+``none'' (so none $=1$, all-to-all $=0$). Our empirical model, fitted in Section~\ref{sec:topo}, is
+\begin{equation}
+\mathrm{gap}(A)\;\propto\;\frac1K\sum_{i=1}^{K}\Big[\alpha\,e^{-a d^{\mathrm{in}}_i}+(1-\alpha)\,e^{-a d^{\mathrm{out}}_i}\Big]-c_K,
+\label{eq:law}
+\end{equation}
+with two parameters: $a$ (how fast an expert's residual error falls per extra link) and $\alpha$ (the relative value of
+reading versus being read), and a constant $c_K$ fixed by normalisation. The law is \emph{local}: only each expert's own
+degrees appear, not global properties such as diameter or spectral gap.
+\begin{proposition}[Degree balance]\label{prop:balance}
+Under \eqref{eq:law}, among all graphs with $m$ edges on $K$ experts, the gap is minimised by graphs whose in- and
+out-degrees all equal $m/K$ (when this is an integer).
+\end{proposition}
+\begin{proof}
+$\sum_i d^{\mathrm{in}}_i=\sum_i d^{\mathrm{out}}_i=m$ for every graph, and $x\mapsto e^{-ax}$ is convex, so by Jensen
+$\frac1K\sum_i e^{-ad_i}\ge e^{-am/K}$, with equality iff all $d_i=m/K$. Both terms are minimised simultaneously by a
+bi-regular graph, which exists for every integer $m/K\le K-1$ (e.g.\ a circulant graph).
+\end{proof}
+\begin{proposition}[Linear-cost composition]\label{prop:linear}
+Under \eqref{eq:law}, a $d$-regular wiring with $d=\lceil\ln(1/\varepsilon)/a\rceil$ has remaining gap at most
+$\varepsilon$ for \emph{every} $K>d$. Its connector cost is $O(Kd)$ instead of the $O(K^2)$ of all-to-all.
+\end{proposition}
+\begin{proof}
+For a $d$-regular graph every term of \eqref{eq:law} equals $e^{-ad}\le\varepsilon$, and $c_K\ge 0$ only lowers the gap.
+\end{proof}
+With the fitted $a\approx0.67$, $\varepsilon=5\%$ needs five links per expert, whether there are 8 or 1000 experts.
+
+\subsection{The bus: one shared channel instead of pairwise links}\label{sec:bus}
+Pairwise connectors cost a full $d\times d$ block per edge. A \textbf{bus} replaces them, in every merged linear map, by a
+shared rank-$r$ channel: expert $j$ writes $A_j u^j\in\R^r$ and expert $i$ reads
+\begin{equation}
+(\text{bus read})_i = s\,B_i \sum_{j\neq i} A_j u^j,\qquad A_j\in\R^{r\times d},\ B_i\in\R^{d_{\mathrm{out}}\times r},
+\end{equation}
+added to the expert's own output. With $B_i=0$ at the merge the model is still exactly the ensemble. Cost: $O(Krd)$ per
+linear map rather than $O(K^2d^2)$. The \emph{attention bus} weights the sum per token,
+$\sum_{j\neq i}w_{ij}(x)A_ju^j$ with $w_{i\cdot}=\mathrm{softmax}_j(q_i^\top k_j)$, so every token decides which experts
+listen to which.
+
+\paragraph{Choosing the read scale $s$ (a $\mu$P-style rule).} With Adam, every entry of $B_i$ moves by roughly the
+learning rate $\eta$ per step regardless of gradient scale. A change $\delta B$ with entries of size $\eta$ changes the
+read by about $\eta\, s\,\|z\|\sqrt{r}$, where $z=\sum_{j\neq i}A_ju^j$. If the $K{-}1$ writes are roughly independent,
+$\|z\|\propto\sqrt{K-1}$. The effective step size of the read is therefore $\propto s\sqrt{(K-1)r}$. Keeping it constant
+across $K$ and $r$ gives
+\begin{equation}
+s = \frac{c}{\sqrt{(K-1)\,r}},\qquad c\approx 20,
+\label{eq:mup}
+\end{equation}
+in the spirit of maximal-update parameterisation~\cite{yang2021tensor}. We derived this rule from the measurements at
+two settings and then tested it prospectively at others (Section~\ref{sec:topo}).
+
+\subsection{Hierarchical healing and its compute accounting}\label{sec:hierdef}
+Instead of healing the full width-$Kd$ model, we can heal $K/2$ \emph{pairs} (width $2d$) in parallel and merge the healed
+pairs exactly (Proposition~\ref{prop:compose}) without further healing. A width-$2d$ step costs $(2/K)^2$ of a width-$Kd$
+step, and there are $K/2$ pairs, so $H_1$ pair steps cost $H_1\cdot\frac{K}{2}\cdot\frac{4}{K^2}=\frac{2H_1}{K}$ flat steps.
+At equal FLOPs with flat healing of $H$ steps, each pair therefore gets $H_1=HK/2$ steps, i.e.\ \emph{$K/2$ times more
+healing tokens}, and the sequential time is $H_1\cdot(4/K^2)=2H/K$ flat steps. We write this schedule as
+\texttt{hier@$H_1$-0}. Proposition~\ref{prop:jensen} explains why skipping the top level costs little: the final merge
+loses nothing relative to the mean of the healed pairs and adds their ensemble gain $\Delta$.
+
+\subsection{Inheritance without communication: fixed interfaces}\label{sec:ifacedef}
+Phase A forbids communication, but experts may still \emph{inherit} something fixed in advance. We study:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Shared initialisation:} all experts start from the same random weights (one shared random seed).
+\item \textbf{Fixed (frozen) interfaces:} each expert's token embedding (std 0.02) and/or output head (std $d^{-1/2}$)
+is drawn at random and \emph{never trained}. Private: each expert draws its own; shared: all use the same.
+\item \textbf{Co-distillation:} experts are trained towards the previous round's ensemble (requires exchanging weights
+between rounds).
+\item \textbf{Tethering:} after every step the non-MLP weights are pulled towards the shared initialisation.
+\item \textbf{Jointly orthogonal interfaces:} the private frozen codes are made mutually orthogonal.
+\end{itemize}
+
+\subsection{Pretrained models: exact merge and self-distillation}
+For pretrained checkpoints (e.g.\ Qwen2.5-0.5B and its Instruct variant) the merge applies unchanged, with low-rank
+connectors added to every linear map. Healing on a narrow corpus causes forgetting. Because switching the connectors off
+recovers the exact ensemble, the merged model can serve as \emph{its own teacher}: we add a distillation
+term~\cite{hinton2015distilling} towards the connector-off model at no extra memory cost.

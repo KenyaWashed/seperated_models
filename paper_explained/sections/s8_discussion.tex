@@ -1,0 +1,88 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{A mental model of why composition works}
+Three effects add up, and the experiments separate them.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Token efficiency of small models.} For a fixed FLOP budget, a small model sees $K^2$ times more tokens than
+a model $K$ times wider. Phase A spends most of the compute where it buys the most tokens. This is why \E{} beats the
+\emph{wide} dense baseline everywhere, and why it loses to a \emph{small} model trained long at small budgets
+(Table~\ref{tab:kscale}).
+\item \textbf{Diversity.} Independently trained experts make different mistakes, which the exact merge turns into a
+guaranteed ensemble gain $\Delta$ (Proposition~\ref{prop:jensen}). Interventions that increase complementarity (domain
+shards, private fixed interfaces) help; those that decrease it (co-distillation, tethering) hurt.
+\item \textbf{Learned communication.} Connectors let each expert read features it could not compute itself. The value of
+this grows with how complementary the experts are and with the bandwidth of the channel, and it follows a local degree
+law.
+\end{enumerate}
+The crossover against a single small model is the balance of the first effect (which favours the single model while it is
+unsaturated) against the second and third (which favour composition once it saturates).
+
+\subsection{Is arrangement really architecture?}
+In our setting the answer is yes, in a precise sense: with the experts fixed, choosing the wiring changes the result by
+up to 0.42 bpb (none vs.\ all-to-all at $K{=}8$), more than many architectural choices in standard models, and it can be
+predicted by a two-parameter law. But the law also says that most of the space is flat: once every expert reads a few
+others and is read by a few others, the identity of the partners barely matters. The architectural decision that matters
+is therefore a \emph{budget} decision: how many links (or how much bus rank) per expert, and in which layers.
+
+\subsection{Limitations}\label{sec:limits}
+We list the limitations as plainly as possible.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Scale.} Almost all experiments use tiny models (0.03M--13M parameters), 4 layers, a context of 128 bytes
+and CPUs. Phenomena such as the degree law or the benefit of frozen interfaces may change at the scale of modern models.
+\item \textbf{One kind of data.} The main corpus is source code at the byte level (plus LaTeX as a second corpus).
+Natural-language text with a subword tokeniser has not been tested at small scale.
+\item \textbf{The target is not reached.} The motivating goal, a composed model that beats HRM-Text-1B on its benchmark
+suite, has not been achieved (Table~\ref{tab:hrm}). Composing public pretrained checkpoints has so far not beaten their
+own ensemble.
+\item \textbf{Compute efficiency is conditional.} Against the compute-optimal single small model, composition wins only
+once that model saturates ($K{=}16$ in our runs). Claims against the wide dense baseline overstate the FLOP efficiency of
+composition at small budgets.
+\item \textbf{Inference cost.} A fully connected merge has $K^2\times$ the per-layer parameters of one expert. The bus
+reduces the connections to $O(K)$, but the merged model remains $K$ experts wide; sparse mixtures (BTX) are cheaper at
+inference.
+\item \textbf{Seeds and noise.} Most comparisons use one or two seeds; differences below about 0.02 bpb should be treated
+as ties. Several $d{=}64$ results come from single Kaggle runs.
+\item \textbf{Baseline tuning.} Baselines were tuned less than \E{} in places (e.g.\ dense learning rates over three
+values; DiLoCo in a regime it was not designed for). The single-small baseline at $K{=}16$ received only 60\% of the budget
+(its curve had flattened).
+\item \textbf{Empirical laws.} The degree law and the $\mu$P bus rule are fitted, not derived from first principles. Their
+prospective tests are encouraging but cover one model family and one corpus.
+\item \textbf{Fragility.} Healed compositions depend on all their members; swapping in a retrained expert costs up to
+0.18 bpb unless connectors are re-healed.
+\end{enumerate}
+
+\subsection{New directions}\label{sec:future}
+\paragraph{1. Task-specialised experts for the HRM-Text-1B goal (running).} Our analysis of pretrained members says that a
+composition can only beat its members if they carry \emph{different knowledge}, and that weight averaging needs them to
+stay close to a common ancestor. The natural design is therefore: fine-tune several experts from \emph{one} base, each
+briefly on a different group of tasks (reading comprehension; science and knowledge; commonsense), in exactly the scoring
+format of the benchmark, and compose them with a learned router into a mixture of about 1.1B parameters, the size of
+HRM-Text-1B. This run is in progress on two T4 GPUs. A multi-task single model with the same compute is the control.
+\paragraph{2. Composition at realistic scale.} Repeat the central experiments (crossover vs.\ $K$, hierarchical schedule,
+fixed interfaces, $\mu$P bus) with experts of 50--150M parameters trained on natural-language data, using free GPU
+sessions as the workers. The prediction to test is that the crossover moves to larger per-worker budgets as experts grow
+(as observed between widths 32 and 128).
+\paragraph{3. Combining sparse and dense composition.} BTX (averaging + mixture) is best at moderate $K$ when experts share
+a start; \E{} (concatenation + connectors) scales better with $K$ and needs nothing shared. A hybrid that averages within
+groups of related experts and concatenates across groups, connected by a bus, could combine both.
+\paragraph{4. Designed interfaces.} Fixed random interfaces help through complementarity. Interfaces could be designed to
+maximise complementarity (e.g.\ codes that partition the vocabulary or frequency spectrum between experts) while keeping
+experts individually strong, an approach between random codes and learned ones.
+\paragraph{5. A theory of the local law.} Why does each additional link multiply the remaining error by a constant? A model
+in which each expert's residual error is a sum of independent components, each fixable by a random subset of partners,
+would give an exponential law; testing its assumptions directly is open.
+\paragraph{6. Modular, updatable models.} Expert dropout and connector re-healing already make compositions tolerant to
+missing and updated members. A model that is continuously improved by replacing members, trained by different people at
+different times, is a natural application of the setting.
+\paragraph{7. Communication-light healing.} Phase B currently needs memory for the merged model. Healing the bus
+connectors with each expert on its own machine, exchanging only the rank-$r$ bus signals, would make phase B distributed
+as well.
+
+\subsection{Conclusion}
+Building one model from many independently trained small ones is possible without losing what each learned: an exact
+merge turns them into their ensemble, and a short healing phase teaches them to read each other. The way they are wired
+is an architectural choice that obeys a simple local law, and a shared low-rank bus makes composition cost linear in the
+number of experts. What experts inherit matters too: private fixed interfaces make them more complementary. Against the
+strongest baseline, composition is not a free lunch; it pays when single small models saturate, and its advantage grows
+with the number of workers. Whether it can reach the quality of carefully trained billion-parameter models remains the
+open question that the next experiments address.
