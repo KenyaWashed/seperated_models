@@ -991,3 +991,12 @@ small_flop@0.6 = 106,560 steps: val 1.763 (32k), 1.743 (43k), 1.718 (53k), 1.701
 1.677 (96k), **1.678** (107k). Flat. E2D K=16 hierarchical: frozen IO **1.559**, independent 1.587.
 So at K=16 composition beats the compute-optimal single small model by 0.09-0.12 bpb with no more FLOPs; the margin
 grows with K (K=4: -0.06, K=8: 0.00, K=16: +0.12 for E2D frozen IO). Papers updated.
+
+## Local: crossover vs K at d=32 (T=800, equal FLOPs; E2D = hierarchical, H1 = H K/2, frozen IO)
+| K | single small (steps) | E2D frozen IO | E2D independent | margin (single - E2D fIO) |
+|---|---|---|---|---|
+| 4 | 2.203 (8k) | 2.437 | 2.602 | -0.23 |
+| 8 | 2.102 (25.6k) | 2.198 | – | -0.10 |
+| 16 | 2.043 (89.6k, still -0.004 / 9k steps) | **1.968** | 2.073 | **+0.075** |
+Same pattern as Kaggle d=64 (-0.06 / 0.00 / +0.12): the single small model saturates, the composition keeps scaling
+with K, and fixed interfaces move the crossover earlier.
