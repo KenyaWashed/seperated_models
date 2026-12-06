@@ -1,0 +1,116 @@
+\section{Introduction}\label{sec:intro}
+
+\subsection{Motivation: compute that cannot talk to itself}
+Modern language models are trained on clusters of accelerators that exchange gradients many times per second. The
+alternative that most students, hobbyists and small labs actually have looks very different. Free platforms such as
+Kaggle and Google Colab give each user a handful of sessions per week. Each session has one or two 16\,GB GPUs (or a few
+CPU cores), lasts at most 9--12 hours, and is isolated: it cannot share memory or gradients with any other session.
+Sessions may run on different days, under different accounts of a team, or on different providers.
+
+Such compute is plentiful in aggregate but \emph{fragmented}. A standard training run cannot use it, because standard
+training needs one model to be updated continuously by every worker. This leads to the question that drives this
+report:
+
+\begin{tcolorbox}[colback=yellow!6,colframe=orange!60!black,title=\textbf{Research question}]
+How can many cheap, independent, communication-free training runs of \emph{small} models be turned into \emph{one} model
+that is better than what the same compute would give if spent in the usual, centralised way?
+\end{tcolorbox}
+
+Three sub-questions follow immediately and organise the rest of the report.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Joining.} Given $K$ trained small models, how do we join them into one model \emph{without destroying} what
+each has learned?
+\item \textbf{Communication.} Once joined, how should the parts exchange information? Which part should read which, in
+which layer, and at what cost? We call this the \emph{arrangement} or \emph{topology} of the composition, and we argue
+that it is an architectural choice as important as depth or width.
+\item \textbf{Inheritance.} If the small models are trained independently, they share nothing. Is there something cheap
+they could inherit from a common source that would let them communicate better after joining, without breaking the
+no-communication rule during training?
+\end{enumerate}
+
+\subsection{The idea in one picture}
+\E{} (Ensemble-to-Dense) proceeds in two phases (Figure~\ref{fig:overview}).
+In \textbf{phase A}, $K$ workers each train a small Transformer of width $d$ on their own shard of data, with no
+communication at all. In \textbf{phase B}, the $K$ checkpoints are \emph{merged} into one Transformer of width $Kd$. The
+merge is constructed so that, at the moment of merging, the large model computes exactly the average of the small
+models' outputs, i.e.\ their ensemble. The large model contains many weights that did not exist before: the blocks that
+connect the hidden features of expert $i$ to the computations of expert $j$. They start at zero and are trained in a
+short \emph{healing} phase. Healing can only improve on the ensemble, because the ensemble is where it starts.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[node distance=6mm, every node/.style={font=\small},
+  box/.style={draw, rounded corners, minimum width=18mm, minimum height=8mm, fill=blue!8},
+  big/.style={draw, rounded corners, minimum width=52mm, minimum height=26mm, fill=green!6}]
+\node[box] (e1) {expert 1};
+\node[box, below=of e1] (e2) {expert 2};
+\node[below=2mm of e2] (dots) {$\vdots$};
+\node[box, below=2mm of dots] (eK) {expert $K$};
+\node[left=8mm of e1] (d1) {shard 1};
+\node[left=8mm of e2] (d2) {shard 2};
+\node[left=8mm of eK] (dK) {shard $K$};
+\draw[-{Latex}] (d1) -- (e1); \draw[-{Latex}] (d2) -- (e2); \draw[-{Latex}] (dK) -- (eK);
+\node[above=3mm of e1, font=\bfseries\small] {Phase A: independent};
+\node[big, right=22mm of e2] (m) {};
+\node[above=1mm of m.north, font=\bfseries\small] {Phase B: exact merge + healing};
+\begin{scope}[shift={(m.center)}]
+\foreach \i in {0,1,2,3} { \fill[blue!30] ($(-1.6,1.0)+(\i*0.8,-\i*0.5)$) rectangle ++(0.8,-0.5); }
+\foreach \i/\j in {0/1,1/0,0/2,2/1,1/3,3/2,0/3,3/0,1/2,2/0,2/3,3/1} { \draw[red!60, dashed] ($(-1.6,1.0)+(\j*0.8,-\i*0.5)$) rectangle ++(0.8,-0.5); }
+\end{scope}
+\node[right=2mm of m, align=left, font=\scriptsize] {blue: expert blocks\\(copied, exact)\\[2pt] red dashed: connectors\\(zero at merge,\\ learned in healing)};
+\draw[-{Latex}, thick] (e1.east) -- (m.west);
+\draw[-{Latex}, thick] (e2.east) -- (m.west);
+\draw[-{Latex}, thick] (eK.east) -- (m.west);
+\end{tikzpicture}
+\caption{\E{} in one picture. Each weight matrix of the merged model is a $K\times K$ grid of blocks. The diagonal blocks
+are the experts' own weights; the off-diagonal blocks (connectors) start at zero, so the merged model is exactly the
+ensemble, and healing teaches the experts to read each other.}\label{fig:overview}
+\end{figure}
+
+\subsection{Why this is not already solved: the research gap}
+Section~\ref{sec:related} reviews prior work in detail. In short, existing methods for combining separately trained models
+fall into four families, and each violates at least one constraint of the fragmented-compute setting.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Low-communication training} (DiLoCo and variants~\cite{douillard2023diloco,douillard2025streaming}) trains one
+large model with infrequent synchronisation. It still needs repeated synchronisation and memory for the \emph{large}
+model in every worker.
+\item \textbf{Ensembles and routing} (Branch-Train-Merge~\cite{li2022btm}, SmallTalk~\cite{filippova2024smalltalk}) keep
+the experts separate. Their internal features never interact.
+\item \textbf{Averaging and upcycling} (model soups~\cite{wortsman2022soups}, BTX~\cite{sukhbaatar2024btx}) average weights,
+which only works if the models started from a shared seed and stayed close to it.
+\item \textbf{Scaffolded training} (Mixture of Training, MoT~\cite{sabry2026mot}) trains parts of a target model inside a
+frozen, already-trained model of the target size, which presupposes the very model we want to build.
+\end{itemize}
+What is missing is a method that (a) needs no communication and no shared seed during training, (b) needs memory for only
+one small model per worker, (c) joins the experts without losing what they learned, and (d) lets the experts' internal
+features interact afterwards, at a controllable cost. \E{} is designed to fill exactly this gap. A second, more
+conceptual gap is that prior work treats the \emph{way} of joining (average, route, one merge) as fixed. We treat it as
+an architecture to be searched and explained.
+
+\subsection{Contributions}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{An exact, function-preserving width merge} of $K$ independently trained Transformers into one Transformer
+of $K\times$ width, equal to their logit ensemble at initialisation (Proposition~\ref{prop:exact}), and composable in
+trees (Proposition~\ref{prop:compose}).
+\item \textbf{A controlled study of composition versus centralised training} at equal FLOPs and equal wall-clock,
+against dense models, ensembles, architecture controls, grow-from-one, a compute-optimal single small model, DiLoCo,
+MoT and BTX (Sections~\ref{sec:main}--\ref{sec:baselines}).
+\item \textbf{Topology as architecture.} Because every wiring starts from the same function, we can compare wirings
+cleanly. We find a \emph{local degree law} (Section~\ref{sec:topo}) that predicted pre-registered new graphs and new
+scales, two propositions derived from it (degree balance; linear-cost composition), and a low-rank \emph{bus}
+that realises linear cost in practice, together with a $\mu$P-style rule for its scale.
+\item \textbf{An accounting identity} for exact merges, merged loss $=$ mean loss $-$ ensemble gain
+(Proposition~\ref{prop:jensen}), which explains why a \emph{hierarchical} schedule works and scales with $K$.
+\item \textbf{Inheritance without communication.} Frozen random interfaces (embedding, head) make experts more
+complementary and compose better, with a direct measurement of the mechanism (Section~\ref{sec:inherit}).
+\item \textbf{An honest map of failures}: more than twenty ablations and negative results (Section~\ref{sec:ablations}),
+and an explicit statement of what has \emph{not} been achieved (Section~\ref{sec:limits}).
+\end{enumerate}
+
+\subsection{How to read this report}
+Section~\ref{sec:background} explains, from first principles, every concept that the rest relies on: language
+modelling, loss, bits per byte, training, validation, the Transformer, ensembles and compute. Readers who know these can
+skip to Section~\ref{sec:related} (related work and the gap) and Section~\ref{sec:method} (the method and its mathematics).
+Section~\ref{sec:setup} describes the experimental protocol; Section~\ref{sec:results} the main results;
+Section~\ref{sec:ablations} the ablations and negative results; Section~\ref{sec:discussion} the discussion, limitations
+and future directions. Boxes marked \emph{Intuition}, \emph{Worked example}, \emph{Key result} and \emph{Caveat} give the
+informal version of the surrounding text.

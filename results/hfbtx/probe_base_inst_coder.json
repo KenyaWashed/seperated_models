@@ -1,0 +1,22 @@
+{
+ "Qwen2.5-0.5B": {
+  "wikitext": 2.862,
+  "code": 1.7075
+ },
+ "Qwen2.5-0.5B-Instruct": {
+  "wikitext": 2.9652,
+  "code": 1.7439
+ },
+ "Qwen2.5-Coder-0.5B": {
+  "wikitext": 2.9774,
+  "code": 1.5834
+ },
+ "soup": {
+  "wikitext": 3.8051,
+  "code": 2.3948
+ },
+ "btx_uniform": {
+  "wikitext": 3.6327,
+  "code": 2.1435
+ }
+}

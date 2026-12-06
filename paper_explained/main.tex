@@ -1,0 +1,75 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,enumitem,multirow}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{longtable,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes,fit,calc,matrix}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\E}{\textsc{E2D}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bpb}{\mathrm{bpb}}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtcolorbox{intuition}[1][]{colback=blue!4,colframe=blue!45!black,fonttitle=\bfseries,title=Intuition,#1}
+\newtcolorbox{keyresult}[1][]{colback=green!5,colframe=green!40!black,fonttitle=\bfseries,title=Key result,#1}
+\newtcolorbox{caveat}[1][]{colback=red!4,colframe=red!50!black,fonttitle=\bfseries,title=Caveat,#1}
+\newtcolorbox{example}[1][]{colback=gray!6,colframe=gray!50!black,fonttitle=\bfseries,title=Worked example,#1}
+
+\title{\textbf{Arrangement Is Architecture}\\[4pt]
+\large Building One Language Model from Many Independently Trained Small Ones:\\
+Motivation, Mathematics, Experiments, Ablations, Limitations and Open Directions\\[4pt]
+\normalsize (Ensemble-to-Dense, \E{}) --- an extended, self-contained edition}
+\author{Anonymous}
+\date{Extended technical report --- \today}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report is a self-contained, extended account of the \E{} (Ensemble-to-Dense) research programme. It is written so
+that a reader who knows only a little about machine learning can follow every step, from what a language model, a loss
+and a validation set are, up to the theorems and the ablations. The research question is practical. Free platforms
+offer many small, short, isolated GPU or CPU sessions that cannot talk to each other. Can a single, larger language model
+be assembled from small models trained \emph{completely independently} in such sessions?
+\E{} answers with an exact construction. $K$ small Transformers of width $d$ are concatenated into one Transformer of
+width $Kd$ whose block-diagonal weights, group-wise normalisation and group-aligned attention make it \emph{exactly}
+equal to the average of the small models' logits (their ensemble) at the moment of merging. The off-diagonal blocks,
+initialised at zero, are new connections through which the experts can read each other. A short \emph{healing} phase
+trains them. Because every subset of those connections starts from the same function, the wiring pattern (the
+\emph{arrangement} or \emph{topology}) becomes a clean, measurable architectural variable.
+
+Main findings, all on byte-level language modelling of source code:
+(i) at equal total FLOPs, \E{} beats a dense model of the merged size trained from scratch in every one of 11 settings;
+(ii) the learned cross-connections, not merely extra training, cause most of the gain;
+(iii) healing obeys a \emph{local degree law}: an expert's remaining error halves for every other expert it reads, which
+implies that composition costs $O(K)$ rather than $O(K^2)$ connections, and a shared low-rank \emph{bus} realises this;
+(iv) a \emph{hierarchical} healing schedule that heals pairs and merges them exactly scales with the number of experts;
+(v) freezing each expert's random input and output interface during training makes experts individually worse but
+\emph{more complementary} and the composition better, giving our best result (1.559 bits per byte with 16 experts);
+(vi) compared with the strongest honest baseline, a single small model trained for the whole compute budget, composition
+loses at small budgets and wins once the single model saturates, with a margin that grows with the number of experts.
+We report every negative result we found, discuss the limitations (small scale, a single domain, the target
+HRM-Text-1B not yet beaten) and lay out the next directions.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/s1_intro}
+\input{sections/s2_background}
+\input{sections/s3_related}
+\input{sections/s4_method}
+\input{sections/s5_setup}
+\input{sections/s6_results}
+\input{sections/s7_ablations}
+\input{sections/s8_discussion}
+\appendix
+\input{sections/s9_appendix}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

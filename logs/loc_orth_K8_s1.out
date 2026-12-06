@@ -1,0 +1,31 @@
+=== Sun Dec  6 07:11:26 2026 args {'name': 'loc_orth_K8_s1', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': True, 'orth_io': True, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 85s
+smalls [4.834800565005578, 5.045936568319123, 5.80075066288091, 4.950738713483771, 4.755959808111137, 4.729844873180673, 4.703732024973039, 4.522157855809572]
+ens: 3.740635268327151 (3s)
+  step 60 train 2.763 val 2.9131 (16s)
+  step 120 train 2.652 val 2.6799 (33s)
+  step 180 train 2.516 val 2.5200 (50s)
+  step 240 train 2.444 val 2.3968 (67s)
+  step 300 train 2.047 val 2.3337 (84s)
+heal_cross: (300, 2.333670729576657) (88s)
+  step 600 train 2.340 val 2.5494 (25s)
+  step 600 train 2.251 val 2.5443 (22s)
+  step 600 train 2.347 val 2.5189 (24s)
+  step 600 train 2.362 val 2.5240 (23s)
+hier@600-0: 2.397745812791681 (96s)
+=== Sun Dec  6 07:16:01 2026 args {'name': 'loc_feh_K8_s1', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,heal_cross,hier@600-0', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': True, 'emb_std': 0.0, 'freeze_head': True, 'orth_io': False, 'shared_io': False, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 80s
+smalls [4.929307588463434, 4.859981508021247, 5.681103536554211, 4.680094247887032, 4.815176553421938, 5.0155319045247175, 4.6830659475768, 4.691623666697613]
+ens: 3.8638277367428175 (3s)
+  step 60 train 2.729 val 2.8790 (17s)
+  step 120 train 2.652 val 2.6744 (33s)
+  step 180 train 2.487 val 2.5188 (49s)
+  step 240 train 2.456 val 2.3884 (65s)
+  step 300 train 2.011 val 2.3240 (82s)
+heal_cross: (300, 2.323960159152316) (85s)
+  step 600 train 2.298 val 2.5123 (23s)
+  step 600 train 2.227 val 2.5146 (24s)
+  step 600 train 2.385 val 2.5761 (23s)
+  step 600 train 2.302 val 2.5175 (23s)
+hier@600-0: 2.3956494818637837 (96s)
+K8S1_DONE

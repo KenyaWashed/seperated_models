@@ -162,6 +162,16 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s91": [("s91_small_K4", "--K 4 --d 64 --h 2 --T 1500 --H 600", "small_flop"), ("s91_small_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
     # Stage 92: equal-FLOP BTX on INDEPENDENT experts at K=8 (does the free shared init matter for a long fine-tune?). Ref s89 (shared) 1.588
     "e2d-s92": [("s92_indep_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600", "btx@x40")],
+    # Stage 93: compute-optimal single small model at the K=16 budget (0.6x of 177600 steps, curve). Ref E2D frozen IO hier 1.559
+    "e2d-s93": [("s93_small_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600", "small_flop@0.6")],
+    # Stage 94: BTX at K=16 (shared_io), x40 fine-tune (~1/4 of E2D healing FLOPs at K=16). Ref E2D frozen IO hier 1.559
+    "e2d-s94": [("s94_sharedio_K16_btx40", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x40")],
+    # Stage 95: BTX on experts sharing a frozen embedding AND a frozen head (local: -0.03 bpb vs shared emb only). Ref s89 1.588
+    "e2d-s95": [("s95_sharedioh_K8_btx40", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io --freeze_head", "btx@x40")],
+    # Stage 96: seed-1 replication of the best result (E2D frozen IO K=16 hier 1.559; single small model 1.678)
+    "e2d-s96": [("s96_frozenio_K16_s1", "--K 16 --d 64 --h 2 --T 1500 --H 600 --seed 1 --freeze_emb --freeze_head", "hier@4800-0")],
+    # Stage 97: BTX at K=16 with a longer fine-tune (x60 = 36k steps, ~half of E2D's healing FLOPs; 12 h kernel limit). s94 x40: 1.577
+    "e2d-s97": [("s97_sharedio_K16_btx60", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x60")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))

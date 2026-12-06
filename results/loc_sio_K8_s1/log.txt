@@ -1,0 +1,10 @@
+=== Sun Dec  6 07:39:57 2026 args {'name': 'loc_sio_K8_s1', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8', 'seed': 1, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 86s
+smalls [3.3526120014479828, 3.342343674088628, 4.204480320113025, 3.2658376390072, 3.285933112364405, 3.3461318212840823, 3.3033746067810466, 3.347230905078196]
+ens: 3.123623121216933 (3s)
+  step 480 train 2.592 val 2.8287 (35s)
+  step 960 train 2.416 val 2.5724 (68s)
+  step 1440 train 2.125 val 2.4098 (100s)
+  step 1920 train 2.028 val 2.3178 (135s)
+  step 2400 train 1.942 val 2.2727 (171s)
+btx@x8: (2400, 2.272658622976969) (172s)

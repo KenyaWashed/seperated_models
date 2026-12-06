@@ -943,3 +943,68 @@ Interpretation: at this scale the compute-optimal model is SMALL; the wide dense
 inefficient, so "E2D beats dense at equal FLOPs" mostly reflects that. Composition's real advantage is parallelism
 without communication (K workers, none of which can train the single model faster), not FLOP efficiency. Kaggle
 Stage 91 repeats this at d=64 (K=4, K=8). Papers updated with this caveat.
+- GPU e2d-hfmerge-q3 (Qwen3-0.6B-Base + Qwen3-0.6B): ensemble 32.8/61.6/59.2/69.2/40.0/49.6 (ARC-C/ARC-E/WG/BoolQ/MMLU/HS);
+  both heal runs OOM on T4 (T=1024). Not re-run (GPU reserved for promising full-mode runs).
+
+## Stages 91 + 92 (Kaggle, d=64): compute-optimal single small model vs compositions — CROSSOVER
+ONE d=64 model trained for the whole budget: K=4 (15600 steps) **1.777**; K=8 (50400 steps) **1.697** (curve flat:
+1.700 at 45k). Equal-FLOP comparison: K=4 single 1.777 < BTX(shared) 1.805 < E2D frozen IO 1.839;
+K=8 BTX@x40 shared **1.588** < BTX@x40 independent 1.613 < single 1.697 ~ E2D frozen IO 1.698.
+Equal wall-clock (single model at T + pair-heal time; mid-schedule values): K=4 1.961 vs E2D 1.839; K=8 1.889 vs 1.698.
+So: the small model saturates as the budget grows; at K=8 the MoE composition (BTX) beats the compute-optimal
+baseline even from independent experts, E2D ties it, and at equal wall-clock both compositions win clearly.
+Stage 93 (single model at the K=16 budget) pushed to compare with E2D K=16 1.559.
+
+## Local: jointly ORTHOGONAL frozen interfaces (--orth_io) — NULL
+Idea: if fixed interfaces help through complementarity, make the experts' private frozen emb/head codes jointly
+orthogonal (one V x Kd orthonormal frame split by columns) so the merged interface has no redundant directions.
+K=4 (2 seeds, cross / hier): orth 2.583 / 2.441 vs random frozen IO 2.587 / 2.437 (tie).
+K=8 (2 seeds): orth 2.328 / 2.396 vs 2.333 / 2.407 (seed 0 favoured orth by 0.02, seed 1 by -0.002): within noise.
+Ensemble is better with orth (3.74 vs 3.87) but that does not carry over. Random codes in K d <= V dims are already
+nearly orthogonal; the gain of fixed interfaces is not geometric. Back to the bandwidth / inheritance line.
+
+## Local: BTX on experts sharing a frozen embedding AND a frozen head — POSITIVE (small)
+(Bug found first: with --shared_io --freeze_head the frozen head was re-drawn from the per-expert RNG, i.e. private;
+those runs are kept as loc_sio_privh_* : BTX 2.375 / 2.327, slightly worse than shared emb only. Fixed: the frozen head
+now uses its own generator, shared under same_init.)
+BTX@x8, d=32 T=800, shared frozen emb vs shared frozen emb + shared frozen head:
+K=4 seed1 2.362 -> 2.321, seed0 2.370 -> 2.345 (mean 2.366 -> 2.333);
+K=8 seed0 2.309 -> 2.279, seed1 2.273 -> 2.262 (mean 2.291 -> 2.271). 4/4 pairs improve.
+Reading: for BTX (which AVERAGES the non-FFN weights), a common frozen output code is useful inheritance: the experts
+keep a common language at both ends, so averaging their attention/norms is less destructive. The opposite of E2D,
+where PRIVATE interfaces help (complementarity). Kaggle Stage 95 tests it at d=64 K=8 BTX@x40 (ref 1.588).
+
+## Local: TETHERED experts (--tether) — NEGATIVE
+Pull every non-MLP weight towards the shared init each phase-A step (p += t (p0 - p)), so attention/norms stay
+averageable for BTX while FFNs specialise; no communication. K=4 d=32 T=1600, shared frozen emb + head, seed 0:
+| tether | ens | BTX@x8 | E2D hier |
+|---|---|---|---|
+| 0 | 3.867 | 2.264 | 2.287 |
+| 0.001 | 4.170 | 2.302 | 2.343 |
+| 0.01 | 5.251 | 2.487 | 2.756 |
+Tethering cripples the experts more than it helps averaging. Side results: at T=1600 the shared frozen head again
+helps BTX (2.264 vs 2.280 with shared emb only), while E2D prefers private interfaces (shared emb+head 2.287 vs private
+frozen IO 2.234). E2D with private frozen IO remains the best composition of long-trained experts at this scale.
+
+## Stage 93 (Kaggle): single small d=64 model at 60% of the K=16 budget — E2D WINS AT EQUAL FLOPs
+small_flop@0.6 = 106,560 steps: val 1.763 (32k), 1.743 (43k), 1.718 (53k), 1.701 (64k), 1.693 (75k), 1.682 (85k),
+1.677 (96k), **1.678** (107k). Flat. E2D K=16 hierarchical: frozen IO **1.559**, independent 1.587.
+So at K=16 composition beats the compute-optimal single small model by 0.09-0.12 bpb with no more FLOPs; the margin
+grows with K (K=4: -0.06, K=8: 0.00, K=16: +0.12 for E2D frozen IO). Papers updated.
+
+## Local: crossover vs K at d=32 (T=800, equal FLOPs; E2D = hierarchical, H1 = H K/2, frozen IO)
+| K | single small (steps) | E2D frozen IO | E2D independent | margin (single - E2D fIO) |
+|---|---|---|---|---|
+| 4 | 2.203 (8k) | 2.437 | 2.602 | -0.23 |
+| 8 | 2.102 (25.6k) | 2.198 | – | -0.10 |
+| 16 | 2.043 (89.6k, still -0.004 / 9k steps) | **1.968** | 2.073 | **+0.075** |
+Same pattern as Kaggle d=64 (-0.06 / 0.00 / +0.12): the single small model saturates, the composition keeps scaling
+with K, and fixed interfaces move the crossover earlier.
+
+## Stages 94 + 95 (Kaggle d=64)
+- s94: BTX@x40 (24k MoE steps, about 1/4 of E2D's healing FLOPs at K=16) on shared-seed (shared_io) K=16 experts: **1.577**
+  (curve 1.662 / 1.611 / 1.588 / 1.577 at 9.6k / 14.4k / 19.2k / 24k, still falling). E2D frozen IO hier K=16 1.559;
+  single small model 1.678. BTX barely gains from K=8 (1.588) to K=16 (1.577), E2D gains 0.14 (1.698 -> 1.559).
+- s95: BTX@x40 K=8 with shared frozen emb AND head: 1.592 vs 1.588 with shared emb only. The small local gain of the
+  shared frozen head (4/4 pairs, ~0.02-0.03) does NOT transfer to d=64.
+- Stage 97: BTX@x60 at K=16 (longest that fits the 12 h kernel limit) to see whether BTX catches E2D.

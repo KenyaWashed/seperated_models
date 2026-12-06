@@ -1,0 +1,152 @@
+\section{Background from first principles}\label{sec:background}
+This section builds every concept used later, assuming only school-level algebra and a little probability.
+
+\subsection{What a language model is}
+A text is a sequence of symbols $x_1,x_2,\dots,x_n$. In this report a symbol is a \emph{byte} (one of $V{=}256$
+values), so any file, in any language, is a valid sequence. Larger models usually use \emph{tokens} (frequent byte
+strings, e.g.\ 151{,}936 of them for Qwen2.5); everything below holds for tokens too.
+
+A \textbf{language model} assigns a probability to every possible next symbol given the previous ones:
+\begin{equation}
+p_\theta(x_t \mid x_1,\dots,x_{t-1}),
+\end{equation}
+where $\theta$ denotes all the numbers (\emph{parameters} or \emph{weights}) of the model. By the chain rule of
+probability, the probability of a whole text is the product of these conditional probabilities,
+$p_\theta(x_{1:n})=\prod_{t} p_\theta(x_t\mid x_{<t})$. A good model gives high probability to texts that actually occur.
+
+Concretely, the network outputs for every position a vector of $V$ real numbers $z\in\R^V$, the \textbf{logits}, and the
+probabilities are obtained with the \textbf{softmax}:
+\begin{equation}
+p(v) = \frac{e^{z_v}}{\sum_{u=1}^{V} e^{z_u}}.
+\end{equation}
+Adding the same constant to all logits does not change the probabilities; only differences between logits matter.
+
+\subsection{The loss: cross-entropy, nats, bits and bits per byte}
+To train the model we need a single number that says how wrong it is: the \textbf{loss}. For language models the
+standard loss is the \textbf{cross-entropy}, the average negative log-probability of the symbols that actually came:
+\begin{equation}
+\mathcal{L}(\theta) = -\frac{1}{N}\sum_{t=1}^{N}\log p_\theta(x_t\mid x_{<t}).
+\label{eq:ce}
+\end{equation}
+If the model is certain and right ($p{=}1$), the term is 0. If it gives the right symbol probability $1/2$, the term is
+$\log 2$. If it gives probability close to 0, the term is huge. So the loss rewards confident correct predictions and
+punishes confident wrong ones.
+
+With the natural logarithm the unit is the \emph{nat}; with $\log_2$ it is the \emph{bit}. One bit is the information
+of a fair coin flip. Since we model bytes, we report \textbf{bits per byte} (bpb):
+\begin{equation}
+\bpb = \frac{\mathcal{L}_{\text{nats}}}{\ln 2}\cdot\frac{\#\text{symbols}}{\#\text{bytes}} .
+\end{equation}
+For byte-level models the second factor is 1. bpb has a concrete meaning: it is the number of bits per byte that an ideal
+compressor driven by the model would need. A model that knows nothing (uniform over 256 values) needs $\log_2 256 = 8$
+bpb; general-purpose compressors such as \texttt{gzip} reach about 2--3 bpb on source code. \textbf{Lower is better.}
+Differences of 0.01--0.02 bpb are typically within seed noise in our experiments; differences of 0.05 or more are large.
+
+\begin{example}
+Suppose the next byte is \texttt{e} and the model assigns it probability $0.25$. That position costs
+$-\log_2 0.25 = 2$ bits. If, averaged over a validation file, the model pays 1.9 bits per byte, its bpb is 1.9. Going
+from 1.9 to 1.8 bpb means that, on average, the probability given to the correct byte rose by a factor $2^{0.1}\approx
+1.07$ at every position.
+\end{example}
+
+The related quantity \emph{perplexity} is $e^{\mathcal{L}_{\text{nats}}}$ (per token), ``the effective number of
+equally likely choices''. We use it only for the pretrained-model experiments.
+
+\subsection{Training: gradients, optimisers and schedules}
+\textbf{Gradient descent.} The loss is a function of the parameters. Its \emph{gradient} $\nabla_\theta\mathcal{L}$ is the
+direction in parameter space in which the loss increases fastest. Training repeatedly moves the parameters a small step
+against it: $\theta \leftarrow \theta - \eta\nabla_\theta\mathcal{L}$, where $\eta$ is the \textbf{learning rate}.
+The gradient is computed efficiently by \emph{back-propagation} (the chain rule applied layer by layer).
+
+\textbf{Mini-batches and steps.} Computing the loss over all data is too expensive, so each \textbf{step} uses a random
+\textbf{mini-batch} (in our experiments 32 sequences of 128 bytes $=$ 4{,}096 bytes per step). The gradient of a
+mini-batch is a noisy but unbiased estimate of the full gradient (\emph{stochastic} gradient descent).
+
+\textbf{Adam/AdamW.} We use AdamW~\cite{kingma2015adam,loshchilov2019adamw}, which keeps running averages of the gradient
+($m$) and of its square ($v$) per parameter and updates $\theta \leftarrow \theta-\eta\,\hat m/(\sqrt{\hat v}+\epsilon)$.
+A useful consequence for later (Section~\ref{sec:bus}): with Adam every parameter moves by roughly $\eta$ per step,
+\emph{whatever the scale of its gradient}.
+
+\textbf{Learning-rate schedule.} The learning rate is ramped up linearly for the first 50 steps (\emph{warm-up}) and then
+decayed along a cosine curve to 10\% of its peak. All our ``$T$ steps'' and ``$H$ steps'' budgets refer to complete
+schedules of that length.
+
+\textbf{Initialisation.} Before training, weights are drawn at random (e.g.\ Gaussian with standard deviation 0.02).
+Two models trained from \emph{different} random initialisations on different data end up with entirely different
+internal coordinate systems, even if they behave similarly. This fact matters a great deal for how models can be combined
+(Section~\ref{sec:related}).
+
+\subsection{Validation, overfitting and fair comparison}
+The training loss measures how well the model fits the data it was trained on. What we care about is performance on
+\emph{new} data. We therefore hold out a \textbf{validation set} that is never used for training, and report the loss on
+it (``val bpb''). We split at the level of whole files, so that no validation file has any part in the training set;
+otherwise a model could score well by memorising. A model whose training loss keeps falling while its validation loss
+rises is \emph{overfitting}.
+
+Fair comparisons need equal budgets. We use two:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Equal FLOPs} (total arithmetic): the honest measure of compute.
+\item \textbf{Equal wall-clock}: the time until the final model exists, when $K$ workers may run in parallel. This is the
+measure that matters when compute is parallel but cannot be pooled.
+\end{itemize}
+A forward plus backward pass of a model with $N$ parameters on one token costs about $6N$ FLOPs~\cite{kaplan2020scaling}.
+A model that is $K$ times wider has about $K^2$ times more parameters per layer, so one of its steps costs about $K^2$
+steps of the narrow model. This simple fact (``a wide step is $K^2$ narrow steps'') is behind several of our results.
+
+\subsection{The Transformer, piece by piece}\label{sec:transformer}
+We use a standard decoder-only (GPT-style) Transformer~\cite{vaswani2017attention,radford2019gpt2} with pre-normalisation.
+For a sequence of $T$ symbols, the model keeps a matrix $h\in\R^{T\times d}$, the \textbf{residual stream}: one vector
+of width $d$ per position. Information is \emph{added} to it by successive layers.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Embedding.} Each symbol $v$ is mapped to a learned vector $E_v\in\R^d$, and a learned position vector
+$P_t$ is added: $h^{(0)}_t = E_{x_t}+P_t$.
+\item \textbf{Normalisation.} RMSNorm~\cite{zhang2019rmsnorm} rescales a vector to unit root-mean-square and multiplies
+by learned gains $g$: $\mathrm{RMSNorm}(u) = g\odot u/\sqrt{\tfrac1d\sum_i u_i^2+\epsilon}$. It keeps activations at a
+stable scale.
+\item \textbf{Self-attention.} Each position forms a \emph{query} $q=W_Q u$, a \emph{key} $k=W_K u$ and a \emph{value}
+$v=W_V u$. Position $t$ looks at all earlier positions $s\le t$ with weights $\mathrm{softmax}_s(q_t^\top k_s/\sqrt{d_h})$
+and takes the weighted average of their values. Several \emph{heads} do this in parallel on separate slices of width
+$d_h$, and an output matrix $W_O$ mixes the results. Attention is how a position gathers information from the past.
+\item \textbf{MLP.} A two-layer perceptron applied to every position separately: $W_2\,\mathrm{GELU}(W_1 u)$ with
+$W_1\in\R^{4d\times d}$, $W_2\in\R^{d\times 4d}$. It is where most ``knowledge'' is stored.
+\item \textbf{Block.} One Transformer block is
+$h \leftarrow h + \mathrm{Attn}(\mathrm{RMSNorm}(h))$, then $h\leftarrow h+\mathrm{MLP}(\mathrm{RMSNorm}(h))$.
+We stack $L$ blocks ($L{=}4$ in our experiments).
+\item \textbf{Head.} A final RMSNorm and a matrix $U\in\R^{V\times d}$ turn the residual stream into logits $z=U\,h$.
+\end{enumerate}
+Each block has $4d^2$ attention weights and $8d^2$ MLP weights, i.e.\ about $12d^2$, so the parameter count grows with the
+\emph{square} of the width. In our experiments an expert of width 64 with 4 layers has 0.24M parameters, and four of them
+merged into width 256 give a 3.3M-parameter model.
+
+\subsection{Ensembles and why averaging helps}
+An \textbf{ensemble} combines several models by averaging their predictions. Two variants matter here. The
+\emph{probability ensemble} averages the probability vectors; the \emph{logit ensemble} averages the logits and then
+applies the softmax (a normalised geometric mean of the probabilities). Ensembles are better than their average member
+whenever the members make \emph{different} mistakes~\cite{lakshminarayanan2017ensembles}. For the logit ensemble this has
+a precise form, which we derive in Proposition~\ref{prop:jensen}: because cross-entropy is a convex function of the
+logits, the loss of the averaged logits is never larger than the average of the members' losses, and the difference
+(the \emph{ensemble gain}) is larger the more the members disagree. Ensembles have two weaknesses: they cost $K$ times
+more at inference, and the members never \emph{use} each other's internal features. \E{} keeps the first and removes the
+second.
+
+\subsection{Scaling, saturation and the compute-optimal model}
+For a fixed amount of compute there is a best model size: too small and the model saturates (more data stops helping);
+too large and it sees too few tokens~\cite{kaplan2020scaling,hoffmann2022chinchilla}. This matters for our comparisons.
+A small model trained for a long time keeps improving only until it reaches its capacity; after that, extra compute is
+wasted on it. As we will see (Section~\ref{sec:crossover}), whether composing $K$ small models beats training one small
+model $K$ times longer depends exactly on whether the single small model has saturated.
+
+\subsection{Glossary of the terms used in this report}
+\begin{description}[leftmargin=*,itemsep=1pt]
+\item[Expert] one of the $K$ small models trained independently in phase A.
+\item[Shard] the part of the data an expert trains on (\emph{domain} shards: contiguous groups of software packages;
+\emph{iid} shards: random files).
+\item[Merge] the exact construction of Section~\ref{sec:merge}. \textbf{Merged model}: its result, of width $Kd$.
+\item[Connector] an off-diagonal block of a merged weight matrix, through which expert $i$ reads expert $j$.
+\item[Healing] training (some of) the merged model's parameters after the merge, for $H$ steps.
+\item[Topology / wiring / arrangement] which connectors are allowed to be non-zero, described by a directed graph.
+\item[Bus] a shared low-rank channel that replaces pairwise connectors (Section~\ref{sec:bus}).
+\item[Dense baseline] a standard Transformer of the merged size trained from scratch.
+\item[Single small] one expert-sized model trained sequentially for the whole budget (the compute-optimal baseline).
+\item[bpb] bits per byte on the validation set; lower is better.
+\end{description}

@@ -1,0 +1,51 @@
+\section{Experimental protocol}\label{sec:setup}
+
+\subsection{Data}
+To make every result reproducible offline on a CPU, the main corpus is the source code of the CPython~3.13 standard
+library (10.4\,MB of \texttt{.py} files), modelled at the byte level ($V{=}256$). We split by file into training and
+validation sets. \textbf{Domain shards} assign contiguous groups of top-level packages to experts (so experts specialise,
+e.g.\ one sees \texttt{email}, another \texttt{asyncio}); \textbf{iid shards} assign random files. A second corpus, all
+\texttt{.sty} files of TeX Live (54\,MB, 1979 packages as domains), tests whether conclusions depend on the language.
+Pretrained-model experiments use WikiText-103 and the evaluation suite of HRM-Text-1B (ARC, WinoGrande, BoolQ, MMLU,
+HellaSwag; 0-shot log-likelihood scoring, 500 examples per task).
+
+\subsection{Models and hyperparameters}
+\begin{table}[h]\centering\small
+\caption{Default hyperparameters.}\label{tab:hparams}
+\begin{tabular}{ll}\toprule
+Expert width $d$ & 32, 64 (default) or 128 \\
+Layers $L$ / heads per group & 4 / 1 ($d{=}32$) or 2 ($d{=}64$) \\
+Context length / batch & 128 bytes / 32 sequences \\
+Phase A steps $T$ & 800--12{,}000 (default 1{,}500) \\
+Phase A optimiser & AdamW, lr $3\times10^{-3}$, warm-up 50, cosine to 10\% \\
+Healing steps $H$ & 300--2{,}400 (default 600) \\
+Healing optimiser & AdamW, lr $10^{-3}$, cosine \\
+Number of experts $K$ & 2--64 \\
+Seeds & 0 (default); key results replicated with seed 1 or 2 \\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Baselines}
+\begin{description}[leftmargin=*,itemsep=2pt]
+\item[Ensemble] logit (and probability) average of the experts; phase A only.
+\item[Dense-H] a dense Transformer of the merged width trained from scratch for $H$ steps (equal phase-B time).
+\item[Dense-FLOP] the same model trained with the \emph{total} FLOPs of phases A and B (best of several learning rates).
+\item[Dense-G] the grouped architecture trained from scratch (architecture control).
+\item[Heal-diag] the merged model healed with connectors forced to zero (control for the connectors).
+\item[Grow-from-one] one small model trained $KT$ steps on all data (sequential, same FLOPs as phase A, $K\times$ the
+wall-clock), duplicated $K$ times and healed identically (Net2Net-style).
+\item[Single small (compute-optimal)] one expert-sized model trained sequentially for the whole FLOP budget of
+phases A and B. This is the strongest baseline at small budgets.
+\item[DiLoCo] $K$ workers training copies of the dense model with periodic outer Nesterov averaging, equal FLOPs.
+\item[MoT] a scaffold of the target size trained on all data; worker $k$ trains layers $l\equiv k \pmod K$ inside it.
+\item[BTX] average the experts' non-MLP weights, keep their MLPs as a top-2 mixture with a learned router, fine-tune.
+\end{description}
+
+\subsection{Compute accounting}
+We count FLOPs in units of one step of the merged (width $Kd$) model; one expert step costs about $1/K^2$ of that.
+Phase A of $K$ experts for $T$ steps therefore costs $KT/K^2=T/K$ merged steps, and runs in parallel. For example, at
+$K{=}4$, $T{=}1500$, $H{=}600$: $1500/4=375$ (phase A) $+\,600$ (healing) $=975$ merged steps, of which 38\% are parallel.
+
+\subsection{Hardware}
+All small-scale runs use CPUs: the local container (4 cores) for $d{=}32$ probes and Kaggle CPU sessions for $d{=}64$
+runs (each stage a separate, isolated session, in keeping with the setting). Pretrained-model runs use Kaggle's two
+NVIDIA T4 GPUs. Every number in this report comes from a logged run whose configuration and output are in the repository.

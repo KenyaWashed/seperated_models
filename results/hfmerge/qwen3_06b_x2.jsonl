@@ -1,0 +1,1 @@
+{"model": "/kaggle/working/ens.pt", "params": 1584005120, "arc_challenge_acc": 0.3, "arc_challenge_acc_norm": 0.328, "arc_easy_acc": 0.616, "arc_easy_acc_norm": 0.594, "winogrande_acc": 0.592, "boolq_acc": 0.692, "mmlu_acc": 0.4, "hellaswag_acc": 0.422, "hellaswag_acc_norm": 0.496}
