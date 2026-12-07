@@ -51,9 +51,15 @@ implies that composition costs $O(K)$ rather than $O(K^2)$ connections, and a sh
 (v) freezing each expert's random input and output interface during training makes experts individually worse but
 \emph{more complementary} and the composition better, giving our best result (1.559 bits per byte with 16 experts);
 (vi) compared with the strongest honest baseline, a single small model trained for the whole compute budget, composition
-loses at small budgets and wins once the single model saturates, with a margin that grows with the number of experts.
+loses at small budgets and wins once the single model saturates, with a margin that grows with the number of experts;
+(vii) a still stronger baseline, the same mixture of experts that BTX builds but trained \emph{jointly} from scratch,
+beats every composition of independently trained experts at our scale (1.762 vs.\ 1.816 for BTX and 2.198 for \E{},
+$K{=}8$): independent workers buy a $2$--$8\times$ larger batch rather than more steps, so composition pays only where
+large batches are free;
+(viii) task experts fine-tuned from one 0.5B base and composed by BTX average 59.7 on HRM-Text-1B's benchmark suite
+against 58.4 for HRM-Text-1B under our protocol (within noise, trained in-distribution; a multi-task control is pending).
 We report every negative result we found, discuss the limitations (small scale, a single domain, the target
-HRM-Text-1B not yet beaten) and lay out the next directions.
+HRM-Text-1B matched only on average and in-distribution) and lay out the next directions.
 \end{abstract}
 
 \tableofcontents

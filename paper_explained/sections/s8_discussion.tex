@@ -31,9 +31,13 @@ We list the limitations as plainly as possible.
 and CPUs. Phenomena such as the degree law or the benefit of frozen interfaces may change at the scale of modern models.
 \item \textbf{One kind of data.} The main corpus is source code at the byte level (plus LaTeX as a second corpus).
 Natural-language text with a subword tokeniser has not been tested at small scale.
-\item \textbf{The target is not reached.} The motivating goal, a composed model that beats HRM-Text-1B on its benchmark
-suite, has not been achieved (Table~\ref{tab:hrm}). Composing public pretrained checkpoints has so far not beaten their
-own ensemble.
+\item \textbf{The target is only matched, not clearly beaten.} Task experts composed by BTX average 59.7 against 58.4 for
+HRM-Text-1B, within the noise of 500 examples per task, after training on the benchmarks' own train splits, and still
+behind on BoolQ and MMLU. Composing public pretrained checkpoints has not beaten their own ensemble.
+\item \textbf{Joint training wins at our scale.} The same top-2 mixture of experts trained jointly from scratch beats
+every composition of independently trained experts (1.762 vs.\ 1.816 for BTX, $K{=}8$; 1.742 vs.\ 1.782 at $K{=}16$).
+Independent workers are worth a $2$--$8\times$ larger batch, not more steps, and syncing their shared weights during
+training does not help. Whether composition pays at scale depends on the critical batch size there.
 \item \textbf{Compute efficiency is conditional.} Against the compute-optimal single small model, composition wins only
 once that model saturates ($K{=}16$ in our runs). Claims against the wide dense baseline overstate the FLOP efficiency of
 composition at small budgets.

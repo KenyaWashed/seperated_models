@@ -34,6 +34,7 @@ Tài liệu này giải thích từ đầu mọi khái niệm cần thiết: mô
 (iii) một ``bus'' dùng chung giúp nối $K$ mô hình với chi phí tăng tuyến tính theo $K$ thay vì $K^2$;
 (iv) lịch ``heal từng cặp thật lâu rồi ghép chính xác'' thắng cách heal phẳng 0.10 bit/byte ở $K{=}8$;
 (v) một mệnh đề toán học dùng bất đẳng thức Jensen giải thích vì sao lịch đó hiệu quả.
+Tuy nhiên, đối chứng mạnh nhất không phải mô hình dày đặc: chính MoE mà BTX tạo ra, nếu huấn luyện \emph{chung} từ đầu với cùng FLOPs, thắng mọi cách ghép chuyên gia độc lập ở quy mô của chúng tôi (1.762 so với 1.816 của BTX và 2.198 của E2D ở $K=8$). Huấn luyện độc lập chỉ tương đương batch lớn hơn 2--8 lần chứ không phải nhiều bước hơn, nên ghép mô hình chỉ có lợi khi batch lớn không bị phạt, tức ở quy mô lớn hơn. Ba chuyên gia fine-tune theo task từ một mô hình 0.5B, ghép bằng BTX, đạt trung bình 59.7 trên bộ benchmark của HRM-Text-1B so với 58.4 của HRM (trong nhiễu, huấn luyện trên dữ liệu cùng phân phối; đối chứng đa nhiệm đang chạy).
 \end{abstract}
 
 \tableofcontents
