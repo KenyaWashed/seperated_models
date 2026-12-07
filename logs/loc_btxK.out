@@ -1,2 +1,4 @@
 === Sun Dec  6 23:59:45 2026 args {'name': 'loc_sio_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x8,btx@x64', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
 smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 3840 train 1.769 val 2.1382 (375s)
+  step 7680 train 1.610 val 1.9688 (746s)
