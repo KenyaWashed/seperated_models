@@ -2,3 +2,23 @@
 smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
 === Mon Dec  7 08:56:59 2026 args {'name': 'loc_moe_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moebranch@0.5@seq', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 0, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
 smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 12800 train 1.598 val 1.8246 (1145s)
+  step 3200 train 1.597 val 1.9064 (272s)
+  step 6400 train 1.543 val 1.8397 (552s)
+  step 9600 train 1.581 val 1.7946 (831s)
+  step 12800 train 1.418 val 1.7650 (1106s)
+moebranch@0.5@seq: (12800, 1.7650401914626812) (2261s)
+=== Mon Dec  7 09:34:44 2026 args {'name': 'loc_moe_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moebranch@0.25', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 0, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 6400 train 1.637 val 1.9364 (579s)
+  step 2400 train 1.493 val 2.4211 (211s)
+  step 2400 train 1.410 val 2.3332 (214s)
+  step 2400 train 0.300 val 3.3379 (218s)
+  step 2400 train 1.598 val 2.2237 (209s)
+  step 2400 train 1.417 val 2.3453 (208s)
+  step 2400 train 1.560 val 2.2903 (208s)
+  step 2400 train 1.547 val 2.2614 (209s)
+  step 2400 train 1.381 val 2.3335 (226s)
+moebranch@0.25: 2.0640130029737334 (2284s)
+=== Mon Dec  7 10:12:51 2026 args {'name': 'loc_moe_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moebranch@0.75', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 0, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]

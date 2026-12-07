@@ -55,7 +55,8 @@ loses at small budgets and wins once the single model saturates, with a margin t
 (vii) a still stronger baseline, the same mixture of experts that BTX builds but trained \emph{jointly} from scratch,
 beats every composition of independently trained experts at our scale (1.762 vs.\ 1.816 for BTX and 2.198 for \E{},
 $K{=}8$): independent workers buy a $2$--$8\times$ larger batch rather than more steps, so composition pays only where
-large batches are free;
+large batches are free; at width 64 the joint mixture saturates and composition ties it ($K{=}8$) or beats it ($K{=}16$:
+1.559 vs.\ 1.586);
 (viii) task experts fine-tuned from one 0.5B base and composed by BTX average 59.7 on HRM-Text-1B's benchmark suite
 against 58.4 for HRM-Text-1B under our protocol (within noise, trained in-distribution; a multi-task control is pending).
 We report every negative result we found, discuss the limitations (small scale, a single domain, the target

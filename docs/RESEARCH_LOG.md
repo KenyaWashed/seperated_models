@@ -1076,3 +1076,16 @@ Same MoE from scratch, equal FLOPs, batch x1 / x2 / x8 (steps 25600 / 12800 / 32
 not steps. Implication: composition of independently trained models can only match joint training once the per-worker
 batch is below the critical batch size of the joint run (larger models / longer training) - a scale question, not an
 arrangement question.
+
+## Kaggle s99/s100: MoE from scratch at width 64 — the joint control SATURATES, composition catches up / wins
+s99 (K=8, d=64, T=1.5k, equal FLOPs, 50.4k steps, 1.16M params): curve 1.814 (5k) / 1.656 (15k) / 1.614 (25k) /
+**1.595 (35k)** / 1.597 (45k) / **1.596** final. Refs: BTX shared-init 1.588, BTX indep 1.613, E2D 1.698, single 1.697.
+=> at d=64 the 0.054 gap of d=32 (MoE 1.762 vs BTX 1.816) is gone: BTX 1.588 vs MoE 1.596 (tie within seed noise ~0.008).
+s100 (K=16, d=64, 20% of the equal-FLOP budget, 35.5k steps, 2.2M params): 1.868 / 1.649 / **1.589 (25k)** / **1.586**.
+Refs: E2D 1.559 / 1.567 (2 seeds), BTX x60 1.562, single small full budget 1.657.
+=> joint MoE plateaus at ~1.586 (-0.003 per 10k steps) while E2D and BTX reach 1.56: **composition beats the joint
+architecture by ~0.025 bpb** at K=16, d=64 (caveat: MoE got 20% of the budget, but it has flattened; its cosine schedule
+completed). Reading: the joint run hits a plateau (the corpus is repeated many epochs at these budgets); independent
+experts on domain shards + composition keep improving - an ensemble/regularisation regime. Together with the batch test:
+independent training loses when the joint run is step-limited (small d, short budget) and wins when it is
+capacity/data-limited. Next: confirm with the full-budget MoE at K=16 (GPU or long CPU) and a train-val gap check.
