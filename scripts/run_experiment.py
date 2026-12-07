@@ -599,14 +599,15 @@ if __name__ == "__main__":
                 # data for the whole FLOP budget (phase A + healing, as small_flop). moe_flop@<f>: f x that budget.
                 # Does BTX gain from the experts, or only from being a (capacity-rich) MoE?
                 f_ = float(meth.split("@")[1]) if "@" in meth else 1.0
-                steps = int(f_ * (a.K * a.T + a.H * c_b / c_s)); torch.manual_seed(a.seed + 98)
+                bm_ = int(meth.split("@b")[1]) if "@b" in meth else 1  # moe_flop@1@b8: 8x batch, 8x fewer steps (same FLOPs)
+                steps = int(f_ * (a.K * a.T + a.H * c_b / c_s)) // bm_; torch.manual_seed(a.seed + 98)
                 m0 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); Sg = []
                 for k_ in range(a.K):  # shared non-FFN init (averaging returns m0), private random FFNs
                     q = copy.deepcopy(m0); torch.manual_seed(a.seed + 1000 + k_)
                     for b_ in q.blocks: b_.fc.apply(GPT._init); torch.nn.init.normal_(b_.pr.weight, std=0.02 / math.sqrt(2 * a.L))
                     Sg.append(q)
                 big = build_btx(Sg); res[meth + "_params"] = sum(q.numel() for q in big.parameters()); res[meth + "_steps"] = steps
-                res[meth] = train(big, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
+                res[meth] = train(big, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs * bm_, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
             elif meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
                 # in parallel), then the groups are composed by an EXACT merge (= logit average, no top-level healing)
                 g_ = int(meth.split("@")[1]); Hb = int(a.H * float(meth.split("@x")[1])); Ms = []
