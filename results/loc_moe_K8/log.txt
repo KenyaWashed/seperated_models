@@ -42,3 +42,18 @@ moe_flop@1@b8: (3200, 1.8462824911627502) (1897s)
 moe_flop@1@b2: (12800, 1.7761894254252648) (2273s)
 === Mon Dec  7 07:34:52 2026 args {'name': 'loc_moe_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moebranch@0.5', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 0, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
 smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 12800 train 1.598 val 1.8246 (1425s)
+  step 1600 train 1.274 val 2.1929 (201s)
+  step 1600 train 1.490 val 2.1750 (186s)
+  step 1600 train 0.316 val 2.8902 (195s)
+  step 1600 train 1.523 val 2.0510 (194s)
+  step 1600 train 1.453 val 2.1617 (175s)
+  step 1600 train 1.432 val 2.1429 (165s)
+  step 1600 train 1.390 val 2.1180 (164s)
+  step 1600 train 1.394 val 2.1604 (168s)
+moebranch@0.5: 1.8947167325829117 (2875s)
+=== Mon Dec  7 08:22:54 2026 args {'name': 'loc_moe_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moebranch@0.5@seq', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 0, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.3260448209388094, 3.3253230556151783, 3.3850404194916206, 3.329555422532301, 3.390265172166262]
+  step 12800 train 1.598 val 1.8246 (1316s)
+  step 3200 train 1.597 val 1.9064 (260s)
+  step 6400 train 1.543 val 1.8397 (521s)
