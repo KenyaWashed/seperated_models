@@ -1069,3 +1069,10 @@ BTX init improves (4.64 -> 3.50-3.59) but the endpoint does not; ensemble loses 
 Reading: K parallel workers convert compute into a K x larger batch, not K x more steps; at this scale (below the critical
 batch size) sequential joint training of the same architecture wins. Composition can only pay where the budget exceeds
 what one sequential run can absorb (the K>=16 crossover vs the single small model) - and even there joint MoE is the bar.
+
+## Local: batch-size test of the reading above — SUPPORTED
+Same MoE from scratch, equal FLOPs, batch x1 / x2 / x8 (steps 25600 / 12800 / 3200): **1.762 / 1.776 / 1.846**.
+8 independent workers + BTX (1.816) and sync variants (1.825-1.848) sit between x2 and x8: independent training buys batch,
+not steps. Implication: composition of independently trained models can only match joint training once the per-worker
+batch is below the critical batch size of the joint run (larger models / longer training) - a scale question, not an
+arrangement question.
