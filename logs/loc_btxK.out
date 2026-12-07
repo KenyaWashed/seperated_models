@@ -12,3 +12,5 @@ smalls [3.403415126168373, 3.5905737554535175, 3.352281015103642, 3.391877429259
   step 19200 train 1.450 val 1.7818 (3184s)
 btx@x64: (19200, 1.7818403167122145) (3188s)
 === Mon Dec  7 03:18:12 2026 args {'name': 'loc_moe_K16', 'K': 16, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moe_flop@0.25', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 238s
+smalls [3.403415126168373, 3.5905737554535175, 3.352281015103642, 3.3918774292595306, 3.9758412525938307, 4.552937269800207, 3.310287816328799, 3.392946416089744, 3.3973659918550854, 3.354149916174038, 3.5665276571578324, 3.3373450785998706, 3.3994469589995053, 3.3905555706049992, 3.432086055790451, 3.403851744256874]
