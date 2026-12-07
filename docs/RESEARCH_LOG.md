@@ -1047,3 +1047,13 @@ budget, slightly MORE FLOPs than BTX since phase A is dense-small): **1.762**.
 Single small (70k params) full budget 2.102; E2D frozen IO hier 2.198. => BTX's win over the single model is MoE capacity;
 independent training + upcycling costs 0.05 vs joint training. New bar for composition: match joint training of the same
 architecture. K=16 pair (btx@x256, moe_flop) running.
+
+## Stage 98 (Kaggle): single small model, FULL K=16 budget (177.6k steps, d=64): **1.657**
+Curve 1.822 (17.8k) / 1.754 / 1.741 / 1.714 / 1.697 / 1.688 / 1.676 / 1.666 / 1.662 / 1.657, still creeping (-0.005 per
+18k). E2D frozen IO hier 1.559 / 1.567 and BTX x60 1.562 beat it by ~0.1 at equal FLOPs (s93's 60% run: 1.678).
+Pending: s100 MoE from scratch at K=16 (the stronger control, local K=8: MoE 1.762 < BTX 1.816).
+
+## Kaggle GPU e2d-sft: task experts from one base + BTX vs HRM-Text-1B — mean 59.7 vs 58.4 (see docs/HRM_TEXT.md)
+BTX top-2 (1.12B): ARC-C 50.8, ARC-E 75.0, WG 64.6, BoolQ 77.2, MMLU 45.6, HS-norm 45.0. HRM: 44.2/70.0/54.2/86.2/53.8/42.0.
+Weight soup (494M) 59.4. Ahead on 4/6 tasks, behind on BoolQ, MMLU; within noise on the mean; in-distribution SFT.
+Control queued: e2d-sft-mtl (one model on all groups, 4500 and 1500 steps).

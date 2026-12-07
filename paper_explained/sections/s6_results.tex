@@ -79,8 +79,8 @@ saturates ($T{=}6000$: 1.704 vs.\ 1.743; $T{=}12000$: 1.643 vs.\ 1.700).
 
 \begin{table}[h]\centering\small
 \caption{Single small model trained for the whole budget vs.\ \E{} (hierarchical, fixed interfaces) at equal FLOPs.
-Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model received 60\% of the budget and had flattened
-(1.677 at 96k steps, 1.678 at 107k).}\label{tab:kscale}
+Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model received the whole budget and had nearly flattened
+(178k steps, still falling by 0.005 per 18k).}\label{tab:kscale}
 \begin{tabular}{lcccc}\toprule
  & $K$ & single small (steps) & \E{} & margin \\\midrule
 \multirow{4}{*}{$d{=}32$, $T{=}800$ (local)} & 4 & 2.203 (8k) & 2.437 & $-0.23$ \\
@@ -89,7 +89,7 @@ Margin $>0$ means \E{} is better. At $d{=}64$, $K{=}16$ the single model receive
  & 32 & 2.009 (333k) & \textbf{1.794} & $+0.215$ \\\midrule
 \multirow{3}{*}{$d{=}64$, $T{=}1500$ (Kaggle)} & 4 & 1.777 (15.6k) & 1.839 & $-0.06$ \\
  & 8 & 1.697 (50.4k) & 1.698 & $0.00$ \\
- & 16 & 1.678 (107k, 60\%) & \textbf{1.559} & $+0.12$ \\\bottomrule
+ & 16 & 1.657 (178k) & \textbf{1.559} & $+0.10$ \\\bottomrule
 \end{tabular}\end{table}
 
 \begin{keyresult}
@@ -240,7 +240,7 @@ Single small model, whole budget & 4 & \textbf{1.777} \\\midrule
 Single small model, whole budget & 8 & 1.697 \\
 BTX, independent experts, long fine-tune & 8 & 1.613 \\
 BTX, shared-init experts, long fine-tune & 8 & \textbf{1.588} \\\midrule
-Single small model (60\% of budget, saturated) & 16 & 1.678 \\
+Single small model, whole budget & 16 & 1.657 \\
 BTX, shared init, $\frac14$ of \E{}'s healing FLOPs & 16 & 1.577 \\
 BTX, shared init, $\frac38$ of \E{}'s healing FLOPs & 16 & 1.562 \\
 \E{} hierarchical, fixed interfaces & 16 & \textbf{1.559} \\\bottomrule
@@ -269,5 +269,6 @@ Cross connectors beat a diagonal control with the same number of parameters on f
 from the connector-off model repairs most of the forgetting (MMLU 38.0$\to$44.0). But no healed variant beats the
 unhealed ensemble, and HRM-Text-1B remains clearly ahead on ARC, BoolQ and MMLU. Weight-averaging (BTX) of public Qwen2.5
 family members fails when one member has drifted far (adding Qwen2.5-Coder raises WikiText loss from 2.86 to 3.63 nats),
-and members that are still close (Base, Instruct) add no knowledge. A run that fine-tunes task-specialised experts from
-one base and composes them with BTX is in progress (Section~\ref{sec:future}).
+and members that are still close (Base, Instruct) add no knowledge. 
+
+\paragraph{Task experts from one base.} Composing \emph{public} family members failed, so we trained our own: three full fine-tunes of Qwen2.5-0.5B (1500 steps each) on the train splits of three task groups, reading (BoolQ), knowledge (ARC, OBQA, SciQ, MMLU-aux) and commonsense (WinoGrande, HellaSwag), with a multiple-choice loss over the options' log-likelihoods. Composed by BTX (shared weights averaged, the three MLPs as a top-2 mixture, routers trained for 400 steps), they score 50.8 / 75.0 / 64.6 / 77.2 / 45.6 / 45.0 on ARC-C / ARC-E / WinoGrande / BoolQ / MMLU / HellaSwag, against 44.2 / 70.0 / 54.2 / 86.2 / 53.8 / 42.0 for HRM-Text-1B under the same protocol: ahead on four of six tasks and on the mean (59.7 vs.\ 58.4, within the $\approx$2-point per-task noise of 500 examples), behind on BoolQ and MMLU. A plain weight soup of the three experts (one 0.49B model) averages 59.4. Two caveats keep this from being a clean win: the experts saw these benchmarks' training splits, and a single model fine-tuned on all groups with the same compute may do as well (that control is running).

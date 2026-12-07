@@ -43,8 +43,8 @@ inference.
 \item \textbf{Seeds and noise.} Most comparisons use one or two seeds; differences below about 0.02 bpb should be treated
 as ties. Several $d{=}64$ results come from single Kaggle runs.
 \item \textbf{Baseline tuning.} Baselines were tuned less than \E{} in places (e.g.\ dense learning rates over three
-values; DiLoCo in a regime it was not designed for). The single-small baseline at $K{=}16$ received only 60\% of the budget
-(its curve had flattened).
+values; DiLoCo in a regime it was not designed for). The single-small baseline at $K{=}16$ now has the whole budget (1.657); a from-scratch MoE of the same
+architecture as BTX is the stronger control and beats both compositions at $d{=}32$, $K{=}8$.
 \item \textbf{Empirical laws.} The degree law and the $\mu$P bus rule are fitted, not derived from first principles. Their
 prospective tests are encouraging but cover one model family and one corpus.
 \item \textbf{Fragility.} Healed compositions depend on all their members; swapping in a retrained expert costs up to

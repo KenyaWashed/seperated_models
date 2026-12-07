@@ -72,3 +72,27 @@ attention destroys the model, even when all three MLPs are kept. Base + Instruct
 their members and add no knowledge. So BTX on public family members cannot close the HRM gap (BoolQ / ARC / MMLU);
 components would need new, complementary knowledge AND stay close to a common ancestor (short task-specialised
 fine-tunes of one base), or be concatenated (E2D) instead of averaged.
+
+## Task-specialised experts from one base + BTX (Kaggle e2d-sft, Dec 7) — first composition ahead of HRM-Text-1B on average
+Three full fine-tunes of Qwen2.5-0.5B (1500 steps each, bs 8, lr 1e-5; loss = CE over options' summed log-probs + 0.1 LM)
+on train splits of task groups: reading (BoolQ), knowledge (ARC, OBQA, SciQ, MMLU-aux), commonsense (WinoGrande, HellaSwag).
+BTX: shared non-MLP weights averaged, 3 MLPs as top-2 MoE, routers trained 400 steps on all groups. 500 examples per task.
+
+| model | params | ARC-C (norm) | ARC-E | WinoG | BoolQ | MMLU | HellaSwag (norm) | mean |
+|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B (base) | 494M | 32.6 | 63.6 | 57.2 | 65.0 | 46.8 | 50.8 | 52.7 |
+| HRM-Text-1B | 1183M | 44.2 | 70.0 | 54.2 | **86.2** | **53.8** | 42.0 | 58.4 |
+| expert: reading | 494M | 30.0 | 48.2 | 59.2 | 80.4 | 27.2 | 49.8 | 49.1 |
+| expert: knowledge | 494M | 51.0 | 77.0 | 59.2 | 44.0 | 43.8 | 51.0 | 54.3 |
+| expert: commonsense | 494M | 37.0 | 67.4 | 64.8 | 66.0 | 42.0 | 36.0 | 52.2 |
+| weight soup of the 3 | 494M | 45.6 | 74.8 | 62.4 | 75.4 | 45.0 | 53.2 | 59.4 |
+| BTX, zero router, all 3 MLPs | 1122M | 45.4 | 75.0 | 62.2 | 75.4 | 45.0 | 53.4 | 59.4 |
+| **BTX, trained top-2 router** | 1122M | **50.8** | **75.0** | **64.6** | 77.2 | 45.6 | 45.0 | **59.7** |
+
+BTX beats HRM-Text-1B on ARC-C, ARC-E, WinoGrande and HellaSwag-norm, loses BoolQ and MMLU; the mean is +1.3 (the
+standard error per task at n=500 is ~2 points, so the mean gap is within noise). The weight soup (one 494M model) also
+averages above HRM. Caveats: (i) the experts were trained on these benchmarks' train splits (in-distribution); HRM was
+trained on general task-completion data. (ii) MMLU falls below the base (45.6 vs 46.8): MMLU-aux did not add knowledge.
+(iii) HellaSwag acc_norm drops after MC training on summed log-probs (acc rises to 54.2), so the protocol favours the
+unnormalised score for these models. Next: the multi-task control (one model fine-tuned on all groups, 4500 steps =
+equal compute, and 1500 steps) in kernel e2d-sft-mtl; if it matches BTX, the gain is task SFT, not composition.
