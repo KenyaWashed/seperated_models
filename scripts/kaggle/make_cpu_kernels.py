@@ -178,6 +178,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # beats BTX 1.816). K=8 full budget (refs: BTX x40 1.588, E2D 1.698, single 1.697); K=16 20% of budget (refs 1.559-1.562)
     "e2d-s99": [("s99_moe_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "moe_flop")],
     "e2d-s100": [("s100_moe_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "moe_flop@0.2")],
+    # Stage 101: does the batch penalty of independent workers shrink with budget? MoE from scratch, 4x the K=8 d=32 budget,
+    # batch x1 / x8 / x2 (local 1x budget: 1.762 / 1.846 / 1.776; 8 independent workers + BTX 1.816)
+    "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
