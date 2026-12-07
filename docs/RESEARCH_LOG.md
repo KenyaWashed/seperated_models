@@ -1089,3 +1089,6 @@ completed). Reading: the joint run hits a plateau (the corpus is repeated many e
 experts on domain shards + composition keep improving - an ensemble/regularisation regime. Together with the batch test:
 independent training loses when the joint run is step-limited (small d, short budget) and wins when it is
 capacity/data-limited. Next: confirm with the full-budget MoE at K=16 (GPU or long CPU) and a train-val gap check.
+Caveat (checked): corpus = 10.9M bytes; MoE s99 50k steps x 32 x 128 = 205M tokens ≈ 20 epochs. The regime where
+composition wins is MULTI-EPOCH / data-limited. Hypothesis to test next: composition = regulariser under repetition;
+test on a single-epoch corpus (FineWeb-Edu slice) at the same scale, and track train-vs-val gap of the joint run.
