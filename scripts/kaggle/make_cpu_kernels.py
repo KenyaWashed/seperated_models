@@ -174,6 +174,10 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s97": [("s97_sharedio_K16_btx60", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "btx@x60")],
     # Stage 98: single small model with the FULL K=16 budget (s93 had 60%: 1.678, flat) to remove that caveat
     "e2d-s98": [("s98_small_K16_full", "--K 16 --d 64 --h 2 --T 1500 --H 600", "small_flop")],
+    # Stage 99/100: CONTROL for BTX at d=64 - the same top-2 MoE trained FROM SCRATCH on all data (local d=32 K=8: MoE 1.762
+    # beats BTX 1.816). K=8 full budget (refs: BTX x40 1.588, E2D 1.698, single 1.697); K=16 20% of budget (refs 1.559-1.562)
+    "e2d-s99": [("s99_moe_K8", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io", "moe_flop")],
+    "e2d-s100": [("s100_moe_K16", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io", "moe_flop@0.2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
 only = set(filter(None, a.only.split(",")))
