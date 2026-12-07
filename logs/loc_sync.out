@@ -16,3 +16,16 @@ ens: 3.237892659619924 (4s)
   step 7680 train 1.606 val 1.9761 (788s)
   step 11520 train 1.524 val 1.8927 (1182s)
   step 15360 train 1.643 val 1.8451 (1583s)
+  step 19200 train 1.518 val 1.8253 (1981s)
+btx@x64: (19200, 1.8253211424860007) (1983s)
+=== Mon Dec  7 05:28:47 2026 args {'name': 'loc_sync64_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x64', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 64, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
+phase A done 162s
+smalls [3.3622836980604736, 3.326497639793021, 3.9737812787983264, 3.3080205461114547, 3.3152243260805943, 3.3456177995371834, 3.324728202022374, 3.3448665105251543]
+ens: 3.2261912581584804 (4s)
+  step 3840 train 1.814 val 2.1692 (376s)
+  step 7680 train 1.622 val 1.9874 (749s)
+  step 11520 train 1.546 val 1.9153 (1131s)
+  step 15360 train 1.654 val 1.8648 (1516s)
+  step 19200 train 1.534 val 1.8484 (1921s)
+btx@x64: (19200, 1.848399712249972) (1923s)
+SYNC_DONE

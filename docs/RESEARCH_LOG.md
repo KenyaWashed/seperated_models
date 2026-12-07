@@ -1062,3 +1062,10 @@ Control queued: e2d-sft-mtl (one model on all groups, 4500 and 1500 steps).
 btx@x64 (19200 steps): **1.782**; moe_flop@0.25 (22400 steps, 563k params): **1.742**. (E2D full budget 1.968, single 2.043.)
 Gap 0.040 at K=16 vs 0.054 at K=8. Next: how much communication during phase A closes it (periodic averaging of the
 shared non-FFN weights, R rounds).
+
+## Local: communication during phase A (--sync R: average shared non-FFN weights R times, FFNs private) — does NOT help
+K=8, d=32, T=800, shared_io, then btx@x64: R=0 1.816; R=4 **1.848**; R=16 **1.825**; R=64 **1.848** (MoE from scratch 1.762).
+BTX init improves (4.64 -> 3.50-3.59) but the endpoint does not; ensemble loses diversity (3.161 -> 3.226-3.238).
+Reading: K parallel workers convert compute into a K x larger batch, not K x more steps; at this scale (below the critical
+batch size) sequential joint training of the same architecture wins. Composition can only pay where the budget exceeds
+what one sequential run can absorb (the K>=16 crossover vs the single small model) - and even there joint MoE is the bar.
