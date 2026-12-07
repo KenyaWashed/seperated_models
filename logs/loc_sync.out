@@ -2,3 +2,10 @@
 phase A done 111s
 smalls [3.3864705010955847, 3.3521121281404946, 4.004416261758767, 3.3415116564202836, 3.3452067266050913, 3.380297504877146, 3.348493831011032, 3.3739762825446835]
 ens: 3.2365900630222892 (4s)
+  step 3840 train 1.822 val 2.1918 (341s)
+  step 7680 train 1.633 val 2.0109 (680s)
+  step 11520 train 1.562 val 1.9333 (1020s)
+  step 15360 train 1.677 val 1.8695 (1350s)
+  step 19200 train 1.542 val 1.8478 (1688s)
+btx@x64: (19200, 1.8478227907148976) (1690s)
+=== Mon Dec  7 04:53:42 2026 args {'name': 'loc_sync16_K8', 'K': 8, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x64', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'sync': 16, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
