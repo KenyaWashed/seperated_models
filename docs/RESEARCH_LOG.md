@@ -1092,3 +1092,14 @@ capacity/data-limited. Next: confirm with the full-budget MoE at K=16 (GPU or lo
 Caveat (checked): corpus = 10.9M bytes; MoE s99 50k steps x 32 x 128 = 205M tokens ≈ 20 epochs. The regime where
 composition wins is MULTI-EPOCH / data-limited. Hypothesis to test next: composition = regulariser under repetition;
 test on a single-epoch corpus (FineWeb-Edu slice) at the same scale, and track train-vs-val gap of the joint run.
+
+## Local: late branching (moebranch@f, d=32 K=8, equal FLOPs) — NEGATIVE
+Joint MoE for f of the budget, then 8 branches on domain shards (each (1-f)/8 of the steps), then weight average.
+| f | joint at branch point | branches (each, val) | averaged | joint continued |
+| 0.25 | 1.936 | 2.22-3.34 | **2.064** | - |
+| 0.5 | 1.825 | 2.05-2.89 | **1.895** | 1.765 (@seq) |
+| 0.75 | 1.786 | 1.95-2.46 | **1.821** | 1.762 (full joint) |
+Averaged branches are WORSE than the joint checkpoint they started from (+0.04 to +0.13): domain-shard branches drift
+apart and the average loses more than the branches learnt. Cost shrinks with f but never turns positive. With the
+sync/batch results: on the step-limited side every form of splitting the run loses; composition only pays in the
+saturated / data-limited regime (s99/s100). Not pursuing branch-and-average further.
