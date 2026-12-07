@@ -88,6 +88,12 @@ BTX: shared non-MLP weights averaged, 3 MLPs as top-2 MoE, routers trained 400 s
 | weight soup of the 3 | 494M | 45.6 | 74.8 | 62.4 | 75.4 | 45.0 | 53.2 | 59.4 |
 | BTX, zero router, all 3 MLPs | 1122M | 45.4 | 75.0 | 62.2 | 75.4 | 45.0 | 53.4 | 59.4 |
 | **BTX, trained top-2 router** | 1122M | **50.8** | **75.0** | **64.6** | 77.2 | 45.6 | 45.0 | **59.7** |
+| multi-task SFT, 1500 steps (control) | 494M | 47.8 | 77.2 | 60.8 | 75.0 | 40.6 | 39.2 | 56.8 |
+| multi-task SFT, 4500 steps (= experts' total compute) | 494M | 52.8 | 77.6 | 62.6 | 75.4 | 41.8 | 40.0 | 58.4 |
+
+Multi-task control (e2d-sft-mtl): one model fine-tuned on all groups with the experts' total compute ties HRM (58.4);
+the composed experts are 1.0 (soup) to 1.3 (BTX) points higher, so the margin over HRM comes from composition, not from
+task SFT alone (SE of the 6-task mean ~0.9, so the difference is suggestive rather than conclusive).
 
 BTX beats HRM-Text-1B on ARC-C, ARC-E, WinoGrande and HellaSwag-norm, loses BoolQ and MMLU; the mean is +1.3 (the
 standard error per task at n=500 is ~2 points, so the mean gap is within noise). The weight soup (one 494M model) also

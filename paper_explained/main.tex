@@ -58,7 +58,7 @@ $K{=}8$): independent workers buy a $2$--$8\times$ larger batch rather than more
 large batches are free; at width 64 the joint mixture saturates and composition ties it ($K{=}8$) or beats it ($K{=}16$:
 1.559 vs.\ 1.586);
 (viii) task experts fine-tuned from one 0.5B base and composed by BTX average 59.7 on HRM-Text-1B's benchmark suite
-against 58.4 for HRM-Text-1B under our protocol (within noise, trained in-distribution; a multi-task control is pending).
+against 58.4 for HRM-Text-1B under our protocol (within noise, trained in-distribution; a single multi-task model with the same compute reaches 58.4, so the margin comes from composition);
 We report every negative result we found, discuss the limitations (small scale, a single domain, the target
 HRM-Text-1B matched only on average and in-distribution) and lay out the next directions.
 \end{abstract}

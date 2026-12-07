@@ -1103,3 +1103,19 @@ Averaged branches are WORSE than the joint checkpoint they started from (+0.04 t
 apart and the average loses more than the branches learnt. Cost shrinks with f but never turns positive. With the
 sync/batch results: on the step-limited side every form of splitting the run loses; composition only pays in the
 saturated / data-limited regime (s99/s100). Not pursuing branch-and-average further.
+
+## Kaggle s102: data-limited test (1/8 of the files = 1.82 MB, d=32 K=8, equal FLOPs) — HYPOTHESIS CONFIRMED
+ens 3.195; **BTX x64 2.095**; MoE from scratch 2.132; single small 2.200. On the full corpus the order was the reverse
+(MoE 1.762 < BTX 1.816 < single 2.102). With ~6x more repetition the joint run overfits/saturates and the composition of
+independently trained domain experts wins by 0.037 bpb at the same width, same FLOPs. => The variable is data repetition
+(epochs), not width: composition = a regulariser in the data-limited regime.
+s101 (MoE 4x budget, 3 batch sizes) hit Kaggle's 12 h limit before the first method finished; dropped (subsumed by s102).
+
+## Kaggle e2d-sft-mtl: multi-task control for the HRM result — composition adds ~1.3 points over MTL
+One Qwen2.5-0.5B fine-tuned on ALL groups with the same recipe: 1500 steps (x_all1) and 4500 steps (x_all3 = the total
+SFT compute of the 3 experts). Same eval (500/task; ARC-C norm, ARC-E acc, HS norm):
+x_all1: 47.8 / 77.2 / 60.8 / 75.0 / 40.6 / 39.2 = **56.8**; x_all3: 52.8 / 77.6 / 62.6 / 75.4 / 41.8 / 40.0 = **58.4**.
+vs soup 59.4 (same 494M params), BTX top-2 59.7 (1.12B), HRM-Text-1B 58.4.
+=> At equal SFT compute, separately trained task experts composed (soup or BTX) beat one multi-task model by 1.0-1.3
+points (the mean of 6 tasks x 500 has SE ~0.9, so ~1.4 sigma - suggestive, not conclusive). MTL alone ties HRM;
+the margin over HRM comes from composition. Note MTL hurts HellaSwag (40.0 vs base 50.8) while experts+soup keep it.
