@@ -571,7 +571,7 @@ if __name__ == "__main__":
             res[meth + "_steps"] = {"scaffold": Ts, "per_worker": Tw, "heal": a.H}
             res[meth + "_assembled"] = evaluate(asm, vb); big = asm
             res[meth] = train(asm, D, a.H, bs=a.bs, lr=a.hlr, warm=20, vb=vb, eval_every=ev, log=log)
-        elif meth.startswith("btx") or meth.startswith("hbtx@") or meth.startswith("moe_flop"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
+        elif meth.startswith("btx") or meth.startswith("hbtx@") or meth.startswith("moe_flop") or meth.startswith("moebranch@"):  # BTX baseline (Sukhbaatar et al. 2024): AVERAGE the experts' non-FFN weights (embeddings,
             # attention, norms, head), keep their FFNs as a top-2 mixture of experts with a learned router, fine-tune all
             # for H steps. Meaningful with a shared seed (--seed_steps); without one it is the 'naive' average.
             class MoEBlock(torch.nn.Module):
@@ -608,6 +608,26 @@ if __name__ == "__main__":
                     Sg.append(q)
                 big = build_btx(Sg); res[meth + "_params"] = sum(q.numel() for q in big.parameters()); res[meth + "_steps"] = steps
                 res[meth] = train(big, Data(d=a.data_dir, seq=a.seq, seed=99), steps, bs=a.bs * bm_, lr=a.lr, vb=vb, eval_every=max(1, steps // 10), log=log)
+            elif meth.startswith("moebranch@"):  # LATE BRANCHING: the MoE is trained JOINTLY for a fraction f of the moe_flop budget,
+                # then K copies continue INDEPENDENTLY on their domain shards ((1-f) N / K steps each, i.e. equal FLOPs, no
+                # communication) and are weight-averaged. moebranch@f@seq: control, phase 2 is ONE joint continuation of (1-f) N
+                # steps with the same restarted schedule. The batch-size reading predicts a cost that shrinks as f grows.
+                fr_ = float(meth.split("@")[1]); seq_ = meth.endswith("@seq"); N_ = int(a.K * a.T + a.H * c_b / c_s)
+                torch.manual_seed(a.seed + 98); m0 = GPT(d=a.d, L=a.L, h=a.h, T=a.seq); Sg = []
+                for k_ in range(a.K):
+                    q = copy.deepcopy(m0); torch.manual_seed(a.seed + 1000 + k_)
+                    for b_ in q.blocks: b_.fc.apply(GPT._init); torch.nn.init.normal_(b_.pr.weight, std=0.02 / math.sqrt(2 * a.L))
+                    Sg.append(q)
+                big = build_btx(Sg); n1 = int(fr_ * N_); n2 = N_ - n1
+                res[meth + "_joint"] = train(big, Data(d=a.data_dir, seq=a.seq, seed=99), n1, bs=a.bs, lr=a.lr, vb=vb, eval_every=n1, log=log) if n1 else None
+                if seq_: res[meth] = train(big, Data(d=a.data_dir, seq=a.seq, seed=98), n2, bs=a.bs, lr=a.lr, vb=vb, eval_every=max(1, n2 // 4), log=log)
+                else:
+                    br = []
+                    for k_ in range(a.K):
+                        q = copy.deepcopy(big); Dk = Data(d=a.data_dir, seq=a.seq, shard=k_, n_shards=a.K, shard_mode=a.shard, seed=500 + k_)
+                        res[f"{meth}_br{k_}"] = train(q, Dk, n2 // a.K, bs=a.bs, lr=a.lr, vb=vb, eval_every=n2 // a.K, log=log); br.append(q.state_dict())
+                    big.load_state_dict({kk: sum(sd[kk].float() for sd in br) / a.K for kk in br[0]})
+                    res[meth] = evaluate(big, vb)
             elif meth.startswith("hbtx@"):  # HYBRID hbtx@<g>@x<m>: BTX inside groups of g experts (each fine-tuned H*m steps,
                 # in parallel), then the groups are composed by an EXACT merge (= logit average, no top-level healing)
                 g_ = int(meth.split("@")[1]); Hb = int(a.H * float(meth.split("@x")[1])); Ms = []
