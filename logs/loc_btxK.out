@@ -8,3 +8,7 @@ smalls [3.403415126168373, 3.5905737554535175, 3.352281015103642, 3.391877429259
   step 3840 train 1.711 val 2.0800 (644s)
   step 7680 train 1.568 val 1.9289 (1265s)
   step 11520 train 1.465 val 1.8489 (1888s)
+  step 15360 train 1.562 val 1.8021 (2554s)
+  step 19200 train 1.450 val 1.7818 (3184s)
+btx@x64: (19200, 1.7818403167122145) (3188s)
+=== Mon Dec  7 03:18:12 2026 args {'name': 'loc_moe_K16', 'K': 16, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moe_flop@0.25', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
