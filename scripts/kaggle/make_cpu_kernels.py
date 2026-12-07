@@ -181,6 +181,8 @@ STAGES = {  # kernel -> (run name, args, methods)
     # Stage 101: does the batch penalty of independent workers shrink with budget? MoE from scratch, 4x the K=8 d=32 budget,
     # batch x1 / x8 / x2 (local 1x budget: 1.762 / 1.846 / 1.776; 8 independent workers + BTX 1.816)
     "e2d-s102": [("s102_dl8_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s8", "ens,moe_flop,small_flop,btx@x64")],
+    "e2d-s103": [("s103_dl2_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s2", "ens,moe_flop,btx@x64")],
+    "e2d-s104": [("s104_dl4_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s4", "ens,moe_flop,btx@x64")],
     "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
@@ -195,7 +197,7 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d"); os.makedirs("data", exist_ok=True)
 src = (glob.glob("/kaggle/input/**/train.bin", recursive=True) or [""])[0]; print("corpus", src, flush=True)
 sh(f"cp {{os.path.dirname(src)}}/* data/")
-if any("data_s8" in r_[1] for r_ in {[list(r_) for r_ in runs]!r}): sh("python scripts/make_subcorpus.py data data_s8 8")
+for n_ in sorted({{a_.split("data_s")[1].split()[0] for _, a_, _ in {[list(r_) for r_ in runs]!r} if "data_s" in a_}}): sh(f"python scripts/make_subcorpus.py data data_s{{n_}} {{n_}}")
 RUNS = {[list(r_) for r_ in runs]!r}
 for name, args, meths in RUNS:
     sh(f"python scripts/run_experiment.py --name {{name}} {{args}} --methods {{meths}}")
