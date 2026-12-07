@@ -1,3 +1,14 @@
 === Mon Dec  7 03:18:12 2026 args {'name': 'loc_moe_K16', 'K': 16, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'moe_flop@0.25', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}
 phase A done 238s
 smalls [3.403415126168373, 3.5905737554535175, 3.352281015103642, 3.3918774292595306, 3.9758412525938307, 4.552937269800207, 3.310287816328799, 3.392946416089744, 3.3973659918550854, 3.354149916174038, 3.5665276571578324, 3.3373450785998706, 3.3994469589995053, 3.3905555706049992, 3.432086055790451, 3.403851744256874]
+  step 2240 train 1.914 val 2.2257 (369s)
+  step 4480 train 1.603 val 2.0125 (753s)
+  step 6720 train 1.609 val 1.9185 (1140s)
+  step 8960 train 1.586 val 1.8759 (1496s)
+  step 11200 train 1.512 val 1.8401 (1843s)
+  step 13440 train 1.540 val 1.8068 (2196s)
+  step 15680 train 1.242 val 1.7856 (2555s)
+  step 17920 train 1.371 val 1.7653 (2916s)
+  step 20160 train 1.454 val 1.7475 (3250s)
+  step 22400 train 1.371 val 1.7420 (3589s)
+moe_flop@0.25: (22400, 1.7419710004859366) (3590s)

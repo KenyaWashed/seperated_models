@@ -1057,3 +1057,8 @@ Pending: s100 MoE from scratch at K=16 (the stronger control, local K=8: MoE 1.7
 BTX top-2 (1.12B): ARC-C 50.8, ARC-E 75.0, WG 64.6, BoolQ 77.2, MMLU 45.6, HS-norm 45.0. HRM: 44.2/70.0/54.2/86.2/53.8/42.0.
 Weight soup (494M) 59.4. Ahead on 4/6 tasks, behind on BoolQ, MMLU; within noise on the mean; in-distribution SFT.
 Control queued: e2d-sft-mtl (one model on all groups, 4500 and 1500 steps).
+
+## Local: K=16 BTX vs MoE from scratch (d=32, both ~1/4 of the equal-FLOP budget) — joint training wins again
+btx@x64 (19200 steps): **1.782**; moe_flop@0.25 (22400 steps, 563k params): **1.742**. (E2D full budget 1.968, single 2.043.)
+Gap 0.040 at K=16 vs 0.054 at K=8. Next: how much communication during phase A closes it (periodic averaging of the
+shared non-FFN weights, R rounds).
