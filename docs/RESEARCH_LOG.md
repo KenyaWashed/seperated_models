@@ -1076,3 +1076,18 @@ Same MoE from scratch, equal FLOPs, batch x1 / x2 / x8 (steps 25600 / 12800 / 32
 not steps. Implication: composition of independently trained models can only match joint training once the per-worker
 batch is below the critical batch size of the joint run (larger models / longer training) - a scale question, not an
 arrangement question.
+
+## Local: late branching (moebranch@f) — joint MoE for a fraction f, then K=8 independent branches + weight average — NEGATIVE
+K=8, d=32, T=800, shared_io, equal FLOPs (N=25600 MoE steps). Branches train (1-f)N/K steps each on their domain shard.
+| f | joint checkpoint at f | branched + averaged | joint continuation (control) |
+|---|---|---|---|
+| 0.25 | 1.928 | **2.057** | – |
+| 0.50 | 1.825 | **1.895** | **1.769** (`@seq`, restarted schedule) |
+| 0.75 | 1.783 | **1.814** | – |
+Joint all the way: 1.762; BTX x64: 1.816. Branching is worse than *stopping at the branch point* at every f: the
+branches drift to their shards (single branches 1.94-3.40 on the full mixture; shard 2 always worst) and the weight
+average does not recover. The cost shrinks with f only because less budget is spent apart. The batch-size reading predicted
+a shrinking cost, but not a cost larger than the independent phase's whole contribution: with domain shards, weight
+averaging of diverged branches is lossy even from a shared, well-trained start. Untested: iid shards for the branches,
+logit-ensemble (instead of weight-average) of the branches, or periodic re-averaging (DiLoCo-style) after the split.
+Runs: results/loc_moe_K8 (f=0.5), results/loc_moe_K8_moebranch_{0_25,0_5_seq,0_75} (run in parallel, 1 thread each).
