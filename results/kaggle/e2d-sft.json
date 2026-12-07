@@ -1,0 +1,80 @@
+{
+"btx.eval.json": {
+"model": "/kaggle/working/btx.pt",
+"params": 1121670016,
+"arc_challenge_acc": 0.466,
+"arc_challenge_acc_norm": 0.508,
+"arc_easy_acc": 0.75,
+"arc_easy_acc_norm": 0.746,
+"winogrande_acc": 0.646,
+"boolq_acc": 0.772,
+"mmlu_acc": 0.456,
+"hellaswag_acc": 0.542,
+"hellaswag_acc_norm": 0.45
+},
+"btx_mean.eval.json": {
+"model": "/kaggle/working/btx_mean.pt",
+"params": 1121670016,
+"arc_challenge_acc": 0.414,
+"arc_challenge_acc_norm": 0.454,
+"arc_easy_acc": 0.75,
+"arc_easy_acc_norm": 0.75,
+"winogrande_acc": 0.622,
+"boolq_acc": 0.754,
+"mmlu_acc": 0.45,
+"hellaswag_acc": 0.47,
+"hellaswag_acc_norm": 0.534
+},
+"soup.eval.json": {
+"model": "/kaggle/working/soup.pt",
+"params": 494032768,
+"arc_challenge_acc": 0.418,
+"arc_challenge_acc_norm": 0.456,
+"arc_easy_acc": 0.748,
+"arc_easy_acc_norm": 0.75,
+"winogrande_acc": 0.624,
+"boolq_acc": 0.754,
+"mmlu_acc": 0.45,
+"hellaswag_acc": 0.468,
+"hellaswag_acc_norm": 0.532
+},
+"x_common.eval.json": {
+"model": "/kaggle/working/x_common",
+"params": 494032768,
+"arc_challenge_acc": 0.33,
+"arc_challenge_acc_norm": 0.37,
+"arc_easy_acc": 0.674,
+"arc_easy_acc_norm": 0.594,
+"winogrande_acc": 0.648,
+"boolq_acc": 0.66,
+"mmlu_acc": 0.42,
+"hellaswag_acc": 0.542,
+"hellaswag_acc_norm": 0.36
+},
+"x_knowledge.eval.json": {
+"model": "/kaggle/working/x_knowledge",
+"params": 494032768,
+"arc_challenge_acc": 0.476,
+"arc_challenge_acc_norm": 0.51,
+"arc_easy_acc": 0.77,
+"arc_easy_acc_norm": 0.728,
+"winogrande_acc": 0.592,
+"boolq_acc": 0.44,
+"mmlu_acc": 0.438,
+"hellaswag_acc": 0.412,
+"hellaswag_acc_norm": 0.51
+},
+"x_reading.eval.json": {
+"model": "/kaggle/working/x_reading",
+"params": 494032768,
+"arc_challenge_acc": 0.276,
+"arc_challenge_acc_norm": 0.3,
+"arc_easy_acc": 0.482,
+"arc_easy_acc_norm": 0.42,
+"winogrande_acc": 0.592,
+"boolq_acc": 0.804,
+"mmlu_acc": 0.272,
+"hellaswag_acc": 0.39,
+"hellaswag_acc_norm": 0.498
+}
+}
