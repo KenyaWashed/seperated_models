@@ -15,3 +15,9 @@ smalls [3.398742965216464, 3.3822178516911703, 4.195120095546757, 3.326044820938
   step 12800 train 1.609 val 1.8575 (1196s)
   step 15360 train 1.303 val 1.8260 (1436s)
   step 17920 train 1.413 val 1.7982 (1674s)
+  step 20480 train 1.192 val 1.7761 (1920s)
+  step 23040 train 1.380 val 1.7692 (2170s)
+  step 25600 train 1.337 val 1.7620 (2424s)
+moe_flop: (25600, 1.7620222743018705) (2425s)
+K8_DONE
+=== Mon Dec  7 01:10:15 2026 args {'name': 'loc_sio_K16', 'K': 16, 'd': 32, 'L': 4, 'h': 1, 'seq': 128, 'bs': 32, 'T': 800, 'H': 300, 'lr': 0.003, 'hlr': 0.001, 'shard': 'domain', 'methods': 'ens,btx@x256', 'seed': 0, 'H1': 600, 'H2': 300, 'data_dir': 'data', 'data_glob': '/usr/lib/python3.13/**/*.py', 'save': False, 'generalist': 0, 'swap': False, 'miss': False, 'boost': False, 'same_init': False, 'freeze_emb': False, 'emb_std': 0.0, 'freeze_head': False, 'orth_io': False, 'tether': 0.0, 'shared_io': True, 'snap': False, 'codist': 1, 'codist_w': 1.0, 'seed_steps': 0}

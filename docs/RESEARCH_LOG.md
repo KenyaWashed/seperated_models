@@ -1039,3 +1039,11 @@ Consistent with the degree-balance law: in a pair each expert reads exactly one 
 Curve ... 1.568 (28.8k), 1.562 (36k). E2D frozen IO hier: 1.559 / 1.567 (two seeds). BTX model 2.2M params vs E2D merged 51M (23x).
 At K=16 BTX and E2D are equal in quality; BTX cheaper to serve, E2D needs no shared start. s98 (full-budget single
 small) still running.
+
+## Local: BTX vs the SAME MoE trained from scratch (d=32, T=800, K=8, equal FLOPs) — the MoE architecture wins, not the experts
+btx@x64 (19200 fine-tune steps on shared-init experts, ~equal FLOPs): **1.816** (curve 2.138 / 1.969 / ... / 1.816).
+moe_flop (same top-2 MoE, shared attention + 8 FFNs, 300k params, random init, all data, 25600 steps = phase A + heal
+budget, slightly MORE FLOPs than BTX since phase A is dense-small): **1.762**.
+Single small (70k params) full budget 2.102; E2D frozen IO hier 2.198. => BTX's win over the single model is MoE capacity;
+independent training + upcycling costs 0.05 vs joint training. New bar for composition: match joint training of the same
+architecture. K=16 pair (btx@x256, moe_flop) running.
