@@ -1119,3 +1119,8 @@ vs soup 59.4 (same 494M params), BTX top-2 59.7 (1.12B), HRM-Text-1B 58.4.
 => At equal SFT compute, separately trained task experts composed (soup or BTX) beat one multi-task model by 1.0-1.3
 points (the mean of 6 tasks x 500 has SE ~0.9, so ~1.4 sigma - suggestive, not conclusive). MTL alone ties HRM;
 the margin over HRM comes from composition. Note MTL hurts HellaSwag (40.0 vs base 50.8) while experts+soup keep it.
+
+## Kaggle s103/s104: corpus-size sweep — crossover at ~30 epochs
+d=32 K=8 equal FLOPs, joint run = 25600 x 32 x 128 = 105M bytes. Corpus 10.45 / 5.50 / 3.32 / 1.82 MB = 10 / 19 / 32 / 58 epochs.
+MoE joint 1.762 / 1.826 / 1.916 / 2.132; BTX 1.816 / 1.869 / 1.912 / 2.095; gap BTX-MoE +0.054 / +0.043 / -0.004 / -0.037.
+Monotone in repetition; tie at ~30 epochs (analysis/fig_epochs.py -> paper/figures/fig_epochs.pdf).
