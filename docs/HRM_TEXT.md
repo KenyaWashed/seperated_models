@@ -112,6 +112,7 @@ equal compute, and 1500 steps) in kernel e2d-sft-mtl; if it matches BTX, the gai
 | Qwen3-0.6B-Base | 596M | 37.4 | 61.8 | 62.6 | 72.4 | 48.4 | 51.0 | 55.6 |
 | Qwen3-0.6B experts, **soup** | **596M** | 53.6 | 80.2 | 64.8 | 80.6 | 50.2 | 54.0 | 63.9 |
 | Qwen3-0.6B experts, BTX top-2 | 1125M | 58.2 | 81.0 | 65.4 | 81.6 | 50.8 | 47.8 | 64.1 |
+| Qwen3-0.6B experts, task arithmetic lam=0.5 | **596M** | 58.4 | 81.4 | 66.0 | 83.4 | 49.2 | 52.2 | **65.1** |
 
 Held-out task experts do not transfer (BoolQ and MMLU formats are never trained). With in-distribution experts from
 Qwen3-0.6B-Base, a single 0.6B soup beats HRM-Text-1B on four of six tasks and by 5.5 points on the mean; BoolQ and MMLU

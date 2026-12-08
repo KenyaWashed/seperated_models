@@ -2,10 +2,16 @@
 (kernel_sources) on the HRM suite. No training, so CPU is enough (~1 h per merge)."""
 import argparse, json, os
 p = argparse.ArgumentParser(); p.add_argument("--user", required=True); p.add_argument("--src", default="e2d-sft-q3")
-p.add_argument("--branch", default="ccr-930d032e-oleun3"); p.add_argument("--limit", type=int, default=500)
+p.add_argument("--branch", default="ccr-930d032e-oleun3"); p.add_argument("--limit", type=int, default=500); p.add_argument("--only", default="")
 a = p.parse_args(); B = "Qwen/Qwen3-0.6B-Base"; T = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
-JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5), ("ta0.75", 0.75)], "e2d-q3ta-b": [("ta1.0", 1.0), ("ta_r", [1.0, 0.5, 0.5])]}
+# (name, lam, extra members): lam None = evaluate the extra member itself (a plain HF model)
+JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": [("ta1.0", 1.0, []), ("ta_r", [1.0, 0.5, 0.5], [])],
+        "e2d-q3ta-c": [("qwen3_0.6b_post", None, ["Qwen/Qwen3-0.6B"]), ("ta0.5_post", 0.5, ["Qwen/Qwen3-0.6B"])],
+        "e2d-q3ta-d": [("ta0.4", 0.4, []), ("ta_k", [0.5, 0.3, 0.5], [])]}
+import sys
+only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
+    if only and name not in only: continue
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", name); os.makedirs(d, exist_ok=True)
     open(f"{d}/run.py", "w").write(f'''import os, subprocess, json, glob, torch
 def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
@@ -14,12 +20,13 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d"); W = "/kaggle/working"
 P = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/x_reading/config.json", recursive=True)[0])); print("src", P, flush=True)
 M = [P + "/x_reading", P + "/x_knowledge", P + "/x_common"]
-for t, lam in {jobs!r}:
-    torch.save(dict(e2d_btx=True, members=M, ta_base="{B}", lam=lam), f"{{W}}/{{t}}.pt")
-    sh(f"python scripts/gpu/evaluate.py {{W}}/{{t}}.pt --limit {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json")
+for t, lam, extra in {jobs!r}:
+    if lam is None: target = extra[0]
+    else: torch.save(dict(e2d_btx=True, members=M + extra, ta_base="{B}", lam=lam), f"{{W}}/{{t}}.pt"); target = f"{{W}}/{{t}}.pt"
+    sh(f"python scripts/gpu/evaluate.py {{target}} --limit {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json")
     try: print("RESJSON", t, json.dumps(json.load(open(f"{{W}}/{{t}}.eval.json"))), flush=True)
     except Exception as ex: print("NORES", t, ex, flush=True)
-    os.remove(f"{{W}}/{{t}}.pt")
+    if lam is not None: os.remove(f"{{W}}/{{t}}.pt")
 print("CPU_STAGE_DONE")
 ''')
     json.dump({"id": f"{a.user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",

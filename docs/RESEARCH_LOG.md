@@ -1157,3 +1157,13 @@ joint MoE / BTX / E2D / single across regimes) in all three papers; (3) REPRODUC
 s105/s106 = seeds 1-2 of the core d=32 K=8 table (MoE, BTX, single, E2D) -> mean +- sd. Next: degree-rule check on a
 second corpus (TeX) with fresh pre-registered graphs; realistic-scale run (BPE tokenizer, FineWeb-Edu) once GPU quota
 resets; tighten the paper around the "when composition pays" message.
+
+## Kaggle e2d-q3ta-a/b: task-arithmetic merges of the Qwen3-0.6B experts (CPU, 0.60B each)
+theta = base + lam * sum_i tau_i (ARC-C n / ARC-E / WG / BoolQ / MMLU / HS n; mean):
+lam 1/3 (soup) 53.6/80.2/64.8/80.6/50.2/54.0 = 63.9; **lam 0.5: 58.4/81.4/66.0/83.4/49.2/52.2 = 65.1**;
+lam 0.75: 59.6/80.8/65.2/83.2/45.8/47.2 = 63.6; lam 1.0: 57.0/78.2/62.2/82.0/39.4/43.8 = 60.4;
+reading-weighted [1, .5, .5]: 50.6/73.0/63.8/83.4/42.6/51.8 = 60.9.
+=> best mean 65.1 at lam 0.5 (+1.2 over the soup, a 0.6B model beating the 1.12B BTX 64.1), BoolQ up to 83.4, but MMLU
+falls monotonically with lam (50.2 -> 39.4) and HellaSwag too: the task vectors carry interference on MMLU. Still short
+of HRM on BoolQ (86.2) and MMLU (53.8). Next (CPU): Qwen3-0.6B post-trained model itself and its task vector added
+(e2d-q3ta-c); lam 0.4 and knowledge-damped [.5,.3,.5] (e2d-q3ta-d). GPU (after quota reset): MMLU expert, longer BoolQ.
