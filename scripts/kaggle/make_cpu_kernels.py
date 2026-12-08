@@ -183,6 +183,11 @@ STAGES = {  # kernel -> (run name, args, methods)
     "e2d-s102": [("s102_dl8_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s8", "ens,moe_flop,small_flop,btx@x64")],
     "e2d-s103": [("s103_dl2_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s2", "ens,moe_flop,btx@x64")],
     "e2d-s104": [("s104_dl4_K8", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --data_dir data_s4", "ens,moe_flop,btx@x64")],
+    # multi-seed core table (d=32, K=8, equal FLOPs): joint MoE / BTX / single small (shared IO) and E2D hier (frozen IO)
+    "e2d-s105": [("s105_core_seed1", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --seed 1", "moe_flop,btx@x64,small_flop"),
+                 ("s105_e2d_seed1", "--K 8 --d 32 --h 1 --T 800 --H 300 --freeze_emb --freeze_head --seed 1", "hier@1200-0")],
+    "e2d-s106": [("s106_core_seed2", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --seed 2", "moe_flop,btx@x64,small_flop"),
+                 ("s106_e2d_seed2", "--K 8 --d 32 --h 1 --T 800 --H 300 --freeze_emb --freeze_head --seed 2", "hier@1200-0")],
     "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
