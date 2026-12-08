@@ -38,8 +38,8 @@ composition, but it is only about 1.4 standard errors. Composing public pretrain
 \item \textbf{Joint training wins when data are plentiful.} The same top-2 mixture of experts trained jointly from scratch beats
 every composition of independently trained experts (1.762 vs.\ 1.816 for BTX, $K{=}8$; 1.742 vs.\ 1.782 at $K{=}16$).
 Independent workers are worth a $2$--$8\times$ larger batch, not more steps, and syncing their shared weights during
-training does not help. Whether composition pays at scale depends on the critical batch size there. The order reverses
-when data repeat: with one eighth of the corpus BTX beats the joint MoE (2.095 vs.\ 2.132), and at width 64 the joint
+training does not help. Whether composition pays at scale depends on the critical batch size there. With one eighth of the
+corpus BTX beats the joint MoE's final checkpoint (2.095 vs.\ 2.132) but not its early-stopped one (2.073); and at width 64 the joint
 run saturates and \E{} beats it at $K{=}16$ (1.559 vs.\ 1.586).
 \item \textbf{Compute efficiency is conditional.} Against the compute-optimal single small model, composition wins only
 once that model saturates ($K{=}16$ in our runs). Claims against the wide dense baseline overstate the FLOP efficiency of

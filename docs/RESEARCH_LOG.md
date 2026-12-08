@@ -1124,3 +1124,9 @@ the margin over HRM comes from composition. Note MTL hurts HellaSwag (40.0 vs ba
 d=32 K=8 equal FLOPs, joint run = 25600 x 32 x 128 = 105M bytes. Corpus 10.45 / 5.50 / 3.32 / 1.82 MB = 10 / 19 / 32 / 58 epochs.
 MoE joint 1.762 / 1.826 / 1.916 / 2.132; BTX 1.816 / 1.869 / 1.912 / 2.095; gap BTX-MoE +0.054 / +0.043 / -0.004 / -0.037.
 Monotone in repetition; tie at ~30 epochs (analysis/fig_epochs.py -> paper/figures/fig_epochs.pdf).
+CORRECTION (same day, from the eval curves): at 1/8 corpus the joint MoE OVERFITS - best 2.073 at 12.8k of 25.6k steps,
+final 2.132; BTX best 2.085, final 2.095. With early stopping on both (best checkpoint): gap BTX-MoE = +0.054 / +0.045 /
+-0.004 / +0.012. So joint training still ties or wins at d=32 at every corpus size; composition's advantage under
+repetition is robustness to overfitting (MoE +0.059 past its best vs BTX +0.010), not a better optimum. Papers corrected,
+figure shows both final and best checkpoints. The d=64 K=16 result (E2D 1.559 vs MoE 1.586) stands: that MoE curve is
+monotone (no overfitting) but it got 20% of the budget.
