@@ -1173,3 +1173,9 @@ seed 0/1/2: MoE joint 1.762/1.785/1.768 = **1.772 +- 0.012**; BTX 1.816/1.789/1.
 single 2.102/2.112/2.099 = 2.104 +- 0.007; E2D hier (frozen IO) 2.198/2.166/2.186 = 2.183 +- 0.016.
 Paired BTX-MoE gap 0.054 / 0.004 / 0.020 = 0.026 +- 0.025: same sign every seed, but seed 0 overstated it 2x.
 Ordering MoE < BTX < single < E2D is stable. Papers: Table tab:when first row now mean +- sd; "costs 0.05" -> 0.026.
+
+## PRE-REGISTERED (Dec 8, before running): degree rule on a second corpus (TeX, 52 MB, Kaggle s107/s108)
+Same K=8 d=32 T=1500 H=600 regular wirings as Stage 30 (CPython). Rule: remaining gap fraction
+r(d) = (bpb_d - bpb_all)/(bpb_0 - bpb_all) depends only on in/out degree d. CPython values (to be reproduced on TeX):
+r(1 cycle) = 0.48, r(2 ring) = 0.27, r(3 hypercube) = 0.17, r(4 circ2) = 0.10, r(6 circ3) = 0.005.
+Prediction: on TeX each r(d) within +-0.08 of these, and monotone in d. Falsified if any |dr| > 0.08 or non-monotone.

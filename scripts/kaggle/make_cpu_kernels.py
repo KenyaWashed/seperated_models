@@ -188,6 +188,9 @@ STAGES = {  # kernel -> (run name, args, methods)
                  ("s105_e2d_seed1", "--K 8 --d 32 --h 1 --T 800 --H 300 --freeze_emb --freeze_head --seed 1", "hier@1200-0")],
     "e2d-s106": [("s106_core_seed2", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io --seed 2", "moe_flop,btx@x64,small_flop"),
                  ("s106_e2d_seed2", "--K 8 --d 32 --h 1 --T 800 --H 300 --freeze_emb --freeze_head --seed 2", "hier@1200-0")],
+    # degree rule on a second corpus (TeX, dataset <user>/e2d-tex-data); predictions pre-registered in RESEARCH_LOG
+    "e2d-s107": [("s107_tex_K8", "--K 8 --d 32 --h 1 --T 1500 --H 600", "ens,topo_none,topo_all,topo_cycle,topo_ring")],
+    "e2d-s108": [("s108_tex_K8", "--K 8 --d 32 --h 1 --T 1500 --H 600", "topo_hypercube,topo_circ2,topo_circ3")],
     "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
@@ -212,6 +215,6 @@ sh("cp -r results /kaggle/working/"); print("CPU_STAGE_DONE")
 ''')
     json.dump({"id": f"{a.user}/{k}", "title": k, "code_file": "run.py", "language": "python", "kernel_type": "script",
                "is_private": True, "enable_gpu": False, "enable_tpu": False, "enable_internet": True,
-               "dataset_sources": [f"{a.user}/e2d-toy-data"], "competition_sources": [], "kernel_sources": [], "model_sources": []},
+               "dataset_sources": [f"{a.user}/" + ("e2d-tex-data" if k in ("e2d-s107", "e2d-s108") else "e2d-toy-data")], "competition_sources": [], "kernel_sources": [], "model_sources": []},
               open(f"{d}/kernel-metadata.json", "w"), indent=1)
     print("wrote", k)
