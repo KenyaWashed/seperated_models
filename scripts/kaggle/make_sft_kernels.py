@@ -47,7 +47,7 @@ M = "{",".join(X)}"
 torch.save({{"e2d_btx": True, "members": M.split(","), "top_k": 3}}, "{W}/btx_mean.pt")
 torch.save({{"e2d_btx": True, "members": M.split(","), "soup": True}}, "{W}/soup.pt")
 p0 = sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --btx {{M}} --group all{a.sfx} --top_k 2 --steps {a.router_steps} --out {W}/btx > {W}/btx.log 2>&1; tail -n 3 {W}/btx.log; CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/btx.pt', t='btx')}", bg=True)
-p1 = sh("; ".join("CUDA_VISIBLE_DEVICES=1 " + c for c in ["{E.format(m=X[0], t='x_reading')}", "{E.format(m=X[1], t='x_knowledge')}", "{E.format(m=X[2], t='x_common')}"]), bg=True)
+p1 = sh("; ".join("CUDA_VISIBLE_DEVICES=1 " + c for c in ["{E.format(m=X[0], t='x_reading')}", "{E.format(m=X[1], t='x_knowledge')}", "{E.format(m=X[2], t='x_common')}", "{E.format(m=a.base, t='base')}"]), bg=True)
 p0.wait(); p1.wait()
 p0 = sh("CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/btx_mean.pt', t='btx_mean')}", bg=True)
 p1 = sh("CUDA_VISIBLE_DEVICES=1 {E.format(m=W + '/soup.pt', t='soup')}", bg=True)
