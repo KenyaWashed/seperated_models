@@ -45,7 +45,7 @@ trains them. Because every subset of those connections starts from the same func
 Main findings, all on byte-level language modelling of source code:
 (i) at equal total FLOPs, \E{} beats a dense model of the merged size trained from scratch in every one of 11 settings;
 (ii) the learned cross-connections, not merely extra training, cause most of the gain;
-(iii) healing obeys a \emph{local degree law}: an expert's remaining error halves for every other expert it reads, which
+(iii) healing obeys a \emph{local degree rule (an empirical fit)}: an expert's remaining error halves for every other expert it reads, which
 implies that composition costs $O(K)$ rather than $O(K^2)$ connections, and a shared low-rank \emph{bus} realises this;
 (iv) a \emph{hierarchical} healing schedule that heals pairs and merges them exactly scales with the number of experts;
 (v) freezing each expert's random input and output interface during training makes experts individually worse but

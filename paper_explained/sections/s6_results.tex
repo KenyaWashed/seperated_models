@@ -133,11 +133,11 @@ reads two and is read by two) score $2.149\pm0.006$, irregular random graphs $2.
 has an expert that reads no one. Ordering the ring by domain similarity does not help, and a learned graph is no better
 than a balanced one built from the \emph{lowest} learned scores.
 
-\paragraph{Finding 3: a degree law.} Along regular graphs at $K{=}8$, bpb falls from 2.452 ($d{=}0$) to 2.235, 2.144,
+\paragraph{Finding 3: a degree rule.} Along regular graphs at $K{=}8$, bpb falls from 2.452 ($d{=}0$) to 2.235, 2.144,
 2.102, 2.072, 2.034 and 2.032 for $d=1,2,3,4,6,7$. Up to $d{=}4$ the remaining gap shrinks by a factor
 $e^{-0.53}\approx0.59$ per extra link (Figure~\ref{fig:degree}).
 \begin{figure}[h]\centering\includegraphics[width=0.45\linewidth]{figures/fig_degree.pdf}
-\caption{Degree law at $K{=}8$: remaining gap to all-to-all for regular wirings.}\label{fig:degree}\end{figure}
+\caption{Degree rule at $K{=}8$: remaining gap to all-to-all for regular wirings.}\label{fig:degree}\end{figure}
 
 \paragraph{Finding 4: the law is local, and it predicts.} Global mixing (the Laplacian's algebraic connectivity) does not
 explain healing (Spearman $\rho=-0.36$). The local model \eqref{eq:law}, fitted on 23 wirings at $K{=}8$, gives
@@ -254,6 +254,20 @@ A $1.5\times$ longer BTX fine-tune at $K{=}16$ reaches 1.562, tying \E{} (1.559 
 
 \begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{figures/fig_epochs.pdf}
 \caption{BTX minus the jointly trained MoE (same architecture, equal FLOPs, $d{=}32$, $K{=}8$) as the corpus shrinks. Solid: final checkpoints; dashed: best checkpoint of each run (early stopping). Composition overtakes joint training at about 30 epochs only when the joint run is not early-stopped.}\label{fig:epochs}\end{figure}
+Table~\ref{tab:when} collects the equal-FLOP comparisons. Joint training of the same architecture is the bar; composition ties it once the joint run saturates and beats it only in the largest setting we could run ($d{=}64$, $K{=}16$).
+
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{When does composing independently trained experts pay? Validation bpb at equal FLOPs (lower is better). Joint MoE: the same top-2 MoE that BTX builds, trained jointly from scratch; single: one expert-sized model trained for the whole budget. $^a$full budget. $^b$20\% of the budget, curve flat. Single seed; seed noise $\approx$0.01--0.02 (multi-seed runs in progress).}\label{tab:when}
+\begin{tabular}{lccccc}\toprule
+setting & joint MoE & BTX & \E{} & single & better \\\midrule
+$d{=}32$, $K{=}8$, full corpus (10 ep.) & \textbf{1.762} & 1.816 & 2.198 & 2.102 & joint \\
+$d{=}32$, $K{=}16$, $\frac14$ budget & \textbf{1.742} & 1.782 & 1.968$^a$ & 2.043$^a$ & joint \\
+$d{=}32$, $K{=}8$, $\frac14$ corpus (32 ep.) & 1.916 & \textbf{1.912} & -- & -- & tie \\
+$d{=}32$, $K{=}8$, $\frac18$ corpus, best ckpt & \textbf{2.073} & 2.085 & -- & 2.200 & joint \\
+$d{=}64$, $K{=}8$ & 1.596 & \textbf{1.588} & 1.698 & 1.697 & tie \\
+$d{=}64$, $K{=}16$ & 1.586$^b$ & 1.562 & \textbf{1.559} & 1.657 & composition \\\bottomrule
+\end{tabular}\end{table}
+
 
 
 

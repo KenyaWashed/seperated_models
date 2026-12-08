@@ -28,7 +28,7 @@ is therefore a \emph{budget} decision: how many links (or how much bus rank) per
 We list the limitations as plainly as possible.
 \begin{enumerate}[leftmargin=*]
 \item \textbf{Scale.} Almost all experiments use tiny models (0.03M--13M parameters), 4 layers, a context of 128 bytes
-and CPUs. Phenomena such as the degree law or the benefit of frozen interfaces may change at the scale of modern models.
+and CPUs. Phenomena such as the degree rule or the benefit of frozen interfaces may change at the scale of modern models.
 \item \textbf{One kind of data.} The main corpus is source code at the byte level (plus LaTeX as a second corpus).
 Natural-language text with a subword tokeniser has not been tested at small scale.
 \item \textbf{The target is only matched, not clearly beaten.} Task experts composed by BTX average 59.7 against 58.4 for
@@ -52,7 +52,7 @@ as ties. Several $d{=}64$ results come from single Kaggle runs.
 \item \textbf{Baseline tuning.} Baselines were tuned less than \E{} in places (e.g.\ dense learning rates over three
 values; DiLoCo in a regime it was not designed for). The single-small baseline at $K{=}16$ now has the whole budget (1.657); a from-scratch MoE of the same
 architecture as BTX is the stronger control and beats both compositions at $d{=}32$, $K{=}8$.
-\item \textbf{Empirical laws.} The degree law and the $\mu$P bus rule are fitted, not derived from first principles. Their
+\item \textbf{Empirical rules.} The degree rule and the $\mu$P bus rule are fitted, not derived from first principles. Their
 prospective tests are encouraging but cover one model family and one corpus.
 \item \textbf{Fragility.} Healed compositions depend on all their members; swapping in a retrained expert costs up to
 0.18 bpb unless connectors are re-healed.
@@ -75,7 +75,7 @@ groups of related experts and concatenates across groups, connected by a bus, co
 \paragraph{4. Designed interfaces.} Fixed random interfaces help through complementarity. Interfaces could be designed to
 maximise complementarity (e.g.\ codes that partition the vocabulary or frequency spectrum between experts) while keeping
 experts individually strong, an approach between random codes and learned ones.
-\paragraph{5. A theory of the local law.} Why does each additional link multiply the remaining error by a constant? A model
+\paragraph{5. A theory of the local rule.} Why does each additional link multiply the remaining error by a constant? A model
 in which each expert's residual error is a sum of independent components, each fixable by a random subset of partners,
 would give an exponential law; testing its assumptions directly is open.
 \paragraph{6. Modular, updatable models.} Expert dropout and connector re-healing already make compositions tolerant to
@@ -88,7 +88,7 @@ as well.
 \subsection{Conclusion}
 Building one model from many independently trained small ones is possible without losing what each learned: an exact
 merge turns them into their ensemble, and a short healing phase teaches them to read each other. The way they are wired
-is an architectural choice that obeys a simple local law, and a shared low-rank bus makes composition cost linear in the
+is an architectural choice that obeys a simple local rule, and a shared low-rank bus makes composition cost linear in the
 number of experts. What experts inherit matters too: private fixed interfaces make them more complementary. Against the
 strongest baseline, composition is not a free lunch; it pays when single small models saturate, and its advantage grows
 with the number of workers. Whether it can reach the quality of carefully trained billion-parameter models remains the

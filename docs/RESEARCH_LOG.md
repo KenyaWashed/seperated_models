@@ -1148,3 +1148,12 @@ HRM-Text-1B (1.18B) 44.2/70.0/54.2/86.2/53.8/42.0 = 58.4.
 experts): task-arithmetic merges (lam 0.5/0.75/1.0, reading-weighted), a longer BoolQ expert (3000 steps), an MMLU expert
 (mmlu_aux + MMLU validation/dev, lr 5e-6), 4-expert merges and BTX with the new reading expert.
 Note: MMLU at --limit 500 covers only the first subjects of the test split (same protocol for HRM).
+
+## Review feedback absorbed (Dec 8; external mock review: ~2.5/5, borderline for top-tier main track, workshop-ready)
+Main criticisms: tiny scale / byte-level single-domain corpus; single seeds, no CIs; "degree law" presented as universal;
+paper too dense; when composition wins must be the central condition; reproducibility.
+Done: (1) "law" -> "empirical rule" throughout (title: "an Empirical Degree Rule"); (2) Table tab:when (equal-FLOP
+joint MoE / BTX / E2D / single across regimes) in all three papers; (3) REPRODUCE.md (tests pass: 5/5); (4) Kaggle
+s105/s106 = seeds 1-2 of the core d=32 K=8 table (MoE, BTX, single, E2D) -> mean +- sd. Next: degree-rule check on a
+second corpus (TeX) with fresh pre-registered graphs; realistic-scale run (BPE tokenizer, FineWeb-Edu) once GPU quota
+resets; tighten the paper around the "when composition pays" message.
