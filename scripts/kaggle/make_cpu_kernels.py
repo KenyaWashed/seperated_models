@@ -194,6 +194,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # the core equal-FLOP table on the second corpus (TeX)
     "e2d-s109": [("s109_tex_core", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop,btx@x64,small_flop")],
     "e2d-s110": [("s110_tex_e2d", "--K 8 --d 32 --h 1 --T 800 --H 300 --freeze_emb --freeze_head", "hier@1200-0")],
+    # seed 1 of the d=64 K=8 tie (seed 0: joint MoE 1.596, BTX@x40 shared 1.588)
+    "e2d-s111": [("s111_moe_K8_seed1", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "moe_flop")],
+    "e2d-s112": [("s112_btx_K8_seed1", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "btx@x40")],
     "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
