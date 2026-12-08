@@ -19,9 +19,16 @@ class MoEMLP(nn.Module):
         return sum(w[..., j:j + 1] * e(x) for j, e in enumerate(self.experts))
 
 
-def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False):
+def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None):
+    """ta_base + lam: TASK ARITHMETIC, one dense model theta = base + sum_i lam_i (theta_i - base) (lam scalar or list;
+    lam = 1/N is the plain soup). Otherwise BTX (or the soup with soup_mlp=True)."""
     from transformers import AutoModelForCausalLM
     ms = [AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in names]
+    if ta_base is not None:
+        b = AutoModelForCausalLM.from_pretrained(ta_base, dtype=dtype); sb = b.state_dict(); sds = [m.state_dict() for m in ms]
+        ls = lam if isinstance(lam, (list, tuple)) else [lam] * len(ms)
+        b.load_state_dict({k: (sb[k].float() + sum(l_ * (sd[k].float() - sb[k].float()) for l_, sd in zip(ls, sds))).to(dtype) for k in sb})
+        return b
     mlps0 = [copy.deepcopy(l.mlp) for l in ms[0].model.layers]  # member 0's own MLPs, before averaging overwrites them
     base = ms[0]; sds = [m.state_dict() for m in ms]
     avg = {k: sum(sd[k].float() for sd in sds).div(len(sds)).to(dtype) for k in sds[0]}

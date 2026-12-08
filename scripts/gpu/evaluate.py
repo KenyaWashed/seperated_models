@@ -31,7 +31,7 @@ else:
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
 if BTX:
-    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False))
+    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"))
     if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
     if dev == "cuda": m = m.half()
     CTX = 2048; fwd = lambda x, tt=None: m(x).logits

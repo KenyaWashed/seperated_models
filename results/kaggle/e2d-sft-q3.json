@@ -1,0 +1,93 @@
+{
+"base.eval.json": {
+"model": "Qwen/Qwen3-0.6B-Base",
+"params": 596049920,
+"arc_challenge_acc": 0.304,
+"arc_challenge_acc_norm": 0.374,
+"arc_easy_acc": 0.618,
+"arc_easy_acc_norm": 0.558,
+"winogrande_acc": 0.626,
+"boolq_acc": 0.724,
+"mmlu_acc": 0.484,
+"hellaswag_acc": 0.434,
+"hellaswag_acc_norm": 0.51
+},
+"btx.eval.json": {
+"model": "/kaggle/working/btx.pt",
+"params": 1124618240,
+"arc_challenge_acc": 0.554,
+"arc_challenge_acc_norm": 0.582,
+"arc_easy_acc": 0.81,
+"arc_easy_acc_norm": 0.776,
+"winogrande_acc": 0.654,
+"boolq_acc": 0.816,
+"mmlu_acc": 0.508,
+"hellaswag_acc": 0.544,
+"hellaswag_acc_norm": 0.478
+},
+"btx_mean.eval.json": {
+"model": "/kaggle/working/btx_mean.pt",
+"params": 1124618240,
+"arc_challenge_acc": 0.51,
+"arc_challenge_acc_norm": 0.536,
+"arc_easy_acc": 0.802,
+"arc_easy_acc_norm": 0.782,
+"winogrande_acc": 0.646,
+"boolq_acc": 0.806,
+"mmlu_acc": 0.504,
+"hellaswag_acc": 0.476,
+"hellaswag_acc_norm": 0.54
+},
+"soup.eval.json": {
+"model": "/kaggle/working/soup.pt",
+"params": 596049920,
+"arc_challenge_acc": 0.508,
+"arc_challenge_acc_norm": 0.536,
+"arc_easy_acc": 0.802,
+"arc_easy_acc_norm": 0.782,
+"winogrande_acc": 0.648,
+"boolq_acc": 0.806,
+"mmlu_acc": 0.502,
+"hellaswag_acc": 0.474,
+"hellaswag_acc_norm": 0.54
+},
+"x_common.eval.json": {
+"model": "/kaggle/working/x_common",
+"params": 596049920,
+"arc_challenge_acc": 0.42,
+"arc_challenge_acc_norm": 0.478,
+"arc_easy_acc": 0.668,
+"arc_easy_acc_norm": 0.656,
+"winogrande_acc": 0.654,
+"boolq_acc": 0.728,
+"mmlu_acc": 0.442,
+"hellaswag_acc": 0.592,
+"hellaswag_acc_norm": 0.386
+},
+"x_knowledge.eval.json": {
+"model": "/kaggle/working/x_knowledge",
+"params": 596049920,
+"arc_challenge_acc": 0.556,
+"arc_challenge_acc_norm": 0.588,
+"arc_easy_acc": 0.806,
+"arc_easy_acc_norm": 0.77,
+"winogrande_acc": 0.612,
+"boolq_acc": 0.65,
+"mmlu_acc": 0.47,
+"hellaswag_acc": 0.412,
+"hellaswag_acc_norm": 0.504
+},
+"x_reading.eval.json": {
+"model": "/kaggle/working/x_reading",
+"params": 596049920,
+"arc_challenge_acc": 0.31,
+"arc_challenge_acc_norm": 0.35,
+"arc_easy_acc": 0.568,
+"arc_easy_acc_norm": 0.52,
+"winogrande_acc": 0.596,
+"boolq_acc": 0.84,
+"mmlu_acc": 0.348,
+"hellaswag_acc": 0.39,
+"hellaswag_acc_norm": 0.48
+}
+}

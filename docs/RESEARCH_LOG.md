@@ -1130,3 +1130,21 @@ final 2.132; BTX best 2.085, final 2.095. With early stopping on both (best chec
 repetition is robustness to overfitting (MoE +0.059 past its best vs BTX +0.010), not a better optimum. Papers corrected,
 figure shows both final and best checkpoints. The d=64 K=16 result (E2D 1.559 vs MoE 1.586) stands: that MoE curve is
 monotone (no overfitting) but it got 20% of the budget.
+
+## Kaggle e2d-sft-x: experts on HELD-OUT tasks (no evaluated benchmark in training) — no transfer
+Qwen2.5-0.5B experts on RACE / SciQ+OBQA+QASC / CSQA+SIQA, same recipe. (ARC-C n, ARC-E, WG, BoolQ, MMLU, HS n; mean)
+reading_x 40.2/71.6/60.8/51.6/42.0/49.6 = 52.6; knowledge_x 43.4/69.8/56.8/37.0/28.6/50.0 = 47.6; common_x 37.0/70.6/60.0/54.6/21.8/51.8 = 49.3;
+soup 46.8/74.6/59.2/47.2/35.4/51.8 = 52.5; BTX top-2 44.2/72.6/59.2/47.8/34.0/51.8 = 51.6 (base 52.7).
+=> composition of held-out experts does NOT beat the base: ARC/HS gain, but BoolQ collapses (65 -> 47, the yes/no
+format is never trained) and MMLU falls (letter format). The HRM-level scores need in-distribution (train-split) SFT.
+
+## Kaggle e2d-sft-q3: same in-distribution recipe from Qwen3-0.6B-Base — big jump
+base 37.4/61.8/62.6/72.4/48.4/51.0 = 55.6 (0.60B)
+reading 35.0/56.8/59.6/84.0/34.8/48.0; knowledge 58.8/80.6/61.2/65.0/47.0/50.4; common 47.8/66.8/65.4/72.8/44.2/38.6
+**soup (0.60B) 53.6/80.2/64.8/80.6/50.2/54.0 = 63.9**; BTX zero-router 63.9; **BTX top-2 (1.12B) 58.2/81.0/65.4/81.6/50.8/47.8 = 64.1**
+HRM-Text-1B (1.18B) 44.2/70.0/54.2/86.2/53.8/42.0 = 58.4.
+=> the 0.6B soup beats HRM on 4/6 tasks and by 5.5 points on the mean with half the parameters; still behind on BoolQ
+(80.6 vs 86.2; the reading expert alone 84.0) and MMLU (50.2 vs 53.8; base 48.4). Next (e2d-sft-q3b, reuses these
+experts): task-arithmetic merges (lam 0.5/0.75/1.0, reading-weighted), a longer BoolQ expert (3000 steps), an MMLU expert
+(mmlu_aux + MMLU validation/dev, lr 5e-6), 4-expert merges and BTX with the new reading expert.
+Note: MMLU at --limit 500 covers only the first subjects of the test split (same protocol for HRM).

@@ -4,12 +4,14 @@ import random, re
 
 GROUPS = {"reading": ["boolq"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"], "common": ["winogrande", "hellaswag"],
           # held-out ("_x") groups: NO evaluated benchmark (nor mmlu_aux, which contains ARC/OBQA/RACE) in training
-          "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"]}
+          "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"],
+          # MMLU expert: auxiliary train + MMLU's own validation/dev splits (evaluation uses the TEST split)
+          "mmlu": ["mmlu_aux", "mmlu_val"]}
 
 
 def group_names(g):
     """'all' -> the in-distribution groups, 'all_x' -> the held-out groups, else one group."""
-    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k.endswith("_x") == (sfx == "_x")), [])
+    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k != "mmlu" and k.endswith("_x") == (sfx == "_x")), [])
     return GROUPS[g]
 
 
@@ -47,6 +49,11 @@ def load(name, limit=None):
         for ex in load_dataset("Rowan/hellaswag", split="train"):
             ctx = _hs_pre(ex["activity_label"] + ": " + ex["ctx_a"] + " " + ex["ctx_b"].capitalize())
             out.append((ctx, [" " + _hs_pre(e) for e in ex["endings"]], int(ex["label"])))
+    elif name == "mmlu_val":
+        for sp in ("validation", "dev"):
+            for ex in load_dataset("cais/mmlu", "all", split=sp):
+                out.append((f"{ex['question'].strip()}\n" + "".join(f"{l}. {c}\n" for l, c in zip("ABCD", ex["choices"])) + "Answer:",
+                            [" A", " B", " C", " D"], int(ex["answer"])))
     elif name == "race":
         for ex in load_dataset("ehovy/race", "all", split="train"):
             out.append((f"{ex['article']}\nQuestion: {ex['question']}\nAnswer:", [" " + o for o in ex["options"]], "ABCD".index(ex["answer"])))

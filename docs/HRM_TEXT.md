@@ -102,3 +102,17 @@ trained on general task-completion data. (ii) MMLU falls below the base (45.6 vs
 (iii) HellaSwag acc_norm drops after MC training on summed log-probs (acc rises to 54.2), so the protocol favours the
 unnormalised score for these models. Next: the multi-task control (one model fine-tuned on all groups, 4500 steps =
 equal compute, and 1500 steps) in kernel e2d-sft-mtl; if it matches BTX, the gain is task SFT, not composition.
+
+## Held-out experts (e2d-sft-x) and a stronger base (e2d-sft-q3, Qwen3-0.6B-Base), Dec 8
+| model | params | ARC-C (norm) | ARC-E | WinoG | BoolQ | MMLU | HellaSwag (norm) | mean |
+|---|---|---|---|---|---|---|---|---|
+| HRM-Text-1B | 1183M | 44.2 | 70.0 | 54.2 | **86.2** | **53.8** | 42.0 | 58.4 |
+| Qwen2.5-0.5B held-out experts, soup | 494M | 46.8 | 74.6 | 59.2 | 47.2 | 35.4 | 51.8 | 52.5 |
+| Qwen2.5-0.5B held-out experts, BTX top-2 | 1122M | 44.2 | 72.6 | 59.2 | 47.8 | 34.0 | 51.8 | 51.6 |
+| Qwen3-0.6B-Base | 596M | 37.4 | 61.8 | 62.6 | 72.4 | 48.4 | 51.0 | 55.6 |
+| Qwen3-0.6B experts, **soup** | **596M** | 53.6 | 80.2 | 64.8 | 80.6 | 50.2 | 54.0 | 63.9 |
+| Qwen3-0.6B experts, BTX top-2 | 1125M | 58.2 | 81.0 | 65.4 | 81.6 | 50.8 | 47.8 | 64.1 |
+
+Held-out task experts do not transfer (BoolQ and MMLU formats are never trained). With in-distribution experts from
+Qwen3-0.6B-Base, a single 0.6B soup beats HRM-Text-1B on four of six tasks and by 5.5 points on the mean; BoolQ and MMLU
+remain behind.
