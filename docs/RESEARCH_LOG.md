@@ -1192,3 +1192,8 @@ Qwen3-0.6B post-trained alone 32.8/60.8/55.8/64.4/34.8/47.8 = 49.4 (weak under l
 ta0.5 + post-trained vector 57.2/82.0/64.8/83.0/47.8/53.6 = 64.7; ta0.4 55.8/80.0/65.4/81.6/50.2/52.0 = 64.2;
 knowledge-damped [.5,.3,.5] 53.2/79.6/66.6/82.2/49.0/52.2 = 63.8. Best stays ta0.5 = 65.1. MMLU tops out at ~50
 by merging; needs a GPU-trained MMLU expert (e2d-sft-q3b, after the quota reset).
+
+## Kaggle s109/s110: core equal-FLOP table on TeX (52 MB, ~2 epochs for the joint run) — ordering replicates
+d=32 K=8: joint MoE **2.098**, BTX 2.194, single 2.433, E2D hier (frozen IO) 2.599. Same order as CPython
+(1.772 / 1.798 / 2.104 / 2.183); the joint lead over BTX is larger (0.096 vs 0.026), consistent with the repetition
+story (little repetition -> joint training wins more). Added as a row of tab:when.

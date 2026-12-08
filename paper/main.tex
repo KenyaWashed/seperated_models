@@ -211,13 +211,14 @@ $K$ (expert width) & all-to-all & bus (rank) & bus params / all-to-all & $\Delta
 
 \begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{figures/fig_epochs.pdf}
 \caption{BTX minus the jointly trained MoE (same architecture, equal FLOPs, $d{=}32$, $K{=}8$) as the corpus shrinks. Solid: final checkpoints; dashed: best checkpoint of each run (early stopping). Composition overtakes joint training at about 30 epochs only when the joint run is not early-stopped.}\label{fig:epochs}\end{figure}
-Table~\ref{tab:when} collects the equal-FLOP comparisons. Joint training of the same architecture is the bar; composition ties it once the joint run saturates and beats it only in the largest setting we could run ($d{=}64$, $K{=}16$).
+Table~\ref{tab:when} collects the equal-FLOP comparisons. Joint training of the same architecture is the bar; composition ties it once the joint run saturates and beats it only in the largest setting we could run ($d{=}64$, $K{=}16$). The ordering replicates on a second corpus (52\,MB of TeX, about two epochs for the joint run), where the joint MoE leads BTX by an even larger 0.096 bpb, as expected when data are not repeated.
 
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \caption{When does composing independently trained experts pay? Validation bpb at equal FLOPs (lower is better). Joint MoE: the same top-2 MoE that BTX builds, trained jointly from scratch; single: one expert-sized model trained for the whole budget. $^a$full budget. $^b$20\% of the budget, curve flat. First row: mean $\pm$ s.d.\ over three seeds; other rows: one seed (seed s.d.\ $\approx$0.01--0.02).}\label{tab:when}
 \begin{tabular}{lccccc}\toprule
 setting & joint MoE & BTX & \E{} & single & better \\\midrule
 $d{=}32$, $K{=}8$, full corpus (10 ep.) & \textbf{1.772}$\pm$.012 & 1.798$\pm$.016 & 2.183$\pm$.016 & 2.104$\pm$.007 & joint \\
+$d{=}32$, $K{=}8$, TeX corpus (2 ep.) & \textbf{2.098} & 2.194 & 2.599 & 2.433 & joint \\
 $d{=}32$, $K{=}16$, $\frac14$ budget & \textbf{1.742} & 1.782 & 1.968$^a$ & 2.043$^a$ & joint \\
 $d{=}32$, $K{=}8$, $\frac14$ corpus (32 ep.) & 1.916 & \textbf{1.912} & -- & -- & tie \\
 $d{=}32$, $K{=}8$, $\frac18$ corpus, best ckpt & \textbf{2.073} & 2.085 & -- & 2.200 & joint \\
