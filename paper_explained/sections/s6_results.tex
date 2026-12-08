@@ -135,7 +135,7 @@ than a balanced one built from the \emph{lowest} learned scores.
 
 \paragraph{Finding 3: a degree rule.} Along regular graphs at $K{=}8$, bpb falls from 2.452 ($d{=}0$) to 2.235, 2.144,
 2.102, 2.072, 2.034 and 2.032 for $d=1,2,3,4,6,7$. Up to $d{=}4$ the remaining gap shrinks by a factor
-$e^{-0.53}\approx0.59$ per extra link (Figure~\ref{fig:degree}).
+$e^{-0.53}\approx0.59$ per extra link (Figure~\ref{fig:degree}). \emph{Second corpus, pre-registered.} On a 52\,MB TeX corpus with the same wirings we registered the CPython ratios $r(d)=(\mathrm{bpb}_d-\mathrm{bpb}_{\mathrm{all}})/(\mathrm{bpb}_0-\mathrm{bpb}_{\mathrm{all}})$ as predictions ($\pm0.08$). The prediction \emph{fails} for $d{=}1,2,3$: TeX gives $r = 0.59, 0.42, 0.28, 0.18, 0.05$ for $d = 1,2,3,4,6$ against $0.48, 0.27, 0.17, 0.10, 0.005$ (bpb 2.917 with no connectors, 2.258 all-to-all). The form survives (monotone, roughly exponential, saturating near $d{pprox}K/2$) but the rate is corpus-dependent: $e^{-0.45d}$ on TeX against $e^{-0.53d}$ to $e^{-0.65d}$ on CPython. The rule is therefore an empirical regularity with a data-dependent constant, not a universal law.
 \begin{figure}[h]\centering\includegraphics[width=0.45\linewidth]{figures/fig_degree.pdf}
 \caption{Degree rule at $K{=}8$: remaining gap to all-to-all for regular wirings.}\label{fig:degree}\end{figure}
 

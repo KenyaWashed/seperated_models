@@ -1179,3 +1179,16 @@ Same K=8 d=32 T=1500 H=600 regular wirings as Stage 30 (CPython). Rule: remainin
 r(d) = (bpb_d - bpb_all)/(bpb_0 - bpb_all) depends only on in/out degree d. CPython values (to be reproduced on TeX):
 r(1 cycle) = 0.48, r(2 ring) = 0.27, r(3 hypercube) = 0.17, r(4 circ2) = 0.10, r(6 circ3) = 0.005.
 Prediction: on TeX each r(d) within +-0.08 of these, and monotone in d. Falsified if any |dr| > 0.08 or non-monotone.
+
+## RESULT of the pre-registered TeX degree-rule test (Kaggle s107/s108) — quantitative prediction FAILED, form holds
+TeX K=8 d=32: ens 3.072; none 2.917; cycle 2.646; ring 2.535; hypercube 2.442; circ2 2.377; circ3 2.289; all 2.258.
+r(d) = 0.588 / 0.420 / 0.279 / 0.180 / 0.047 for d = 1/2/3/4/6 vs predicted .48/.27/.17/.10/.005: FAIL at d=1,2,3
+(+0.11, +0.15, +0.11), pass at d=4,6. Monotone: yes. Fitted rate: TeX ~e^{-0.45 d} (per-d estimates .53/.43/.43/.43/.51)
+vs CPython e^{-0.53..0.65 d}. => exponential-in-degree form and saturation near K/2 replicate; the constant is
+corpus-dependent. Papers updated to say so.
+
+## Kaggle e2d-q3ta-c/d (HRM direction, CPU) — no gain over lam 0.5
+Qwen3-0.6B post-trained alone 32.8/60.8/55.8/64.4/34.8/47.8 = 49.4 (weak under log-likelihood scoring).
+ta0.5 + post-trained vector 57.2/82.0/64.8/83.0/47.8/53.6 = 64.7; ta0.4 55.8/80.0/65.4/81.6/50.2/52.0 = 64.2;
+knowledge-damped [.5,.3,.5] 53.2/79.6/66.6/82.2/49.0/52.2 = 63.8. Best stays ta0.5 = 65.1. MMLU tops out at ~50
+by merging; needs a GPU-trained MMLU expert (e2d-sft-q3b, after the quota reset).
