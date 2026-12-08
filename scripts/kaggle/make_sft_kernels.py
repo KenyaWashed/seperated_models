@@ -9,6 +9,7 @@ p.add_argument("--router_steps", type=int, default=400); p.add_argument("--limit
 p.add_argument("--branch", default="ccr-930d032e-oleun3"); p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag")
 p.add_argument("--mtl", action="store_true", help="CONTROL kernel: ONE model fine-tuned on ALL groups. GPU0: 3x steps (equal total\
  compute to the 3 experts), GPU1: 1x steps (equal per-worker steps); both scored like the experts")
+p.add_argument("--sfx", default="", help="'_x': held-out training groups (no evaluated benchmark in training)")
 a = p.parse_args()
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels", a.name); os.makedirs(d, exist_ok=True)
 W = "/kaggle/working"; S = f"python scripts/gpu/task_sft.py --base {a.base} --steps {a.steps} --hours {a.hours}"
@@ -25,8 +26,8 @@ os.chdir("/kaggle/tmp_e2d")
 if a.mtl:
     S3 = f"python scripts/gpu/task_sft.py --base {a.base} --steps {3 * a.steps} --hours {3 * a.hours}"
     open(f"{d}/run.py", "w").write(HEAD + f'''
-p0 = sh("CUDA_VISIBLE_DEVICES=0 {S3} --group all --out {W}/x_all3 > {W}/x_all3.log 2>&1; tail -n 3 {W}/x_all3.log; CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/x_all3', t='x_all3')}", bg=True)
-p1 = sh("CUDA_VISIBLE_DEVICES=1 {S} --group all --out {W}/x_all1 > {W}/x_all1.log 2>&1; tail -n 3 {W}/x_all1.log; CUDA_VISIBLE_DEVICES=1 {E.format(m=W + '/x_all1', t='x_all1')}", bg=True)
+p0 = sh("CUDA_VISIBLE_DEVICES=0 {S3} --group all{a.sfx} --out {W}/x_all3 > {W}/x_all3.log 2>&1; tail -n 3 {W}/x_all3.log; CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/x_all3', t='x_all3')}", bg=True)
+p1 = sh("CUDA_VISIBLE_DEVICES=1 {S} --group all{a.sfx} --out {W}/x_all1 > {W}/x_all1.log 2>&1; tail -n 3 {W}/x_all1.log; CUDA_VISIBLE_DEVICES=1 {E.format(m=W + '/x_all1', t='x_all1')}", bg=True)
 p0.wait(); p1.wait()
 for f in sorted(os.listdir("{W}")):
     if f.endswith(".eval.json"): print("RESJSON", f, json.dumps(json.load(open("{W}/" + f))), flush=True)
@@ -39,13 +40,13 @@ def sh(c, bg=False):
 sh("pip install -q -U 'transformers>=5.24' || true")
 sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
-p0 = sh("CUDA_VISIBLE_DEVICES=0 {S} --group reading --out {X[0]} > {W}/x_reading.log 2>&1 && CUDA_VISIBLE_DEVICES=0 {S} --group common --out {X[2]} > {W}/x_common.log 2>&1", bg=True)
-p1 = sh("CUDA_VISIBLE_DEVICES=1 {S} --group knowledge --out {X[1]} > {W}/x_knowledge.log 2>&1", bg=True)
+p0 = sh("CUDA_VISIBLE_DEVICES=0 {S} --group reading{a.sfx} --out {X[0]} > {W}/x_reading.log 2>&1 && CUDA_VISIBLE_DEVICES=0 {S} --group common{a.sfx} --out {X[2]} > {W}/x_common.log 2>&1", bg=True)
+p1 = sh("CUDA_VISIBLE_DEVICES=1 {S} --group knowledge{a.sfx} --out {X[1]} > {W}/x_knowledge.log 2>&1", bg=True)
 p0.wait(); p1.wait(); sh("tail -n 4 {W}/x_*.log")
 M = "{",".join(X)}"
 torch.save({{"e2d_btx": True, "members": M.split(","), "top_k": 3}}, "{W}/btx_mean.pt")
 torch.save({{"e2d_btx": True, "members": M.split(","), "soup": True}}, "{W}/soup.pt")
-p0 = sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --btx {{M}} --group all --top_k 2 --steps {a.router_steps} --out {W}/btx > {W}/btx.log 2>&1; tail -n 3 {W}/btx.log; CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/btx.pt', t='btx')}", bg=True)
+p0 = sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --btx {{M}} --group all{a.sfx} --top_k 2 --steps {a.router_steps} --out {W}/btx > {W}/btx.log 2>&1; tail -n 3 {W}/btx.log; CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/btx.pt', t='btx')}", bg=True)
 p1 = sh("; ".join("CUDA_VISIBLE_DEVICES=1 " + c for c in ["{E.format(m=X[0], t='x_reading')}", "{E.format(m=X[1], t='x_knowledge')}", "{E.format(m=X[2], t='x_common')}"]), bg=True)
 p0.wait(); p1.wait()
 p0 = sh("CUDA_VISIBLE_DEVICES=0 {E.format(m=W + '/btx_mean.pt', t='btx_mean')}", bg=True)

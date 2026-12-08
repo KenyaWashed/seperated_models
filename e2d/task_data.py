@@ -2,7 +2,15 @@
 only; evaluation uses validation/test). Each example is (context, [continuations], gold index)."""
 import random, re
 
-GROUPS = {"reading": ["boolq"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"], "common": ["winogrande", "hellaswag"]}
+GROUPS = {"reading": ["boolq"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"], "common": ["winogrande", "hellaswag"],
+          # held-out ("_x") groups: NO evaluated benchmark (nor mmlu_aux, which contains ARC/OBQA/RACE) in training
+          "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"]}
+
+
+def group_names(g):
+    """'all' -> the in-distribution groups, 'all_x' -> the held-out groups, else one group."""
+    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k.endswith("_x") == (sfx == "_x")), [])
+    return GROUPS[g]
 
 
 def _hs_pre(s): return re.sub(r"\[.*?\]", "", s.strip().replace(" [title]", ". ")).replace("  ", " ")
@@ -39,6 +47,20 @@ def load(name, limit=None):
         for ex in load_dataset("Rowan/hellaswag", split="train"):
             ctx = _hs_pre(ex["activity_label"] + ": " + ex["ctx_a"] + " " + ex["ctx_b"].capitalize())
             out.append((ctx, [" " + _hs_pre(e) for e in ex["endings"]], int(ex["label"])))
+    elif name == "race":
+        for ex in load_dataset("ehovy/race", "all", split="train"):
+            out.append((f"{ex['article']}\nQuestion: {ex['question']}\nAnswer:", [" " + o for o in ex["options"]], "ABCD".index(ex["answer"])))
+    elif name == "qasc":
+        for ex in load_dataset("allenai/qasc", split="train"):
+            if ex["answerKey"] not in ex["choices"]["label"]: continue
+            out.append((f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"])))
+    elif name == "csqa":
+        for ex in load_dataset("tau/commonsense_qa", split="train"):
+            if ex["answerKey"] not in ex["choices"]["label"]: continue
+            out.append((f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"])))
+    elif name == "siqa":
+        for ex in load_dataset("allenai/social_i_qa", split="train"):
+            out.append((f"{ex['context']}\nQuestion: {ex['question']}\nAnswer:", [" " + ex[k] for k in ("answerA", "answerB", "answerC")], int(ex["label"]) - 1))
     random.Random(0).shuffle(out)
     return out[:limit] if limit else out
 
@@ -52,7 +74,11 @@ def as_pairs(ex):
 
 def mixture(names, seed=0, per_task_cap=None):
     """Round-robin over tasks so small tasks are not drowned (each task cycles independently)."""
-    data = {n: load(n, per_task_cap) for n in names}; rng = random.Random(seed); idx = {n: 0 for n in names}
+    data = {}
+    for n in names:  # a dataset that fails to load (e.g. a script-based repo) is skipped, not fatal
+        try: data[n] = load(n, per_task_cap); print("task", n, len(data[n]), flush=True)
+        except Exception as ex: print("SKIP task", n, repr(ex)[:200], flush=True)
+    names = [n for n in names if data.get(n)]; rng = random.Random(seed); idx = {n: 0 for n in names}
     while True:
         n = rng.choice(names); D = data[n]; ex = D[idx[n] % len(D)]; idx[n] += 1
         yield n, ex

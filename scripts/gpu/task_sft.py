@@ -8,7 +8,7 @@ quantity evaluate.py ranks), plus the LM loss of the gold continuation."""
 import argparse, json, math, os, sys, time
 import torch, torch.nn.functional as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-from e2d.task_data import GROUPS, mixture, as_pairs
+from e2d.task_data import GROUPS, group_names, mixture, as_pairs
 
 p = argparse.ArgumentParser()
 p.add_argument("--base", default="Qwen/Qwen2.5-0.5B"); p.add_argument("--group", default="reading")
@@ -33,7 +33,7 @@ params = [q for q in m.parameters() if q.requires_grad]
 print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() for q in m.parameters()) / 1e6:.1f}M", flush=True)
 opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95))
 scaler = torch.amp.GradScaler("cuda", enabled=dev == "cuda")
-names = sum(GROUPS.values(), []) if a.group == "all" else GROUPS[a.group]
+names = group_names(a.group)
 it = mixture(names, per_task_cap=a.cap); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
 
 
