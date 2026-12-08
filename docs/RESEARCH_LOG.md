@@ -1167,3 +1167,9 @@ reading-weighted [1, .5, .5]: 50.6/73.0/63.8/83.4/42.6/51.8 = 60.9.
 falls monotonically with lam (50.2 -> 39.4) and HellaSwag too: the task vectors carry interference on MMLU. Still short
 of HRM on BoolQ (86.2) and MMLU (53.8). Next (CPU): Qwen3-0.6B post-trained model itself and its task vector added
 (e2d-q3ta-c); lam 0.4 and knowledge-damped [.5,.3,.5] (e2d-q3ta-d). GPU (after quota reset): MMLU expert, longer BoolQ.
+
+## Kaggle s105/s106: seeds 1-2 of the core d=32 K=8 equal-FLOP table — joint lead holds but HALVES
+seed 0/1/2: MoE joint 1.762/1.785/1.768 = **1.772 +- 0.012**; BTX 1.816/1.789/1.788 = **1.798 +- 0.016**;
+single 2.102/2.112/2.099 = 2.104 +- 0.007; E2D hier (frozen IO) 2.198/2.166/2.186 = 2.183 +- 0.016.
+Paired BTX-MoE gap 0.054 / 0.004 / 0.020 = 0.026 +- 0.025: same sign every seed, but seed 0 overstated it 2x.
+Ordering MoE < BTX < single < E2D is stable. Papers: Table tab:when first row now mean +- sd; "costs 0.05" -> 0.026.
