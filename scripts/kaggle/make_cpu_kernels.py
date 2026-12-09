@@ -197,6 +197,9 @@ STAGES = {  # kernel -> (run name, args, methods)
     # seed 1 of the d=64 K=8 tie (seed 0: joint MoE 1.596, BTX@x40 shared 1.588)
     "e2d-s111": [("s111_moe_K8_seed1", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "moe_flop")],
     "e2d-s112": [("s112_btx_K8_seed1", "--K 8 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "btx@x40")],
+    # seed 1 of the only setting where composition wins (d=64 K=16; seed 0: MoE@0.2 1.586, BTX@x60 1.562, E2D 1.559/1.567)
+    "e2d-s113": [("s113_moe_K16_seed1", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "moe_flop@0.2")],
+    "e2d-s114": [("s114_btx_K16_seed1", "--K 16 --d 64 --h 2 --T 1500 --H 600 --shared_io --seed 1", "btx@x60")],
     "e2d-s101": [("s101_moe_K8_4x", "--K 8 --d 32 --h 1 --T 800 --H 300 --shared_io", "moe_flop@4,moe_flop@4@b8,moe_flop@4@b2")],
     "e2d-s42": [("s42_indep_K8", K8, "ens,heal_cross,topo_ring"), ("s42_boost_K8", K8 + " --boost", "ens,heal_cross,topo_ring")],
 }
