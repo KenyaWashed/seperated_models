@@ -1228,3 +1228,11 @@ Kaggle s115: R=16 and R=4. Question: does good communication close the 0.026 gap
 ## Kaggle s113/s114: seed 1 of d=64 K=16 — composition still ahead, by less
 joint MoE@20% 1.586 / 1.576 = 1.581 +- 0.007 (curve flat: 1.583 -> 1.576 over the last 4 evals); BTX@x60 1.562 / 1.577 =
 1.570 +- 0.011; E2D 1.559 / 1.567 = 1.563 +- 0.006. E2D - MoE = -0.018 (was -0.027 on seed 0). Papers updated.
+
+## Kaggle s115: DiLoCo outer optimizer during phase A (d=32 K=8, then BTX@x64) — NEGATIVE vs no communication
+R=16: ens 3.180, BTX init 3.48, **BTX 1.816**; R=4: ens 3.218, init 3.62, **BTX 1.839**.
+vs plain averaging 1.825 / 1.848 (DiLoCo +0.009 better), no communication 1.798 +- 0.016 (3 seeds), joint MoE 1.772.
+DiLoCo keeps more ensemble diversity than plain averaging (3.18 vs 3.24) but still does not beat no communication.
+With co-distillation (Stage 77, negative) this makes three communication channels (weights averaged, weights with an
+outer optimizer, logits) that do not help at this scale: consistent with the batch-size reading (workers buy batch,
+not steps). Not pursuing gossip (NoLoCo) here - the same argument predicts the same outcome at d=32; revisit at scale.
