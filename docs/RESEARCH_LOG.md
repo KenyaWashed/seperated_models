@@ -1224,3 +1224,7 @@ Kaggle s115: R=16 and R=4. Question: does good communication close the 0.026 gap
   topology/degree findings to communication during training -> next communication experiment after s115 (DiLoCo).
 - 2505.23725 MuLoCo: Muon as inner optimizer makes DiLoCo pseudo-gradients better as K grows.
 - 2612.03136 SPAR: router-free competition yields more specialised experts than jointly routed MoE.
+
+## Kaggle s113/s114: seed 1 of d=64 K=16 — composition still ahead, by less
+joint MoE@20% 1.586 / 1.576 = 1.581 +- 0.007 (curve flat: 1.583 -> 1.576 over the last 4 evals); BTX@x60 1.562 / 1.577 =
+1.570 +- 0.011; E2D 1.559 / 1.567 = 1.563 +- 0.006. E2D - MoE = -0.018 (was -0.027 on seed 0). Papers updated.
