@@ -1197,3 +1197,7 @@ by merging; needs a GPU-trained MMLU expert (e2d-sft-q3b, after the quota reset)
 d=32 K=8: joint MoE **2.098**, BTX 2.194, single 2.433, E2D hier (frozen IO) 2.599. Same order as CPython
 (1.772 / 1.798 / 2.104 / 2.183); the joint lead over BTX is larger (0.096 vs 0.026), consistent with the repetition
 story (little repetition -> joint training wins more). Added as a row of tab:when.
+
+## Kaggle s111/s112: seed 1 of the d=64 K=8 tie — still a tie
+joint MoE 1.596 / 1.573 = 1.585 +- 0.016; BTX@x40 (shared IO) 1.588 / 1.576 = 1.582 +- 0.008; paired BTX-MoE -0.008 / +0.003.
+At d=64 independent training + upcycling matches joint training (vs a consistent joint lead of 0.026 at d=32).

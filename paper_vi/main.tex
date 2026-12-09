@@ -487,7 +487,7 @@ Nếu so ở cùng \emph{thời gian thực}, mô hình nhỏ chỉ chạy đư�
 Bảng~\ref{tab:when} tổng hợp các so sánh cùng FLOPs. Huấn luyện chung cùng kiến trúc là chuẩn để vượt; ghép mô hình hòa khi lần chạy chung bão hòa, và chỉ thắng ở thiết lập lớn nhất chúng tôi chạy được ($d=64$, $K=16$). Thứ tự này lặp lại trên corpus thứ hai (52\,MB TeX, khoảng hai epoch cho lần chạy chung), nơi MoE chung hơn BTX tới 0.096 bpb, đúng như dự đoán khi dữ liệu không bị lặp.
 
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Khi nào ghép các chuyên gia huấn luyện độc lập có lợi? bpb trên tập val, cùng FLOPs (thấp hơn là tốt hơn). Joint MoE: chính MoE top-2 mà BTX tạo ra nhưng huấn luyện chung từ đầu; single: một mô hình cỡ chuyên gia huấn luyện với toàn bộ ngân sách. $^a$toàn bộ ngân sách. $^b$20\% ngân sách, đường cong đã phẳng. Hàng đầu: trung bình $\pm$ độ lệch chuẩn qua ba seed; các hàng khác: một seed (độ lệch giữa các seed khoảng 0.01--0.02).}\label{tab:when}
+\caption{Khi nào ghép các chuyên gia huấn luyện độc lập có lợi? bpb trên tập val, cùng FLOPs (thấp hơn là tốt hơn). Joint MoE: chính MoE top-2 mà BTX tạo ra nhưng huấn luyện chung từ đầu; single: một mô hình cỡ chuyên gia huấn luyện với toàn bộ ngân sách. $^a$toàn bộ ngân sách. $^b$20\% ngân sách, đường cong đã phẳng. Số có $\pm$: trung bình $\pm$ độ lệch chuẩn qua ba seed ($d=32$) hoặc hai seed ($d=64$); các số khác: một seed (độ lệch giữa các seed khoảng 0.01--0.02).}\label{tab:when}
 \begin{tabular}{lccccc}\toprule
 thiết lập & joint MoE & BTX & \E{} & single & better \\\midrule
 $d{=}32$, $K{=}8$, full corpus (10 ep.) & \textbf{1.772}$\pm$.012 & 1.798$\pm$.016 & 2.183$\pm$.016 & 2.104$\pm$.007 & joint \\
@@ -495,7 +495,7 @@ $d{=}32$, $K{=}8$, TeX corpus (2 ep.) & \textbf{2.098} & 2.194 & 2.599 & 2.433 &
 $d{=}32$, $K{=}16$, $\frac14$ budget & \textbf{1.742} & 1.782 & 1.968$^a$ & 2.043$^a$ & joint \\
 $d{=}32$, $K{=}8$, $\frac14$ corpus (32 ep.) & 1.916 & \textbf{1.912} & -- & -- & tie \\
 $d{=}32$, $K{=}8$, $\frac18$ corpus, best ckpt & \textbf{2.073} & 2.085 & -- & 2.200 & joint \\
-$d{=}64$, $K{=}8$ & 1.596 & \textbf{1.588} & 1.698 & 1.697 & tie \\
+$d{=}64$, $K{=}8$ & 1.585$\pm$.016 & \textbf{1.582}$\pm$.008 & 1.698 & 1.697 & tie \\
 $d{=}64$, $K{=}16$ & 1.586$^b$ & 1.562 & \textbf{1.559} & 1.657 & composition \\\bottomrule
 \end{tabular}\end{table}
 
