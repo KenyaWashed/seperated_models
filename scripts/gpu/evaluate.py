@@ -14,6 +14,7 @@ from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
+p.add_argument("--mmlu_n", type=int, default=0, help="MMLU: random sample (seed 0) of N test items over all 57 subjects instead of the first --limit (which covers only ~4 subjects)")
 a = p.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
 CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
@@ -166,7 +167,10 @@ def boolq():
 
 
 def mmlu():
-    D = _ds("cais/mmlu", "all", split="test")
+    if a.mmlu_n:
+        from datasets import load_dataset
+        D = load_dataset("cais/mmlu", "all", split="test").shuffle(seed=0); D = D.select(range(min(a.mmlu_n, len(D))))
+    else: D = _ds("cais/mmlu", "all", split="test")
     items = [(f"{ex['question'].strip()}\n" + "".join(f"{l}. {c}\n" for l, c in zip("ABCD", ex["choices"])) + "Answer:",
               [" A", " B", " C", " D"], ex["answer"]) for ex in D]
     return mc(items, "mmlu", norm=False)

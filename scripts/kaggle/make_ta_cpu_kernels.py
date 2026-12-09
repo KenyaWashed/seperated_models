@@ -9,7 +9,10 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-q3ta-c": [("qwen3_0.6b_post", None, ["Qwen/Qwen3-0.6B"]), ("ta0.5_post", 0.5, ["Qwen/Qwen3-0.6B"])],
         "e2d-q3ta-d": [("ta0.4", 0.4, []), ("ta_k", [0.5, 0.3, 0.5], [])],
         # interference-aware merges (recent model-merging literature): TSV-M (orthogonalised task singular vectors), TIES
-        "e2d-q3m-a": [("tsv1.0", 1.0, [], {"merge": "tsv"}), ("ties1.0", 1.0, [], {"merge": "ties", "ties_k": 0.2})]}
+        "e2d-q3m-a": [("tsv1.0", 1.0, [], {"merge": "tsv"}), ("ties1.0", 1.0, [], {"merge": "ties", "ties_k": 0.2})],
+        # MMLU on a random 2000-item sample over all subjects (--limit 500 covers only the first ~4 subjects)
+        "e2d-mmlu-s": [(n, l, e, {"_tasks": "mmlu", "_ev": "--limit 0 --mmlu_n 2000"}) for n, l, e in
+                       [("ta0.5", 0.5, []), ("hrm", None, ["sapientinc/HRM-Text-1B"]), ("q3base", None, ["Qwen/Qwen3-0.6B-Base"])]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
@@ -23,10 +26,10 @@ os.chdir("/kaggle/tmp_e2d"); W = "/kaggle/working"
 P = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/x_reading/config.json", recursive=True)[0])); print("src", P, flush=True)
 M = [P + "/x_reading", P + "/x_knowledge", P + "/x_common"]
 for t, lam, extra, *kw in {jobs!r}:
-    kw = kw[0] if kw else {{}}
+    kw = dict(kw[0]) if kw else {{}}; tasks = kw.pop("_tasks", "{T}"); ev = kw.pop("_ev", "--limit {a.limit}")
     if lam is None: target = extra[0]
     else: torch.save(dict(e2d_btx=True, members=M + extra, ta_base="{B}", lam=lam, **kw), f"{{W}}/{{t}}.pt"); target = f"{{W}}/{{t}}.pt"
-    sh(f"python scripts/gpu/evaluate.py {{target}} --limit {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json")
+    sh(f"python scripts/gpu/evaluate.py {{target}} {{ev}} --tasks {{tasks}} --out {{W}}/{{t}}.eval.json")
     try: print("RESJSON", t, json.dumps(json.load(open(f"{{W}}/{{t}}.eval.json"))), flush=True)
     except Exception as ex: print("NORES", t, ex, flush=True)
     if lam is not None: os.remove(f"{{W}}/{{t}}.pt")
