@@ -7,7 +7,9 @@ a = p.parse_args(); B = "Qwen/Qwen3-0.6B-Base"; T = "arc_challenge,arc_easy,wino
 # (name, lam, extra members): lam None = evaluate the extra member itself (a plain HF model)
 JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": [("ta1.0", 1.0, []), ("ta_r", [1.0, 0.5, 0.5], [])],
         "e2d-q3ta-c": [("qwen3_0.6b_post", None, ["Qwen/Qwen3-0.6B"]), ("ta0.5_post", 0.5, ["Qwen/Qwen3-0.6B"])],
-        "e2d-q3ta-d": [("ta0.4", 0.4, []), ("ta_k", [0.5, 0.3, 0.5], [])]}
+        "e2d-q3ta-d": [("ta0.4", 0.4, []), ("ta_k", [0.5, 0.3, 0.5], [])],
+        # interference-aware merges (recent model-merging literature): TSV-M (orthogonalised task singular vectors), TIES
+        "e2d-q3m-a": [("tsv1.0", 1.0, [], {"merge": "tsv"}), ("ties1.0", 1.0, [], {"merge": "ties", "ties_k": 0.2})]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
@@ -20,9 +22,10 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d"); W = "/kaggle/working"
 P = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/x_reading/config.json", recursive=True)[0])); print("src", P, flush=True)
 M = [P + "/x_reading", P + "/x_knowledge", P + "/x_common"]
-for t, lam, extra in {jobs!r}:
+for t, lam, extra, *kw in {jobs!r}:
+    kw = kw[0] if kw else {{}}
     if lam is None: target = extra[0]
-    else: torch.save(dict(e2d_btx=True, members=M + extra, ta_base="{B}", lam=lam), f"{{W}}/{{t}}.pt"); target = f"{{W}}/{{t}}.pt"
+    else: torch.save(dict(e2d_btx=True, members=M + extra, ta_base="{B}", lam=lam, **kw), f"{{W}}/{{t}}.pt"); target = f"{{W}}/{{t}}.pt"
     sh(f"python scripts/gpu/evaluate.py {{target}} --limit {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json")
     try: print("RESJSON", t, json.dumps(json.load(open(f"{{W}}/{{t}}.eval.json"))), flush=True)
     except Exception as ex: print("NORES", t, ex, flush=True)

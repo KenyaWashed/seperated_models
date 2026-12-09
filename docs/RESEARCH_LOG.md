@@ -1209,3 +1209,18 @@ Nesterov optimizer (lr 0.7, momentum 0.9), which is known to approach synchronou
 Implemented as --outer_lr/--outer_mom on top of --sync (first round = plain average; FFNs stay private, then BTX).
 Kaggle s115: R=16 and R=4. Question: does good communication close the 0.026 gap between independent experts + BTX
 (1.798) and the jointly trained MoE (1.772)?
+
+## Literature scan (Dec 9, Hugging Face Papers / ex-PwC) — what to absorb
+- 2611.04108 CUSD "Separating Common and Unique Directions for Model Merging": task vectors = low-dispersion common bulk
+  + high-energy task-specific tail; merge the common part, keep unique residuals. Relevant to our MMLU interference
+  under task arithmetic (MMLU falls 50.2 -> 39.4 as lam grows). -> tried first via the established data-free
+  interference-aware merges TSV-M (orthogonalised task singular vectors) and TIES (Kaggle e2d-q3m-a, CPU).
+- 2604.18473 BAR "Train Separately, Merge Together" (7B): independent domain experts (own SFT/RL) + MoE router, linear
+  update cost - the same recipe as our HRM line; cite in related work.
+- 2606.01717 MERIT: split an instruction mixture along gradient-conflict PCA axes, train parts independently, merge once;
+  merging = curvature-weighted variance reduction. -> for the next GPU round: choose expert data splits by gradient
+  conflict instead of by task family.
+- 2506.10911 NoLoCo: no all-reduce; replicas average with a random partner (gossip) + outer momentum. Connects our
+  topology/degree findings to communication during training -> next communication experiment after s115 (DiLoCo).
+- 2505.23725 MuLoCo: Muon as inner optimizer makes DiLoCo pseudo-gradients better as K grows.
+- 2612.03136 SPAR: router-free competition yields more specialised experts than jointly routed MoE.

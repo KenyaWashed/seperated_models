@@ -19,16 +19,45 @@ class MoEMLP(nn.Module):
         return sum(w[..., j:j + 1] * e(x) for j, e in enumerate(self.experts))
 
 
-def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None):
+def _ties(taus, k=0.2):
+    """TIES-merging (Yadav et al. 2023): trim each task vector to its top-k magnitudes, elect the sign by total mass,
+    average only the entries that agree with it."""
+    tr = []
+    for t in taus:
+        f = t.flatten(); n = max(1, int(k * f.numel())); th = f.abs().kthvalue(f.numel() - n + 1).values
+        tr.append(t * (t.abs() >= th))
+    T = torch.stack(tr); sg = torch.sign(T.sum(0)); agree = (torch.sign(T) == sg) & (T != 0)
+    return (T * agree).sum(0) / agree.sum(0).clamp(min=1)
+
+
+def _tsv(taus):
+    """Task-Singular-Vector merge (Gargiulo et al. 2025): keep each task's top 1/N singular directions, then
+    orthogonalise the concatenated bases (U, V) to remove interference; 1-D tensors are averaged."""
+    if taus[0].dim() != 2: return sum(taus) / len(taus)
+    N = len(taus); r = max(1, min(taus[0].shape) // N); Us, Ss, Vs = [], [], []
+    for t in taus:
+        U, S, Vh = torch.linalg.svd(t, full_matrices=False); Us.append(U[:, :r]); Ss.append(S[:r]); Vs.append(Vh[:r].T)
+    U, S, V = torch.cat(Us, 1), torch.cat(Ss), torch.cat(Vs, 1)
+    P, _, Qh = torch.linalg.svd(U, full_matrices=False); Uo = P @ Qh
+    P, _, Qh = torch.linalg.svd(V, full_matrices=False); Vo = P @ Qh
+    return (Uo * S) @ Vo.T
+
+
+def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None, merge="ta", ties_k=0.2):
     """ta_base + lam: TASK ARITHMETIC, one dense model theta = base + sum_i lam_i (theta_i - base) (lam scalar or list;
     lam = 1/N is the plain soup). Otherwise BTX (or the soup with soup_mlp=True)."""
     from transformers import AutoModelForCausalLM
     ms = [AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in names]
     if ta_base is not None:
         b = AutoModelForCausalLM.from_pretrained(ta_base, dtype=dtype); sb = b.state_dict(); sds = [m.state_dict() for m in ms]
-        ls = lam if isinstance(lam, (list, tuple)) else [lam] * len(ms)
-        b.load_state_dict({k: (sb[k].float() + sum(l_ * (sd[k].float() - sb[k].float()) for l_, sd in zip(ls, sds))).to(dtype) for k in sb})
-        return b
+        ls = lam if isinstance(lam, (list, tuple)) else [lam] * len(ms); new = {}
+        for k in sb:
+            taus = [sd[k].float() - sb[k].float() for sd in sds]
+            if merge == "ties": d = ls[0] * _ties(taus, ties_k)
+            elif merge == "tsv": d = ls[0] * _tsv(taus)
+            else: d = sum(l_ * t for l_, t in zip(ls, taus))
+            new[k] = (sb[k].float() + d).to(dtype)
+        b.load_state_dict(new); return b
     mlps0 = [copy.deepcopy(l.mlp) for l in ms[0].model.layers]  # member 0's own MLPs, before averaging overwrites them
     base = ms[0]; sds = [m.state_dict() for m in ms]
     avg = {k: sum(sd[k].float() for sd in sds).div(len(sds)).to(dtype) for k in sds[0]}
