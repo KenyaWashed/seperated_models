@@ -1236,3 +1236,9 @@ DiLoCo keeps more ensemble diversity than plain averaging (3.18 vs 3.24) but sti
 With co-distillation (Stage 77, negative) this makes three communication channels (weights averaged, weights with an
 outer optimizer, logits) that do not help at this scale: consistent with the batch-size reading (workers buy batch,
 not steps). Not pursuing gossip (NoLoCo) here - the same argument predicts the same outcome at d=32; revisit at scale.
+
+### HRM line: interference-aware merges (e2d-q3m-a, CPU, Dec 9)
+TIES (k=0.2, lam 1.0): 57.4 / 82.0 / 65.6 / 83.6 / 49.0 / 50.0 = 64.6. TSV-M: 59.2 / 81.4 / 65.6 / 83.6 / 49.2 / 48.0 = 64.5.
+Both below task arithmetic lam=0.5 (65.1) and no MMLU gain. Diagnosis: no expert beats the base on MMLU (48.4), so the
+merge cap is ~50; BoolQ/MMLU need new knowledge (MMLU expert, continual pre-training), not a better merge rule.
+Next: e2d-sft-q3b (BoolQ 3000-step expert + MMLU expert) when the Kaggle GPU quota resets (~Dec 12).
