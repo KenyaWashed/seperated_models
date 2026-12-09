@@ -29,6 +29,8 @@ p.add_argument("--freeze_emb", action="store_true", help="control for --shared_i
 p.add_argument("--emb_std", type=float, default=0.0, help="re-init the experts' token embedding with this std (0 = default 0.02)")
 p.add_argument("--freeze_head", action="store_true", help="freeze each expert's head at a random init of std d^-1/2 (fixed OUTPUT interface)")
 p.add_argument("--orth_io", action="store_true", help="frozen IO whose embeddings (and heads, with --freeze_head) are JOINTLY orthogonal across experts: the merged interface has no redundant directions")
+p.add_argument("--outer_lr", type=float, default=1.0, help="DiLoCo-style outer optimizer for --sync: the averaged worker update (global - mean) is applied with this lr and Nesterov momentum --outer_mom (1.0 / 0 = plain averaging). First round = plain average (workers may start from different inits)")
+p.add_argument("--outer_mom", type=float, default=0.0)
 p.add_argument("--sync", type=int, default=0, help="COMMUNICATION during phase A: R rounds; at each round boundary every expert replaces its NON-FFN weights (attention, norms, head; not fc/pr) by the average over experts (file barrier). FFNs stay private, optimizer state kept (local-SGD style). R=0: independent (BTX)")
 p.add_argument("--tether", type=float, default=0.0, help="each phase-A step, pull every NON-MLP weight towards the (shared) init: p <- p + tether*(p0 - p). Keeps attention/norms averageable for BTX while FFNs specialise; needs no communication")
 p.add_argument("--shared_io", action="store_true", help="same_init + FREEZE the shared token embedding in phase A: experts speak one residual 'language'")
@@ -76,6 +78,7 @@ def worker(k, rnd=0):
         train(Boost(), D, a.T, bs=a.bs, lr=a.lr, warm=50, params=list(m.parameters()))
     else:
         tp = [(q_, q_.detach().clone()) for n_, q_ in m.named_parameters() if q_.requires_grad and ".fc." not in n_ and ".pr." not in n_] if a.tether else []
+        OUTER = {}  # DiLoCo outer state per shared parameter: [global weights, momentum]
         def on_step(st):
             with torch.no_grad():
                 for q_, q0 in tp: q_.lerp_(q0, a.tether)
@@ -88,7 +91,12 @@ def worker(k, rnd=0):
                 time.sleep(0.5); sd_ = [torch.load(x_) for x_ in fs]
                 with torch.no_grad():
                     for n_, q_ in m.named_parameters():
-                        if n_ in sd_[0]: q_.copy_(sum(d_[n_] for d_ in sd_) / a.K)
+                        if n_ not in sd_[0]: continue
+                        avg_ = sum(d_[n_] for d_ in sd_) / a.K
+                        if (a.outer_lr == 1.0 and a.outer_mom == 0) or n_ not in OUTER:  # plain average (and DiLoCo round 1)
+                            OUTER[n_] = [avg_.clone(), torch.zeros_like(avg_)]; q_.copy_(avg_); continue
+                        g_, mo_ = OUTER[n_]; dl_ = g_ - avg_  # outer gradient (identical in every worker)
+                        mo_.mul_(a.outer_mom).add_(dl_); g_.sub_(a.outer_lr * (dl_ + a.outer_mom * mo_)); q_.copy_(g_)
         train(m, D, a.T, bs=a.bs, lr=a.lr, warm=0 if a.seed_steps else 50, on_step=on_step if (a.snap or a.tether or a.sync) else None)
     torch.save(m.state_dict(), f"{OUT}/small{k}.pt")
 

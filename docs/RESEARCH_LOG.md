@@ -1201,3 +1201,11 @@ story (little repetition -> joint training wins more). Added as a row of tab:whe
 ## Kaggle s111/s112: seed 1 of the d=64 K=8 tie — still a tie
 joint MoE 1.596 / 1.573 = 1.585 +- 0.016; BTX@x40 (shared IO) 1.588 / 1.576 = 1.582 +- 0.008; paired BTX-MoE -0.008 / +0.003.
 At d=64 independent training + upcycling matches joint training (vs a consistent joint lead of 0.026 at d=32).
+
+## NEW DIRECTION (Dec 9): better communication between the small models — DiLoCo-style outer optimizer
+Plain weight averaging of the shared (non-FFN) weights during phase A did not help (R=4/16/64: 1.848/1.825/1.848 vs
+1.816 without communication). DiLoCo (Douillard et al. 2023) instead applies the averaged worker DELTA with an outer
+Nesterov optimizer (lr 0.7, momentum 0.9), which is known to approach synchronous training with rare communication.
+Implemented as --outer_lr/--outer_mom on top of --sync (first round = plain average; FFNs stay private, then BTX).
+Kaggle s115: R=16 and R=4. Question: does good communication close the 0.026 gap between independent experts + BTX
+(1.798) and the jointly trained MoE (1.772)?
