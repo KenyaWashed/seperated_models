@@ -1257,3 +1257,10 @@ merge operator for the HRM line. What we take:
 3. Neuron-as-token tokenisation matches E2D's neuron-level block layout; they learn permutation symmetry implicitly,
    which our exact merge never needs (block-diagonal, no alignment).
 Also: one-page project site for E2D in docs/site/index.html (published as a private artifact).
+
+### HRM line: MMLU on a random sample over all 57 subjects (e2d-mmlu-s, CPU, Dec 10)
+--limit 500 takes the first 500 test items (abstract algebra, anatomy, astronomy, business ethics). On a seed-0 random
+2000-item sample, task arithmetic lam=0.5 scores 50.3 (vs 49.2 on the first 500). HRM-Text-1B did not finish 2000 items
+in the remaining ~10 h on CPU (prefix-LM scoring is slow), so the kernel hit the 12 h limit. Follow-ups pushed:
+e2d-mmlu-h (HRM, first 500 of the same shuffle) and e2d-mmlu-q (ta0.5 and base on 500; base on 2000) for a paired
+comparison.
