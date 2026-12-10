@@ -1242,3 +1242,18 @@ TIES (k=0.2, lam 1.0): 57.4 / 82.0 / 65.6 / 83.6 / 49.0 / 50.0 = 64.6. TSV-M: 59
 Both below task arithmetic lam=0.5 (65.1) and no MMLU gain. Diagnosis: no expert beats the base on MMLU (48.4), so the
 merge cap is ~50; BoolQ/MMLU need new knowledge (MMLU expert, continual pre-training), not a better merge rule.
 Next: e2d-sft-q3b (BoolQ 3000-step expert + MMLU expert) when the Kaggle GPU quota resets (~Dec 12).
+
+### Literature: Theta (Weight Space Labs, Dec 8 2026; weightspacelabs.ai/theta)
+3B transformer VAE over weights: each neuron's incoming weights cut into 256-weight tokens, [row,col] sinusoids +
+LAPE (text embedding of tensor name+shape) as position, 128-d latent per token (2x compression), AdaLN text
+conditioning, trained on 50k curated HF models. Reconstruction is lossy (ResNet-50 76.3 -> 60.4, 67.4 after 10 latent
+refinement steps), so decoding a Qwen3 merge through it would cost far more MMLU than we need to gain: not usable as a
+merge operator for the HRM line. What we take:
+1. "Latent refinement": a few gradient steps in a low-dimensional space recover most of the loss. Our analogue is to
+   learn the merge coefficients themselves (per layer x per expert lambda, ~84 scalars for 28 layers x 3 experts) on
+   held-out train data instead of one global lambda (AdaMerging-style). Next HRM experiment once a GPU is available.
+2. Weights as a modality / model atlas: embedding HF fine-tunes of the same base to retrieve extra task vectors
+   (e.g. knowledge experts for MMLU) is a retrieval idea worth keeping, but our earlier public-member composition failed.
+3. Neuron-as-token tokenisation matches E2D's neuron-level block layout; they learn permutation symmetry implicitly,
+   which our exact merge never needs (block-diagonal, no alignment).
+Also: one-page project site for E2D in docs/site/index.html (published as a private artifact).
