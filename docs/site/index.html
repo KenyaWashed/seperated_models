@@ -1,5 +1,5 @@
 <title>Ensemble to Dense</title>
-<meta name="claude:search" content="A one-page research release for E2D, a method that composes independently trained small language models into one dense network and treats the wiring between them as architecture. It reads like a project page for a paper: title and authors, headline figures, a benchmark comparison with HRM-Text-1B drawn as dumbbells, a block-matrix diagram of the merge, charts of when joint training wins, and a citation block.">
+<meta name="claude:search" content="A one-page research release for E2D, a method that composes independently trained small language models into one dense network and treats the wiring between them as architecture. It reads like a project page for a paper: title and authors, headline figures, a benchmark comparison with HRM-Text-1B drawn as dumbbells, a block-matrix diagram of the merge, charts of when joint training wins, and a citation block. A live section lists the experiments running now and a short changelog, and the headline numbers update as results arrive.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -64,6 +64,23 @@ td.w{color:var(--acc);font-weight:600}
 .toc a{text-decoration:none}
 pre{background:var(--soft);border-radius:8px;padding:16px;font-size:13px;overflow-x:auto;line-height:1.5}
 .neg{color:var(--bad)}
+.livehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:12px}
+.livehead h2{margin:0}
+.pulse{font-size:14px;color:var(--mut)}
+.pulse::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+.upd{font-size:14px;color:var(--mut)}
+.runs,.log{list-style:none;margin:0;padding:0}
+.runs li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.runs b{display:block;font-weight:600}
+.runs span,.log span{font-size:15px;color:var(--mut)}
+.st{font-size:13px;font-weight:600;border-radius:4px;padding:2px 8px;align-self:start;text-align:center;background:var(--soft)}
+.st-running{background:var(--acc);color:var(--bg)}
+.st-done{color:var(--acc)}
+.log li{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.log time{font-size:14px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.log span{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.pulse::before{animation:pl 2s ease-in-out infinite}}
+@keyframes pl{50%{opacity:.25}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bench .row{grid-template-columns:5.6em minmax(0,1fr) 3.8em}}
 </style>
 
@@ -75,18 +92,26 @@ pre{background:var(--soft);border-radius:8px;padding:16px;font-size:13px;overflo
       <p class="authors">Tran Duy Khang <span>· independent research · December 2026</span></p>
       <div class="links"><a href="https://github.com/KenyaWashed/seperated_models">Code on GitHub</a><a href="https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/paper/main.pdf">Paper (PDF)</a><a href="https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/REPRODUCE.md">Reproduce</a></div>
       <div class="stats">
-        <div class="stat"><b>65.1</b><span>mean of 6 tasks, 0.6B merge</span></div>
+        <div class="stat"><b id="s-mean">65.1</b><span>mean of 6 tasks, best merge</span></div>
         <div class="stat"><b>58.4</b><span>HRM-Text-1B, same protocol</span></div>
-        <div class="stat"><b>4 / 6</b><span>tasks ahead</span></div>
-        <div class="stat"><b>0.50×</b><span>parameters (596M vs 1.18B)</span></div>
+        <div class="stat"><b id="s-wins">4 / 6</b><span>tasks ahead</span></div>
+        <div class="stat"><b id="s-par">0.50×</b><span id="s-parl">parameters (596M vs 1.18B)</span></div>
       </div>
     </div>
     <div class="panel bench" id="bench">
-      <h3>Six tasks, HRM-Text-1B vs our merge</h3>
-      <div class="key"><span><i style="background:var(--ref)"></i>HRM-Text-1B</span><span><i style="background:var(--acc)"></i>Qwen3-0.6B experts, task arithmetic</span></div>
+      <h3>Six tasks, HRM-Text-1B vs our best merge</h3>
+      <div class="key"><span><i style="background:var(--ref)"></i>HRM-Text-1B</span><span><i style="background:var(--acc)"></i><span id="bestname">Qwen3-0.6B experts, task arithmetic</span></span></div>
       <div id="rows"></div>
-      <p class="cap">Zero-shot log-likelihood, first 500 examples per task. Still behind on BoolQ and MMLU, so not yet a full win.</p>
+      <p class="cap">Zero-shot log-likelihood, first 500 examples per task. <span id="verdict"></span></p>
     </div>
+  </div>
+</div></section>
+
+<section class="band" id="now" style="padding-top:0"><div class="wrap">
+  <div class="livehead"><h2>Now running</h2><span class="pulse" id="live">Showing the numbers as of the last publish.</span><span class="upd" id="upd"></span></div>
+  <div class="split">
+    <ul class="runs" id="runs"></ul>
+    <ul class="log" id="log"></ul>
   </div>
 </div></section>
 
@@ -162,16 +187,47 @@ pre{background:var(--soft);border-radius:8px;padding:16px;font-size:13px;overflo
 
 <script>
 {
-const T=["ARC-C","ARC-E","WinoGrande","BoolQ","MMLU","HellaSwag"],H=[44.2,70.0,54.2,86.2,53.8,42.0],O=[58.4,81.4,66.0,83.4,49.2,52.2];
-const lo=35,hi=90,px=v=>((v-lo)/(hi-lo)*100).toFixed(2)+"%";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const x=Number(v);return Number.isFinite(x)?x:NaN};
+const T=["ARC-C","ARC-E","WinoGrande","BoolQ","MMLU","HellaSwag"],H=[44.2,70.0,54.2,86.2,53.8,42.0];
+const DEF={updated:"2026-12-10",best:{name:"Qwen3-0.6B experts, task arithmetic",params:"0.60B",scores:[58.4,81.4,66.0,83.4,49.2,52.2]},
+models:[["HRM-Text-1B","1.18B","58.4","86.2","53.8"],["Qwen3-0.6B-Base","0.60B","55.6","72.4","48.4"],["Experts, soup","0.60B","63.9","80.6","50.2"],["Experts, BTX top-2","1.12B","64.1","81.6","50.8"],["Experts, TIES","0.60B","64.6","83.6","49.0"],["Experts, task arithmetic","0.60B","65.1","83.4","49.2"]],
+runs:[{name:"MMLU on 2,000 questions, all 57 subjects",where:"Kaggle CPU",status:"running",note:"task arithmetic vs HRM-Text-1B vs base"},{name:"BoolQ and MMLU experts, 4-expert merges",where:"Colab T4 or Kaggle GPU",status:"queued",note:"GPU quota resets Dec 12"},{name:"Learned per-layer merge weights",where:"GPU",status:"planned",note:"idea from Theta's latent refinement"}],
+log:[{date:"2026-12-09",text:"TIES 64.6 and TSV-M 64.5: no MMLU gain over task arithmetic."},{date:"2026-12-08",text:"Task arithmetic λ = 0.5 reaches 65.1 with one 0.6B model."}]};
+const lo=35,hi=92,px=v=>((Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*100).toFixed(2)+"%";
+function render(S){
+const O=(S.best&&Array.isArray(S.best.scores)?S.best.scores:DEF.best.scores).map(num);
+const mean=O.reduce((a,b)=>a+b,0)/6,wins=O.filter((v,i)=>v>H[i]).length,P=num(String(S.best&&S.best.params||"0.60B").replace(/[^0-9.]/g,""));
 document.getElementById("rows").innerHTML=T.map((t,i)=>{const a=Math.min(H[i],O[i]),b=Math.max(H[i],O[i]),d=O[i]-H[i],c=d>=0?"var(--acc)":"var(--bad)";
 return `<div class="row"><div class="nm">${t}</div><div class="track"><div class="ln" style="left:${px(a)};width:calc(${px(b)} - ${px(a)});background:${c};opacity:.35"></div><div class="dot" style="left:${px(H[i])};background:var(--ref)"></div><div class="dot" style="left:${px(O[i])};background:${c}"></div></div><div class="dl" style="color:${c}">${d>=0?"+":"−"}${Math.abs(d).toFixed(1)}</div></div>`}).join("");
+document.getElementById("bestname").textContent=(S.best&&S.best.name)||DEF.best.name;
+document.getElementById("s-mean").textContent=mean.toFixed(1);
+document.getElementById("s-wins").textContent=wins+" / 6";
+document.getElementById("s-par").textContent=(P/1.18).toFixed(2)+"×";
+document.getElementById("s-parl").textContent=`parameters (${Math.round(P*1000)}M vs 1.18B)`;
+document.getElementById("verdict").textContent=wins===6&&P<1.18?"Ahead on all six tasks with fewer parameters.":`Behind on ${T.filter((t,i)=>O[i]<=H[i]).join(" and ")||"none"}, so not yet a full win.`;
+const M=Array.isArray(S.models)?S.models:DEF.models,bi=M.reduce((b,r,i)=>num(r[2])>num(M[b][2])?i:b,0);
+document.getElementById("tm").innerHTML=M.map((r,i)=>`<tr><td>${esc(r[0])}</td>${r.slice(1,5).map((v,j)=>`<td class="${i===bi&&j===1?"w":""}">${esc(v)}</td>`).join("")}</tr>`).join("");
+const R=Array.isArray(S.runs)?S.runs:[];
+document.getElementById("runs").innerHTML=R.length?R.map(r=>`<li><span class="st st-${esc(r.status)}">${esc(r.status)}</span><div><b>${esc(r.name)}</b><span>${esc(r.where)}${r.note?" · "+esc(r.note):""}</span></div></li>`).join(""):"<li><div><span>Nothing running.</span></div></li>";
+const L=Array.isArray(S.log)?S.log.slice(0,6):[];
+document.getElementById("log").innerHTML=L.map(l=>`<li><time>${esc(l.date)}</time><span>${esc(l.text)}</span></li>`).join("");
+document.getElementById("upd").textContent=S.updated?"Updated "+S.updated:"";
+}
+render(DEF);
+const live=document.getElementById("live");
+window.claude&&window.claude.use&&window.claude.use("db").then(db=>{
+  if(!db){live.textContent="Showing the numbers as of the last publish.";return}
+  live.textContent="Connecting to live results…";
+  const tm=setTimeout(()=>{live.textContent="Live results can't be reached yet; showing the last published numbers."},10000);
+  db.doc("live/state").onSnapshot(s=>{if(!s.metadata||!s.metadata.fromCache){clearTimeout(tm);live.textContent="Live: updates as experiments finish."}
+    if(s.exists){const d=s.data();render(Object.assign({},DEF,d))}},
+    e=>{clearTimeout(tm);live.textContent="Live results unavailable ("+(e&&e.code||"error")+"); showing the last published numbers."});
+}).catch(()=>{live.textContent="Showing the numbers as of the last publish."});
 
 const tw=[["d32, 8 experts (3 seeds)","1.772","1.798","2.183","2.104",1],["LaTeX corpus","2.098","2.194","2.599","2.433",1],["d32, 16 experts, ¼ budget","1.742","1.782","1.968","2.043",1],["¼ corpus","1.916","1.912","–","–",2],["⅛ corpus, best checkpoint","2.073","2.085","–","2.200",1],["d64, 8 experts (2 seeds)","1.585","1.582","1.698","1.697",2],["d64, 16 experts (2 seeds)","1.581","1.570","1.563","1.657",3]];
 document.getElementById("tw").innerHTML=tw.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,5).map((v,j)=>`<td class="${j+1===r[5]?"w":""}">${v}</td>`).join("")}</tr>`).join("");
 
-const tm=[["HRM-Text-1B","1.18B","58.4","86.2","53.8"],["Qwen3-0.6B-Base","0.60B","55.6","72.4","48.4"],["Experts, soup","0.60B","63.9","80.6","50.2"],["Experts, BTX top-2","1.12B","64.1","81.6","50.8"],["Experts, TIES","0.60B","64.6","83.6","49.0"],["Experts, task arithmetic","0.60B","65.1","83.4","49.2"]];
-document.getElementById("tm").innerHTML=tm.map((r,i)=>`<tr><td>${r[0]}</td>${r.slice(1).map((v,j)=>`<td class="${i===5&&j===1?"w":""}">${v}</td>`).join("")}</tr>`).join("");
 
 const G={ring:[[0,1],[1,2],[2,3],[3,0],[1,0],[2,1],[3,2],[0,3]],star:[[0,1],[0,2],[0,3],[1,0],[2,0],[3,0]],none:[],"all-to-all":"all"};
 let cur="ring";const mat=document.getElementById("mat");
