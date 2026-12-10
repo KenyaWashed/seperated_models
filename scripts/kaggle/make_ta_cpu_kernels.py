@@ -17,7 +17,13 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-mmlu-h": [("hrm_n500", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "mmlu", "_ev": "--limit 0 --mmlu_n 500"})],
         "e2d-mmlu-q": [(n, l, e, {"_tasks": "mmlu", "_ev": f"--limit 0 --mmlu_n {k}"}) for n, l, e, k in
                        [("ta0.5_n500", 0.5, [], 500), ("q3base_n500", None, ["Qwen/Qwen3-0.6B-Base"], 500),
-                        ("q3base_n2000", None, ["Qwen/Qwen3-0.6B-Base"], 2000)]]}
+                        ("q3base_n2000", None, ["Qwen/Qwen3-0.6B-Base"], 2000)]],
+        # base Qwen3 already ties HRM on random-sample MMLU (55.0 vs 54.4); task vectors cost ~2 points (52.8).
+        # Keep parts of the network at the base. Protocol R: --limit 500 for five tasks, MMLU random 500 (seed 0).
+        "e2d-q3k-a": [(n, 0.5, [], {"ta_keep": r, "_ev": "--limit 500 --mmlu_n 500"}) for n, r in
+                      [("keep_mlp", r"\.mlp\."), ("keep_attn", r"self_attn")]],
+        "e2d-q3k-b": [(n, 0.5, [], {"ta_keep": r, "_ev": "--limit 500 --mmlu_n 500"}) for n, r in
+                      [("keep_midmlp", r"layers\.([89]|1[0-9])\.mlp\."), ("keep_lowmlp", r"layers\.([0-9]|1[0-3])\.mlp\.")]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
