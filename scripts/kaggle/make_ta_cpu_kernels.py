@@ -12,7 +12,12 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-q3m-a": [("tsv1.0", 1.0, [], {"merge": "tsv"}), ("ties1.0", 1.0, [], {"merge": "ties", "ties_k": 0.2})],
         # MMLU on a random 2000-item sample over all subjects (--limit 500 covers only the first ~4 subjects)
         "e2d-mmlu-s": [(n, l, e, {"_tasks": "mmlu", "_ev": "--limit 0 --mmlu_n 2000"}) for n, l, e in
-                       [("ta0.5", 0.5, []), ("hrm", None, ["sapientinc/HRM-Text-1B"]), ("q3base", None, ["Qwen/Qwen3-0.6B-Base"])]]}
+                       [("ta0.5", 0.5, []), ("hrm", None, ["sapientinc/HRM-Text-1B"]), ("q3base", None, ["Qwen/Qwen3-0.6B-Base"])]],
+        # HRM on CPU needs >10 h for 2000 items (timed out): first 500 of the same seed-0 shuffle, paired with ours
+        "e2d-mmlu-h": [("hrm_n500", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "mmlu", "_ev": "--limit 0 --mmlu_n 500"})],
+        "e2d-mmlu-q": [(n, l, e, {"_tasks": "mmlu", "_ev": f"--limit 0 --mmlu_n {k}"}) for n, l, e, k in
+                       [("ta0.5_n500", 0.5, [], 500), ("q3base_n500", None, ["Qwen/Qwen3-0.6B-Base"], 500),
+                        ("q3base_n2000", None, ["Qwen/Qwen3-0.6B-Base"], 2000)]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
