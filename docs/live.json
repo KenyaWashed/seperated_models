@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-10",
+   "text": "Paired MMLU on 500 random questions: HRM-Text-1B 54.4, Qwen3 base 55.0, our merge 52.8. The base already ties HRM; the task vectors cost about 2 points."
+  },
+  {
+   "date": "2026-12-10",
    "text": "MMLU over all 57 subjects (2,000 random questions): task arithmetic 50.3, up from 49.2 on the first-4-subject protocol."
   },
   {
@@ -75,29 +79,23 @@
  ],
  "runs": [
   {
-   "name": "HRM-Text-1B on 500 random MMLU questions",
-   "note": "the 2,000-question run timed out after 10 h",
+   "name": "Task arithmetic with parts kept at the base",
+   "where": "Kaggle CPU",
    "status": "running",
-   "where": "Kaggle CPU"
-  },
-  {
-   "name": "Task arithmetic and base on the same 500 questions",
-   "note": "paired comparison with HRM",
-   "status": "running",
-   "where": "Kaggle CPU"
+   "note": "keep all MLPs / all attention / middle MLPs / lower MLPs, to stop MMLU forgetting"
   },
   {
    "name": "BoolQ and MMLU experts, 4-expert merges",
-   "note": "notebook ready; Kaggle GPU quota resets Dec 12",
-   "status": "queued",
-   "where": "Colab T4 or Kaggle GPU"
+   "where": "Colab T4",
+   "status": "running",
+   "note": "knowledge and common experts done; reading expert training"
   },
   {
    "name": "Learned per-layer merge weights",
-   "note": "idea from Theta's latent refinement",
+   "where": "GPU",
    "status": "planned",
-   "where": "GPU"
+   "note": "idea from Theta's latent refinement"
   }
  ],
- "updated": "2026-12-10 05:00 UTC"
+ "updated": "2026-12-10 09:10 UTC"
 }

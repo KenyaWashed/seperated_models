@@ -1264,3 +1264,11 @@ Also: one-page project site for E2D in docs/site/index.html (published as a priv
 in the remaining ~10 h on CPU (prefix-LM scoring is slow), so the kernel hit the 12 h limit. Follow-ups pushed:
 e2d-mmlu-h (HRM, first 500 of the same shuffle) and e2d-mmlu-q (ta0.5 and base on 500; base on 2000) for a paired
 comparison.
+
+### HRM line: paired random-sample MMLU (e2d-mmlu-h, e2d-mmlu-q, CPU, Dec 10)
+First 500 of the seed-0 shuffle (all subjects): HRM-Text-1B 54.4, Qwen3-0.6B-Base 55.0, ta0.5 52.8. Base on 2000: 52.2
+(ta0.5 50.3). So the base already ties HRM on MMLU and the fine-tuned task vectors cost ~2 points: the MMLU problem is
+forgetting, not missing knowledge (on the first-4-subject protocol the merge looked slightly above the base, 49.2 vs 48.4).
+Next (pushed): e2d-q3k-a/b, task arithmetic with parts kept at the base (ta_keep regex): all MLPs, all attention,
+middle-layer MLPs (8-19), lower-layer MLPs (0-13); protocol R. Colab run (user): knowledge expert 1500 steps in 83 min,
+common 71 min on a T4; the 3000-step reading expert (~2.7 h) is close to the notebook's 3 h cap.
