@@ -1,0 +1,262 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Ensemble to Dense</title>
+<meta name="claude:search" content="A one-page research release for E2D, a method that composes independently trained small language models into one dense network and treats the wiring between them as architecture. It reads like a project page for a paper: title and authors, headline figures, a benchmark comparison with HRM-Text-1B drawn as dumbbells, a block-matrix diagram of the merge, charts of when joint training wins, and a citation block. A live section lists the experiments running now and a short changelog, and the headline numbers update as results arrive.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research release page, read by researchers
+   IDEA a journal article's project page: finding first, figures with captions, citation at the end
+   PICTURE dumbbells of six benchmarks, HRM-Text-1B vs our 0.6B merge, wins and losses marked
+   COLOUR white, ink #14110f, ultramarine #1d2bd8 for ours, cool grey for the reference, red for losses
+   TYPE Spectral 500 for headings + Inter for text and numbers
+   LAYOUT title and authors across the top, picture full width under it with a column of figures; one reading column below with wide figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mut:light-dark(#5d5f6b,#9c9fb2);--rule:light-dark(#dcdde3,#2a2c3d);--soft:light-dark(#f3f4f8,#161828);--acc:light-dark(#1d2bd8,#8d97ff);--ref:light-dark(#9a9ca8,#6d7086);--bad:light-dark(#c8102e,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.col{max-width:720px}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px);max-width:15ch}
+h2{font-size:clamp(26px,3vw,32px);margin:0 0 14px}
+h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 14px}
+a{color:var(--acc)}
+.lede{font-size:18px;color:var(--mut);max-width:60ch;margin-top:14px}
+.authors{margin-top:18px;font-size:15px}
+.authors span{color:var(--mut)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{border:1px solid var(--rule);border-radius:6px;padding:8px 14px;text-decoration:none;font-weight:500;font-size:15px}
+.links a:hover{border-color:var(--acc)}
+.top{display:grid;gap:clamp(24px,4vw,48px);grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:18px;border-top:2px solid var(--ink);padding-top:16px;margin-top:28px}
+.stat b{display:block;font:500 clamp(28px,3.4vw,38px)/1 Spectral,serif;white-space:nowrap}
+.stat span{font-size:14px;color:var(--mut)}
+.panel{background:var(--soft);border-radius:10px;padding:20px}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+.bench .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.bench .row:last-child{border-bottom:0}
+.bench .nm{font-weight:500;font-size:15px}
+.track{position:relative;height:22px}
+.track .ln{position:absolute;top:10px;height:3px;border-radius:2px}
+.track .dot{position:absolute;top:4px;width:15px;height:15px;border-radius:50%;margin-left:-7px}
+.dl{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin-bottom:8px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.grid3{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
+.card{border-top:1px solid var(--rule);padding-top:14px}
+.card b{font:500 30px/1.1 Spectral,serif;display:block;margin-bottom:6px;color:var(--acc)}
+.split{display:grid;gap:clamp(20px,4vw,48px);grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:860px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;font-size:14px;color:var(--mut);border-bottom:1px solid var(--ink)}
+td.w{color:var(--acc);font-weight:600}
+.toc{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;border-block:1px solid var(--rule);padding-block:12px}
+.toc a{text-decoration:none}
+pre{background:var(--soft);border-radius:8px;padding:16px;font-size:13px;overflow-x:auto;line-height:1.5}
+.neg{color:var(--bad)}
+.livehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:12px}
+.livehead h2{margin:0}
+.pulse{font-size:14px;color:var(--mut)}
+.pulse::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+.upd{font-size:14px;color:var(--mut)}
+.runs,.log{list-style:none;margin:0;padding:0}
+.runs li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.runs b{display:block;font-weight:600}
+.runs span,.log span{font-size:15px;color:var(--mut)}
+.st{font-size:13px;font-weight:600;border-radius:4px;padding:2px 8px;align-self:start;text-align:center;background:var(--soft)}
+.st-running{background:var(--acc);color:var(--bg)}
+.st-done{color:var(--acc)}
+.log li{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.log time{font-size:14px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.log span{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.pulse::before{animation:pl 2s ease-in-out infinite}}
+@keyframes pl{50%{opacity:.25}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bench .row{grid-template-columns:5.6em minmax(0,1fr) 3.8em}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Ensemble to Dense: arrangement is architecture</h1>
+      <p class="lede">Small language models trained apart can be merged exactly into one dense network. How they are wired together after the merge matters as much as how each was trained, and the merged models now beat a 1.18B reference on four of six benchmarks with half its parameters.</p>
+      <p class="authors">Tran Duy Khang <span>· independent research · December 2026</span></p>
+      <div class="links"><a href="https://github.com/KenyaWashed/seperated_models">Code on GitHub</a><a href="https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/paper/main.pdf">Paper (PDF)</a><a href="https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/REPRODUCE.md">Reproduce</a></div>
+      <div class="stats">
+        <div class="stat"><b id="s-mean">65.1</b><span>mean of 6 tasks, best merge</span></div>
+        <div class="stat"><b>58.4</b><span>HRM-Text-1B, same protocol</span></div>
+        <div class="stat"><b id="s-wins">4 / 6</b><span>tasks ahead</span></div>
+        <div class="stat"><b id="s-par">0.50×</b><span id="s-parl">parameters (596M vs 1.18B)</span></div>
+      </div>
+    </div>
+    <div class="panel bench" id="bench">
+      <h3>Six tasks, HRM-Text-1B vs our best merge</h3>
+      <div class="key"><span><i style="background:var(--ref)"></i>HRM-Text-1B</span><span><i style="background:var(--acc)"></i><span id="bestname">Qwen3-0.6B experts, task arithmetic</span></span></div>
+      <div id="rows"></div>
+      <p class="cap">Zero-shot log-likelihood, first 500 examples per task. <span id="verdict"></span></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="now" style="padding-top:0"><div class="wrap">
+  <div class="livehead"><h2>Now running</h2><span class="pulse" id="live">Showing the numbers as of the last publish.</span><span class="upd" id="upd"></span></div>
+  <div class="split">
+    <ul class="runs" id="runs"></ul>
+    <ul class="log" id="log"></ul>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <nav class="toc"><a href="#method">1 Exact merge</a><a href="#topology">2 Topology</a><a href="#when">3 When joint training wins</a><a href="#hrm">4 Task experts</a><a href="#limits">5 Limits</a><a href="#cite">Citation</a></nav>
+  <div class="grid3" style="margin-top:28px">
+    <div class="card"><b>Exact</b><h3>Merge without loss</h3><p>K experts become one block-diagonal dense model that computes their logit ensemble exactly. Every connector starts at zero, so every wiring starts from the same function.</p></div>
+    <div class="card"><b>e<sup>−0.45d</sup></b><h3>Degree rule</h3><p>The gain left over after wiring each expert to d others shrinks roughly exponentially in d. The form holds on two corpora; the rate depends on the corpus.</p></div>
+    <div class="card"><b>+1.3</b><h3>Composition over multi-task</h3><p>At equal fine-tuning compute, composing separately trained task experts beats one multi-task model by 1.0 to 1.3 points (suggestive, about 1.4 standard errors).</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--soft)"><div class="wrap split">
+  <div class="col">
+    <h2>1. The merge is exact, so wiring can be compared fairly</h2>
+    <p>Each expert keeps its own block on the diagonal of every merged matrix. The off-diagonal blocks are connectors: they let expert i read expert j's hidden state. At initialisation they are zero and a grouped RMSNorm keeps each expert's statistics separate, so the merged model equals the ensemble to within 5×10<sup>-5</sup>.</p>
+    <p>Choosing which off-diagonal blocks to train is choosing a graph. Ring, star, hypercube, learned and all-to-all topologies all start from the same function and the same healing budget, so any difference afterwards comes from the wiring alone.</p>
+    <p>For a wide hub with narrow specialists the star is the right graph, and information must flow both ways; spoke-to-spoke links add nothing (2.005 vs 1.994 bits per byte).</p>
+  </div>
+  <div><div class="fig" id="mat" style="min-height:340px"></div><p class="cap">One merged weight matrix for K = 4 experts. Diagonal blocks are the frozen experts; outlined blocks are trainable connectors (here a ring). Toggle the graph:</p>
+  <div class="links" id="tg"></div></div>
+</div></section>
+
+<section class="band" id="topology"><div class="wrap split">
+  <div class="col">
+    <h2>2. More links help less each time</h2>
+    <p>Along regular graphs, where every expert reads d others, the bits-per-byte gap to all-to-all shrinks roughly exponentially in d. We fitted the rate on the code corpus (about e<sup>−0.53d</sup>) and pre-registered a prediction for a LaTeX corpus.</p>
+    <p class="neg">The prediction failed in its rate: the measured gaps at d = 1 to 3 are larger than predicted. The exponential form held, at about e<sup>−0.45d</sup>. We call it an empirical rule, not a law.</p>
+  </div>
+  <div><div class="fig" id="deg"></div><p class="cap">Remaining gap r(d) on the LaTeX corpus: measured (dots) vs the pre-registered prediction (dashed).</p></div>
+</div></section>
+
+<section class="band" id="when" style="background:var(--soft)"><div class="wrap">
+  <div class="split">
+    <div class="col">
+      <h2>3. Joint training wins when data is plentiful</h2>
+      <p>At equal FLOPs, a mixture of experts trained jointly from scratch beats composing separately trained experts (BTX) at the scale we can afford. The order flips only when each expert repeats its data many times, and early stopping removes most of that flip.</p>
+      <p>Three ways of letting workers talk during training (plain weight averaging, a DiLoCo outer optimiser, co-distillation) did not beat no communication. Our reading: at this scale more workers buy a larger batch, not more steps.</p>
+    </div>
+    <div><div class="fig" id="ep"></div><p class="cap">BTX minus joint MoE, validation bits per byte (positive means joint training is better), against epochs over each expert's data.</p></div>
+  </div>
+  <div class="scroll" style="margin-top:24px"><table>
+    <thead><tr><th>Setting (val bits per byte, lower is better)</th><th>Joint MoE</th><th>BTX</th><th>E2D</th><th>Single</th></tr></thead>
+    <tbody id="tw"></tbody></table></div>
+</div></section>
+
+<section class="band" id="hrm"><div class="wrap split">
+  <div class="col">
+    <h2>4. Task experts from one base</h2>
+    <p>Three full fine-tunes of Qwen3-0.6B-Base, one each for reading, knowledge and commonsense, combined by task arithmetic θ = θ₀ + λΣτᵢ with λ = 0.5, give one 0.6B model averaging 65.1, above a 1.12B BTX of the same experts (64.1).</p>
+    <p>Interference-aware merges (TIES 64.6, TSV-M 64.5) do not lift MMLU. No expert beats the base on MMLU (48.4), so no merge of them can reach 53.8. That task needs new knowledge, not a better merge rule; a dedicated MMLU expert is the next run.</p>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Model</th><th>Params</th><th>Mean</th><th>BoolQ</th><th>MMLU</th></tr></thead>
+    <tbody id="tm"></tbody></table></div>
+</div></section>
+
+<section class="band" id="limits" style="background:var(--soft)"><div class="wrap"><div class="col">
+  <h2>5. Limits</h2>
+  <p>Experts saw the training splits of the benchmarks they are scored on; HRM-Text-1B did not need to. Experts trained only on held-out tasks do not transfer (soup 52.5, base 52.7). Scores use 500 examples per task, about ±2 points per task, and our MMLU subset covers only its first subjects; a 2,000-question sample across all 57 subjects is running. The from-scratch results are at small scale (widths 32 to 64 per expert) on CPU and two T4 GPUs.</p>
+</div></div></section>
+
+<section class="band" id="cite"><div class="wrap"><div class="col">
+  <h2>Citation</h2>
+<pre>@misc{tran2026e2d,
+  title  = {Ensemble to Dense: Composing Independently Trained
+            Language Models, with an Empirical Degree Rule},
+  author = {Tran, Duy Khang},
+  year   = {2026},
+  url    = {https://github.com/KenyaWashed/seperated_models}
+}</pre>
+</div></div></section>
+
+<script>
+{
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const x=Number(v);return Number.isFinite(x)?x:NaN};
+const T=["ARC-C","ARC-E","WinoGrande","BoolQ","MMLU","HellaSwag"],H=[44.2,70.0,54.2,86.2,53.8,42.0];
+const DEF={updated:"2026-12-10",best:{name:"Qwen3-0.6B experts, task arithmetic",params:"0.60B",scores:[58.4,81.4,66.0,83.4,49.2,52.2]},
+models:[["HRM-Text-1B","1.18B","58.4","86.2","53.8"],["Qwen3-0.6B-Base","0.60B","55.6","72.4","48.4"],["Experts, soup","0.60B","63.9","80.6","50.2"],["Experts, BTX top-2","1.12B","64.1","81.6","50.8"],["Experts, TIES","0.60B","64.6","83.6","49.0"],["Experts, task arithmetic","0.60B","65.1","83.4","49.2"]],
+runs:[{name:"MMLU on 2,000 questions, all 57 subjects",where:"Kaggle CPU",status:"running",note:"task arithmetic vs HRM-Text-1B vs base"},{name:"BoolQ and MMLU experts, 4-expert merges",where:"Colab T4 or Kaggle GPU",status:"queued",note:"GPU quota resets Dec 12"},{name:"Learned per-layer merge weights",where:"GPU",status:"planned",note:"idea from Theta's latent refinement"}],
+log:[{date:"2026-12-09",text:"TIES 64.6 and TSV-M 64.5: no MMLU gain over task arithmetic."},{date:"2026-12-08",text:"Task arithmetic λ = 0.5 reaches 65.1 with one 0.6B model."}]};
+const lo=35,hi=92,px=v=>((Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*100).toFixed(2)+"%";
+function render(S){
+const O=(S.best&&Array.isArray(S.best.scores)?S.best.scores:DEF.best.scores).map(num);
+const mean=O.reduce((a,b)=>a+b,0)/6,wins=O.filter((v,i)=>v>H[i]).length,P=num(String(S.best&&S.best.params||"0.60B").replace(/[^0-9.]/g,""));
+document.getElementById("rows").innerHTML=T.map((t,i)=>{const a=Math.min(H[i],O[i]),b=Math.max(H[i],O[i]),d=O[i]-H[i],c=d>=0?"var(--acc)":"var(--bad)";
+return `<div class="row"><div class="nm">${t}</div><div class="track"><div class="ln" style="left:${px(a)};width:calc(${px(b)} - ${px(a)});background:${c};opacity:.35"></div><div class="dot" style="left:${px(H[i])};background:var(--ref)"></div><div class="dot" style="left:${px(O[i])};background:${c}"></div></div><div class="dl" style="color:${c}">${d>=0?"+":"−"}${Math.abs(d).toFixed(1)}</div></div>`}).join("");
+document.getElementById("bestname").textContent=(S.best&&S.best.name)||DEF.best.name;
+document.getElementById("s-mean").textContent=mean.toFixed(1);
+document.getElementById("s-wins").textContent=wins+" / 6";
+document.getElementById("s-par").textContent=(P/1.18).toFixed(2)+"×";
+document.getElementById("s-parl").textContent=`parameters (${Math.round(P*1000)}M vs 1.18B)`;
+document.getElementById("verdict").textContent=wins===6&&P<1.18?"Ahead on all six tasks with fewer parameters.":`Behind on ${T.filter((t,i)=>O[i]<=H[i]).join(" and ")||"none"}, so not yet a full win.`;
+const M=Array.isArray(S.models)?S.models:DEF.models,bi=M.reduce((b,r,i)=>num(r[2])>num(M[b][2])?i:b,0);
+document.getElementById("tm").innerHTML=M.map((r,i)=>`<tr><td>${esc(r[0])}</td>${r.slice(1,5).map((v,j)=>`<td class="${i===bi&&j===1?"w":""}">${esc(v)}</td>`).join("")}</tr>`).join("");
+const R=Array.isArray(S.runs)?S.runs:[];
+document.getElementById("runs").innerHTML=R.length?R.map(r=>`<li><span class="st st-${esc(r.status)}">${esc(r.status)}</span><div><b>${esc(r.name)}</b><span>${esc(r.where)}${r.note?" · "+esc(r.note):""}</span></div></li>`).join(""):"<li><div><span>Nothing running.</span></div></li>";
+const L=Array.isArray(S.log)?S.log.slice(0,6):[];
+document.getElementById("log").innerHTML=L.map(l=>`<li><time>${esc(l.date)}</time><span>${esc(l.text)}</span></li>`).join("");
+document.getElementById("upd").textContent=S.updated?"Updated "+S.updated:"";
+}
+render(DEF);
+const live=document.getElementById("live");
+const viaFile=()=>fetch("live.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{render(Object.assign({},DEF,d));live.textContent="Live: updates as experiments finish."}).catch(()=>{live.textContent="Showing the numbers as of the last publish."});
+if(!(window.claude&&window.claude.use))viaFile();
+else window.claude.use("db").then(db=>{
+  if(!db){viaFile();return}
+  live.textContent="Connecting to live results…";
+  const tm=setTimeout(()=>{live.textContent="Live results can't be reached yet; showing the last published numbers."},10000);
+  db.doc("live/state").onSnapshot(s=>{if(!s.metadata||!s.metadata.fromCache){clearTimeout(tm);live.textContent="Live: updates as experiments finish."}
+    if(s.exists){const d=s.data();render(Object.assign({},DEF,d))}},
+    e=>{clearTimeout(tm);live.textContent="Live results unavailable ("+(e&&e.code||"error")+"); showing the last published numbers."});
+}).catch(viaFile);
+
+const tw=[["d32, 8 experts (3 seeds)","1.772","1.798","2.183","2.104",1],["LaTeX corpus","2.098","2.194","2.599","2.433",1],["d32, 16 experts, ¼ budget","1.742","1.782","1.968","2.043",1],["¼ corpus","1.916","1.912","–","–",2],["⅛ corpus, best checkpoint","2.073","2.085","–","2.200",1],["d64, 8 experts (2 seeds)","1.585","1.582","1.698","1.697",2],["d64, 16 experts (2 seeds)","1.581","1.570","1.563","1.657",3]];
+document.getElementById("tw").innerHTML=tw.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,5).map((v,j)=>`<td class="${j+1===r[5]?"w":""}">${v}</td>`).join("")}</tr>`).join("");
+
+
+const G={ring:[[0,1],[1,2],[2,3],[3,0],[1,0],[2,1],[3,2],[0,3]],star:[[0,1],[0,2],[0,3],[1,0],[2,0],[3,0]],none:[],"all-to-all":"all"};
+let cur="ring";const mat=document.getElementById("mat");
+const tg=document.getElementById("tg");tg.innerHTML=Object.keys(G).map(k=>`<a href="#method" data-g="${k}">${k}</a>`).join("");
+tg.onclick=e=>{const k=e.target.dataset&&e.target.dataset.g;if(!k)return;e.preventDefault();cur=k;drawM()};
+function drawM(){const W=mat.clientWidth,H=mat.clientHeight,s=Math.min(W,H)-30,x0=(W-s)/2+12,y0=12,c=s/4,on=(i,j)=>G[cur]==="all"?i!==j:G[cur].some(e=>e[0]===i&&e[1]===j);let o="";
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=x0+j*c,y=y0+i*c;
+if(i===j)o+=`<rect x="${x+2}" y="${y+2}" width="${c-4}" height="${c-4}" fill="var(--acc)" opacity="${.55+.12*i}"/><text x="${x+c/2}" y="${y+c/2+5}" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:600">expert ${i+1}</text>`;
+else if(on(i,j))o+=`<rect x="${x+4}" y="${y+4}" width="${c-8}" height="${c-8}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 4"/><text x="${x+c/2}" y="${y+c/2+5}" text-anchor="middle">${i+1}←${j+1}</text>`;
+else o+=`<rect x="${x+4}" y="${y+4}" width="${c-8}" height="${c-8}" fill="var(--rule)" opacity=".45"/>`}
+mat.innerHTML=`<svg>${o}</svg>`;[...tg.children].forEach(a=>a.style.borderColor=a.dataset.g===cur?"var(--acc)":"")}
+new ResizeObserver(drawM).observe(mat);
+
+function plot(el,xs,series,ylab,opt){const W=el.clientWidth,H=el.clientHeight,m={l:52,r:110,t:16,b:50},iw=W-m.l-m.r,ih=H-m.t-m.b;
+const X=v=>m.l+(v-opt.x0)/(opt.x1-opt.x0)*iw,Y=v=>m.t+(1-(v-opt.y0)/(opt.y1-opt.y0))*ih;let o="";
+opt.yt.forEach(v=>{o+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" ${v===0?'stroke-width="1.5" style="stroke:var(--mut)"':""}/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${opt.yf(v)}</text>`});
+xs.forEach((v,i)=>{if(W<520&&i%2&&i!==xs.length-1)return;o+=`<text x="${X(v)}" y="${m.t+ih+22}" text-anchor="middle">${opt.xf(v)}</text>`});
+o+=`<text x="${m.l+iw/2}" y="${H-4}" text-anchor="middle">${ylab}</text>`;
+series.forEach(s=>{const p=s.v.map((v,i)=>`${X(xs[i])},${Y(v)}`);o+=`<polyline points="${p.join(" ")}" fill="none" stroke="${s.c}" stroke-width="${s.w||2.5}" ${s.dash?'stroke-dasharray="6 5"':""}/>`;
+if(!s.dash)s.v.forEach((v,i)=>o+=`<circle cx="${X(xs[i])}" cy="${Y(v)}" r="5" fill="${s.c}"/>`);const L=s.v.length-1;o+=`<text x="${X(xs[L])+10}" y="${Y(s.v[L])+4+(s.dy||0)}" style="fill:${s.c}">${s.n}</text>`});
+el.innerHTML=`<svg>${o}</svg>`}
+const deg=document.getElementById("deg"),ep=document.getElementById("ep");
+const dd=()=>plot(deg,[1,2,3,4,5],[{v:[.48,.27,.17,.10,.005],c:"var(--ref)",n:"predicted",dash:1,dy:10},{v:[.588,.42,.279,.18,.047],c:"var(--acc)",n:"measured",dy:-8}],"degree d (links per expert)",{x0:.7,x1:5.2,y0:0,y1:.65,yt:[0,.2,.4,.6],yf:v=>v.toFixed(1),xf:v=>"d="+v});
+const de=()=>plot(ep,[10,19,32,58],[{v:[.054,.043,-.004,-.037],c:"var(--ref)",n:"final",dy:4},{v:[.054,.045,-.004,.012],c:"var(--acc)",n:"best ckpt"}],"epochs over each expert's data",{x0:6,x1:61,y0:-.05,y1:.065,yt:[-.04,0,.04],yf:v=>(v>0?"+":"")+v.toFixed(2),xf:v=>v});
+new ResizeObserver(dd).observe(deg);new ResizeObserver(de).observe(ep);
+}
+</script>
+
+</body></html>

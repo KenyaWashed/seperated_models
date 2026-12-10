@@ -216,14 +216,16 @@ document.getElementById("upd").textContent=S.updated?"Updated "+S.updated:"";
 }
 render(DEF);
 const live=document.getElementById("live");
-window.claude&&window.claude.use&&window.claude.use("db").then(db=>{
-  if(!db){live.textContent="Showing the numbers as of the last publish.";return}
+const viaFile=()=>fetch("live.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{render(Object.assign({},DEF,d));live.textContent="Live: updates as experiments finish."}).catch(()=>{live.textContent="Showing the numbers as of the last publish."});
+if(!(window.claude&&window.claude.use))viaFile();
+else window.claude.use("db").then(db=>{
+  if(!db){viaFile();return}
   live.textContent="Connecting to live results…";
   const tm=setTimeout(()=>{live.textContent="Live results can't be reached yet; showing the last published numbers."},10000);
   db.doc("live/state").onSnapshot(s=>{if(!s.metadata||!s.metadata.fromCache){clearTimeout(tm);live.textContent="Live: updates as experiments finish."}
     if(s.exists){const d=s.data();render(Object.assign({},DEF,d))}},
     e=>{clearTimeout(tm);live.textContent="Live results unavailable ("+(e&&e.code||"error")+"); showing the last published numbers."});
-}).catch(()=>{live.textContent="Showing the numbers as of the last publish."});
+}).catch(viaFile);
 
 const tw=[["d32, 8 experts (3 seeds)","1.772","1.798","2.183","2.104",1],["LaTeX corpus","2.098","2.194","2.599","2.433",1],["d32, 16 experts, ¼ budget","1.742","1.782","1.968","2.043",1],["¼ corpus","1.916","1.912","–","–",2],["⅛ corpus, best checkpoint","2.073","2.085","–","2.200",1],["d64, 8 experts (2 seeds)","1.585","1.582","1.698","1.697",2],["d64, 16 experts (2 seeds)","1.581","1.570","1.563","1.657",3]];
 document.getElementById("tw").innerHTML=tw.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,5).map((v,j)=>`<td class="${j+1===r[5]?"w":""}">${v}</td>`).join("")}</tr>`).join("");

@@ -1,0 +1,93 @@
+{
+ "best": {
+  "name": "Qwen3-0.6B experts, task arithmetic",
+  "params": "0.60B",
+  "scores": [
+   58.4,
+   81.4,
+   66,
+   83.4,
+   49.2,
+   52.2
+  ]
+ },
+ "log": [
+  {
+   "date": "2026-12-10",
+   "text": "Page goes live; Colab notebook for the BoolQ/MMLU experts published in the repo."
+  },
+  {
+   "date": "2026-12-09",
+   "text": "TIES 64.6 and TSV-M 64.5: no MMLU gain over task arithmetic."
+  },
+  {
+   "date": "2026-12-08",
+   "text": "Task arithmetic λ = 0.5 reaches 65.1 with one 0.6B model."
+  }
+ ],
+ "models": [
+  [
+   "HRM-Text-1B",
+   "1.18B",
+   "58.4",
+   "86.2",
+   "53.8"
+  ],
+  [
+   "Qwen3-0.6B-Base",
+   "0.60B",
+   "55.6",
+   "72.4",
+   "48.4"
+  ],
+  [
+   "Experts, soup",
+   "0.60B",
+   "63.9",
+   "80.6",
+   "50.2"
+  ],
+  [
+   "Experts, BTX top-2",
+   "1.12B",
+   "64.1",
+   "81.6",
+   "50.8"
+  ],
+  [
+   "Experts, TIES",
+   "0.60B",
+   "64.6",
+   "83.6",
+   "49.0"
+  ],
+  [
+   "Experts, task arithmetic",
+   "0.60B",
+   "65.1",
+   "83.4",
+   "49.2"
+  ]
+ ],
+ "runs": [
+  {
+   "name": "MMLU on 2,000 questions, all 57 subjects",
+   "note": "task arithmetic vs HRM-Text-1B vs base; ends by about 04:35 UTC Dec 10",
+   "status": "running",
+   "where": "Kaggle CPU"
+  },
+  {
+   "name": "BoolQ and MMLU experts, 4-expert merges",
+   "note": "notebook ready; Kaggle GPU quota resets Dec 12",
+   "status": "queued",
+   "where": "Colab T4 or Kaggle GPU"
+  },
+  {
+   "name": "Learned per-layer merge weights",
+   "note": "idea from Theta's latent refinement",
+   "status": "planned",
+   "where": "GPU"
+  }
+ ],
+ "updated": "2026-12-10 04:40 UTC"
+}
