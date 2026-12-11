@@ -32,7 +32,11 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
                       [("attn_r1_mlp_read05", [1.0, 0.5, 0.5], [0.5, 0, 0]), ("attn075_keepmlp", 0.75, [0, 0, 0])]],
         # sparse reading-expert MLP vector (largest-magnitude entries only; Localize-and-Stitch / TALL-mask idea)
         "e2d-q3k-e": [(n, 0.5, [], {"lam_mlp": [1.0, 0, 0], "mlp_density": dn, "_ev": "--limit 500 --mmlu_n 500"}) for n, dn in
-                      [("mlp_read_top10", 0.1), ("mlp_read_top30", 0.3)]]}
+                      [("mlp_read_top10", 0.1), ("mlp_read_top30", 0.3)]],
+        # HIDDEN split (items 500-999; MMLU items 500-999 of the seed-0 shuffle): confirms visible-split choices
+        "e2d-hid-a": [("hrm_hidden", None, ["sapientinc/HRM-Text-1B"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
+        "e2d-hid-b": [("keep_mlp_hidden", 0.5, [], {"ta_keep": r"\.mlp\.", "_ev": "--offset 500 --limit 500 --mmlu_n 500"}),
+                      ("q3base_hidden", None, ["Qwen/Qwen3-0.6B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
