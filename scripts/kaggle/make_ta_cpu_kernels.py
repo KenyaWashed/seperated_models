@@ -29,7 +29,10 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-q3k-c": [(n, l, [], {"lam_mlp": lm, "_ev": "--limit 500 --mmlu_n 500"}) for n, l, lm in
                       [("mlp_read05", 0.5, [0.5, 0, 0]), ("attn_r1_keepmlp", [1.0, 0.5, 0.5], [0, 0, 0])]],
         "e2d-q3k-d": [(n, l, [], {"lam_mlp": lm, "_ev": "--limit 500 --mmlu_n 500"}) for n, l, lm in
-                      [("attn_r1_mlp_read05", [1.0, 0.5, 0.5], [0.5, 0, 0]), ("attn075_keepmlp", 0.75, [0, 0, 0])]]}
+                      [("attn_r1_mlp_read05", [1.0, 0.5, 0.5], [0.5, 0, 0]), ("attn075_keepmlp", 0.75, [0, 0, 0])]],
+        # sparse reading-expert MLP vector (largest-magnitude entries only; Localize-and-Stitch / TALL-mask idea)
+        "e2d-q3k-e": [(n, 0.5, [], {"lam_mlp": [1.0, 0, 0], "mlp_density": dn, "_ev": "--limit 500 --mmlu_n 500"}) for n, dn in
+                      [("mlp_read_top10", 0.1), ("mlp_read_top30", 0.3)]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
