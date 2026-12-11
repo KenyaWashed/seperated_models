@@ -1320,3 +1320,14 @@ rebuilt only attention/shared layers, the same split our keep_mlp result points 
   unsupported claims. Adopted: evaluate.py --offset; configs are chosen on the VISIBLE split (items 0-499) and the final
   claim is re-measured on the HIDDEN split (items 500-999; MMLU = items 500-999 of the seed-0 shuffle). Every result so
   far (keep_mlp 5/6 etc.) is visible-split and must be confirmed on hidden before any claim of a win.
+
+### HRM line: BoolQ attempts (e2d-q3k-c/e, CPU, Dec 11) — VISIBLE split, protocol R
+mlp_read05 (reading MLP vector 0.5)         47.4 / 76.6 / 62.6 / 82.2 / 53.6 / 52.8  4/6
+attn_r1_keepmlp (reading attn 1.0)          46.0 / 75.2 / 63.0 / 82.0 / 53.4 / 51.0  4/6
+mlp_read_top10 (sparse reading MLP, 10%)    47.2 / 76.8 / 63.0 / 82.2 / 53.6 / 52.2  4/6
+mlp_read_top30 (sparse reading MLP, 30%)    46.2 / 74.8 / 61.8 / 82.8 / 53.4 / 51.0  4/6
+BoolQ saturates at ~82-83 whichever way the reading vector enters, and every BoolQ gain costs ~1.4 MMLU points, even a
+10%-sparse MLP vector. The reading expert alone scores 84.0, so no merge of these experts can pass 86.2: BoolQ needs a
+stronger expert (user's Colab 3000-step expert / e2d-sft-q3b on GPU, Dec 12), not a better merge. keep_mlp stays the
+visible-split best (5/6). Pushed: e2d-q3f (Fisher merge), e2d-hid-a (HRM on the hidden split); e2d-hid-b (keep_mlp +
+base, hidden) waits for a CPU slot.

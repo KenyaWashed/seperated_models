@@ -136,3 +136,7 @@ remain behind.
 | ta0.5, base attention kept | 0.60B | 50.0 | 80.6 | 63.6 | 81.2 | 52.4 | 54.2 | 4/6 |
 | ta0.5, base MLPs 8-19 kept | 0.60B | 52.4 | 79.0 | 64.4 | 80.6 | 54.2 | 52.0 | 4/6 |
 | ta0.5, base MLPs 0-13 kept | 0.60B | 55.2 | 80.6 | 64.6 | 78.4 | 53.8 | 51.0 | 4/6 |
+| ta0.5, base MLPs kept, reading MLP 0.5 | 0.60B | 47.4 | 76.6 | 62.6 | 82.2 | 53.6 | 52.8 | 4/6 |
+| ta0.5, base MLPs kept, reading MLP top 10% | 0.60B | 47.2 | 76.8 | 63.0 | 82.2 | 53.6 | 52.2 | 4/6 |
+
+All rows above are on the visible split (items 0-499); confirmation on the hidden split (items 500-999) is running.

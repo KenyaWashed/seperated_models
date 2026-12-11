@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-11",
+   "text": "BoolQ stalls at ~83 in every merge: the reading expert alone scores 84.0, so a stronger BoolQ expert is needed."
+  },
+  {
+   "date": "2026-12-11",
    "text": "New rule: configs are picked on visible items 0-499 and confirmed on hidden items 500-999 before any win is claimed."
   },
   {
@@ -87,35 +91,29 @@
  ],
  "runs": [
   {
-   "name": "BoolQ fix: reading expert's MLP back, larger reading weight",
+   "name": "HRM-Text-1B on the hidden split (items 500-999)",
    "where": "Kaggle CPU",
    "status": "running",
-   "note": "base MLPs kept elsewhere to protect MMLU"
+   "note": "confirms visible-split results"
   },
   {
-   "name": "Sparse reading-expert MLP vector (top 10% / 30%)",
+   "name": "Fisher-weighted merge, base as knowledge member",
    "where": "Kaggle CPU",
    "status": "running",
-   "note": "Localize-and-Stitch idea: BoolQ without MMLU forgetting"
+   "note": "arXiv 2612.09279"
   },
   {
-   "name": "Fisher-weighted merge with the base as a knowledge member",
+   "name": "Reading attention 1.0 + reading MLP; attention 0.75",
    "where": "Kaggle CPU",
+   "status": "running",
+   "note": "last BoolQ variants"
+  },
+  {
+   "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
+   "where": "Colab T4 / Kaggle GPU Dec 12",
    "status": "queued",
-   "note": "waits for a CPU slot; from arXiv 2612.09279"
-  },
-  {
-   "name": "BoolQ and MMLU experts, 4-expert merges",
-   "where": "Colab T4",
-   "status": "running",
-   "note": "user's Colab run"
-  },
-  {
-   "name": "Learned per-layer merge weights",
-   "where": "GPU",
-   "status": "planned",
-   "note": "idea from Theta's latent refinement"
+   "note": "BoolQ cannot pass 86.2 with the current expert (84.0 alone)"
   }
  ],
- "updated": "2026-12-11 05:55 UTC"
+ "updated": "2026-12-11 07:35 UTC"
 }
