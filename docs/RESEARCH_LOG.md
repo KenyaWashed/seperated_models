@@ -1297,3 +1297,11 @@ vector, reading attention at lam 1.0, attention at 0.75.
 Ideas from the scan: Localize-and-Stitch (2408.13656) and TALL masks (2405.07813): task information is sparse, so a
 sparse MLP task vector may give BoolQ without the MMLU forgetting -> e2d-q3k-e (reading MLP vector, top 10% / 30%).
 LoKI (2505.22120) for low-damage knowledge implanting is the follow-up if MMLU still drops.
+
+### Hugging Face connector (Dec 11)
+Connected as the user's HF account via OAuth (scopes include write-repos and jobs; expires after ~8 h, reconnect from
+claude.ai connectors when needed; account is not PRO, so HF Jobs GPU time is billed: ask before using it).
+Model-card style reference (FINAL-Bench/Darwin-180B-RSI): YAML front matter with a full `model-index` (task, dataset id,
+split, metric name stating the protocol, verified: false), badge row, headline comparison table vs named baselines,
+<details> sections for long tables, explicit "Source:" lines. Note: Darwin kept its parent's expert (MLP) layers and
+rebuilt only attention/shared layers, the same split our keep_mlp result points to (MLPs hold knowledge).
