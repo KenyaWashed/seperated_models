@@ -23,7 +23,13 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-q3k-a": [(n, 0.5, [], {"ta_keep": r, "_ev": "--limit 500 --mmlu_n 500"}) for n, r in
                       [("keep_mlp", r"\.mlp\."), ("keep_attn", r"self_attn")]],
         "e2d-q3k-b": [(n, 0.5, [], {"ta_keep": r, "_ev": "--limit 500 --mmlu_n 500"}) for n, r in
-                      [("keep_midmlp", r"layers\.([89]|1[0-9])\.mlp\."), ("keep_lowmlp", r"layers\.([0-9]|1[0-3])\.mlp\.")]]}
+                      [("keep_midmlp", r"layers\.([89]|1[0-9])\.mlp\."), ("keep_lowmlp", r"layers\.([0-9]|1[0-3])\.mlp\.")]],
+        # keep_mlp (base MLPs) restores MMLU to 55.0 and wins 5/6 under R; BoolQ 78.6 is the blocker. Members are
+        # [reading, knowledge, common]: give the reading expert its MLP back and/or a larger lam.
+        "e2d-q3k-c": [(n, l, [], {"lam_mlp": lm, "_ev": "--limit 500 --mmlu_n 500"}) for n, l, lm in
+                      [("mlp_read05", 0.5, [0.5, 0, 0]), ("attn_r1_keepmlp", [1.0, 0.5, 0.5], [0, 0, 0])]],
+        "e2d-q3k-d": [(n, l, [], {"lam_mlp": lm, "_ev": "--limit 500 --mmlu_n 500"}) for n, l, lm in
+                      [("attn_r1_mlp_read05", [1.0, 0.5, 0.5], [0.5, 0, 0]), ("attn075_keepmlp", 0.75, [0, 0, 0])]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():

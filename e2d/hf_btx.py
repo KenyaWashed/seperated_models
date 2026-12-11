@@ -43,9 +43,9 @@ def _tsv(taus):
     return (Uo * S) @ Vo.T
 
 
-def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None, merge="ta", ties_k=0.2, ta_keep=None):
+def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None, merge="ta", ties_k=0.2, ta_keep=None, lam_mlp=None):
     """ta_base + lam: TASK ARITHMETIC, one dense model theta = base + sum_i lam_i (theta_i - base) (lam scalar or list;
-    lam = 1/N is the plain soup). ta_keep: regex; matching parameters stay at the base (no task vector). Otherwise BTX (or the soup with soup_mlp=True)."""
+    lam = 1/N is the plain soup). ta_keep: regex; matching parameters stay at the base (no task vector). lam_mlp: separate per-expert lam for MLP weights. Otherwise BTX (or the soup with soup_mlp=True)."""
     from transformers import AutoModelForCausalLM
     ms = [AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in names]
     if ta_base is not None:
@@ -57,7 +57,7 @@ def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=No
             taus = [sd[k].float() - sb[k].float() for sd in sds]
             if merge == "ties": d = ls[0] * _ties(taus, ties_k)
             elif merge == "tsv": d = ls[0] * _tsv(taus)
-            else: d = sum(l_ * t for l_, t in zip(ls, taus))
+            else: d = sum(l_ * t for l_, t in zip(lam_mlp if (lam_mlp is not None and '.mlp.' in k) else ls, taus))
             new[k] = (sb[k].float() + d).to(dtype)
         b.load_state_dict(new); return b
     mlps0 = [copy.deepcopy(l.mlp) for l in ms[0].model.layers]  # member 0's own MLPs, before averaging overwrites them
