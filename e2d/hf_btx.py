@@ -43,21 +43,30 @@ def _tsv(taus):
     return (Uo * S) @ Vo.T
 
 
-def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None, merge="ta", ties_k=0.2, ta_keep=None, lam_mlp=None, mlp_density=None):
+def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=None, lam=None, merge="ta", ties_k=0.2, ta_keep=None, lam_mlp=None, mlp_density=None, fishers=None, fisher_base=None, fisher_wb=1.0, fisher_s=1.0):
     """ta_base + lam: TASK ARITHMETIC, one dense model theta = base + sum_i lam_i (theta_i - base) (lam scalar or list;
     lam = 1/N is the plain soup). ta_keep: regex; matching parameters stay at the base (no task vector). lam_mlp: separate per-expert lam for MLP weights. mlp_density: keep only this fraction of each MLP task vector's
-    entries (largest magnitude), as in Localize-and-Stitch / TALL masks. Otherwise BTX (or the soup with soup_mlp=True)."""
+    entries (largest magnitude), as in Localize-and-Stitch / TALL masks.
+    merge='fisher': theta = base + s * sum_i F_i tau_i / (sum_j F_j + wb * F_base) (fishers: one fisher.pt per member,
+    fisher_base: the base's; s=1, wb=1 is plain Fisher merging of base + experts). Otherwise BTX (or the soup with soup_mlp=True)."""
     from transformers import AutoModelForCausalLM
     ms = [AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in names]
     if ta_base is not None:
         b = AutoModelForCausalLM.from_pretrained(ta_base, dtype=dtype); sb = b.state_dict(); sds = [m.state_dict() for m in ms]
         ls = lam if isinstance(lam, (list, tuple)) else [lam] * len(ms); new = {}
         import re
+        FS = [torch.load(f_, map_location='cpu') for f_ in fishers] if merge == 'fisher' else None
+        FB = torch.load(fisher_base, map_location='cpu') if (merge == 'fisher' and fisher_base) else None
         for k in sb:
             if ta_keep and re.search(ta_keep, k): new[k] = sb[k]; continue
             taus = [sd[k].float() - sb[k].float() for sd in sds]
             if mlp_density and '.mlp.' in k and taus[0].numel() > 1:
                 taus = [t * (t.abs() >= t.abs().flatten().kthvalue(max(1, int((1 - mlp_density) * t.numel()))).values) for t in taus]
+            if merge == "fisher":
+                fk = lambda D_: D_.get(k, D_.get("model.embed_tokens.weight") if k == "lm_head.weight" else None)  # tied head
+                Fi = [fk(D_).float() if fk(D_) is not None else torch.ones_like(sb[k], dtype=torch.float32) for D_ in FS]; den = sum(Fi) + 1e-8
+                if FB is not None: den = den + fisher_wb * (fk(FB).float() if fk(FB) is not None else torch.ones_like(den))
+                new[k] = (sb[k].float() + fisher_s * sum(f_ * t for f_, t in zip(Fi, taus)) / den).to(dtype); continue
             if merge == "ties": d = ls[0] * _ties(taus, ties_k)
             elif merge == "tsv": d = ls[0] * _tsv(taus)
             else: d = sum(l_ * t for l_, t in zip(lam_mlp if (lam_mlp is not None and '.mlp.' in k) else ls, taus))

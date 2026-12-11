@@ -16,6 +16,7 @@ p.add_argument("--steps", type=int, default=2000); p.add_argument("--bs", type=i
 p.add_argument("--out", required=True); p.add_argument("--hours", type=float, default=11.0); p.add_argument("--device", default="cuda")
 p.add_argument("--btx", default=""); p.add_argument("--top_k", type=int, default=2); p.add_argument("--ctx", type=int, default=384)
 p.add_argument("--cap", type=int, default=None, help="max examples per task (smoke tests)"); p.add_argument("--lm_w", type=float, default=0.1)
+p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 dev = a.device if torch.cuda.is_available() or a.device == "cpu" else "cpu"
@@ -57,6 +58,17 @@ def option_scores(pairs):
 
 
 t0 = time.time(); stats = {"loss": 0.0, "acc": 0.0, "n": 0}; log = []
+if a.fisher:  # Fisher-weighted merging (Matena & Raffel 2022; Riemannian variant arXiv 2612.09279): diag empirical FIM
+    m.eval(); Fd = {n_: torch.zeros_like(q, dtype=torch.float32) for n_, q in m.named_parameters()}; t0 = time.time()
+    for i in range(a.fisher):
+        task, ex = next(it); pairs, gold = as_pairs(ex); s_, n_tok = option_scores(pairs)
+        F.cross_entropy(s_[None], torch.tensor([gold], device=dev)).backward()
+        for n_, q in m.named_parameters():
+            if q.grad is not None: Fd[n_] += q.grad.float() ** 2; q.grad = None
+        if (i + 1) % 16 == 0: print(json.dumps({"fisher_n": i + 1, "sec": int(time.time() - t0)}), flush=True)
+    mu = sum(v.sum() for v in Fd.values()) / sum(v.numel() for v in Fd.values())
+    os.makedirs(a.out, exist_ok=True)
+    torch.save({n_: (v / mu).clamp(max=6e4).half() for n_, v in Fd.items()}, os.path.join(a.out, "fisher.pt")); print("saved fisher", a.out); sys.exit(0)
 for step in range(a.steps):
     lr_t = lr * min(1, (step + 1) / 50) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / a.steps)))
     for g_ in opt.param_groups: g_["lr"] = lr_t

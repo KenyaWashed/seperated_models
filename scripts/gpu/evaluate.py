@@ -14,6 +14,7 @@ from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
+p.add_argument("--offset", type=int, default=0, help="evaluate examples [offset, offset+limit): offset 500 = the HIDDEN split (configs are chosen on 0-499)")
 p.add_argument("--mmlu_n", type=int, default=0, help="MMLU: random sample (seed 0) of N test items over all 57 subjects instead of the first --limit (which covers only ~4 subjects)")
 a = p.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
@@ -32,7 +33,7 @@ else:
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
 if BTX:
-    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"), merge=CK.get("merge", "ta"), ties_k=CK.get("ties_k", 0.2), ta_keep=CK.get("ta_keep"), lam_mlp=CK.get("lam_mlp"), mlp_density=CK.get("mlp_density"))
+    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"), merge=CK.get("merge", "ta"), ties_k=CK.get("ties_k", 0.2), ta_keep=CK.get("ta_keep"), lam_mlp=CK.get("lam_mlp"), mlp_density=CK.get("mlp_density"), fishers=CK.get("fishers"), fisher_base=CK.get("fisher_base"), fisher_wb=CK.get("fisher_wb", 1.0), fisher_s=CK.get("fisher_s", 1.0))
     if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
     if dev == "cuda": m = m.half()
     CTX = 2048; fwd = lambda x, tt=None: m(x).logits
@@ -80,7 +81,7 @@ def cont_logprobs(pairs, bs=16, want_dist=False):
 def hellaswag():
     from datasets import load_dataset
     D = load_dataset("Rowan/hellaswag", split="validation")
-    if a.limit: D = D.select(range(a.limit))
+    if a.limit: D = D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D))))
     pre = lambda s: re.sub(r"\[.*?\]", "", s.strip().replace(" [title]", ". ")).replace("  ", " ")
     pairs, meta = [], []
     for ex in D:
@@ -97,7 +98,7 @@ def hellaswag():
 def lambada():
     from datasets import load_dataset
     D = load_dataset("EleutherAI/lambada_openai", "default", split="test")
-    if a.limit: D = D.select(range(a.limit))
+    if a.limit: D = D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D))))
     pairs = []
     for ex in D:
         c, w = ex["text"].rsplit(" ", 1); pairs.append((tok(c)["input_ids"], ct(" " + w)))
@@ -142,7 +143,7 @@ def mc(items, name, norm=True):
 def _ds(*args, **kw):
     from datasets import load_dataset
     D = load_dataset(*args, **kw)
-    return D.select(range(min(a.limit, len(D)))) if a.limit else D
+    return D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D)))) if a.limit else D
 
 
 def arc(sub):
@@ -169,7 +170,7 @@ def boolq():
 def mmlu():
     if a.mmlu_n:
         from datasets import load_dataset
-        D = load_dataset("cais/mmlu", "all", split="test").shuffle(seed=0); D = D.select(range(min(a.mmlu_n, len(D))))
+        D = load_dataset("cais/mmlu", "all", split="test").shuffle(seed=0); D = D.select(range(min(a.offset, len(D)), min(a.offset + a.mmlu_n, len(D))))
     else: D = _ds("cais/mmlu", "all", split="test")
     items = [(f"{ex['question'].strip()}\n" + "".join(f"{l}. {c}\n" for l, c in zip("ABCD", ex["choices"])) + "Answer:",
               [" A", " B", " C", " D"], ex["answer"]) for ex in D]
