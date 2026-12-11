@@ -124,3 +124,15 @@ Qwen3-0.6B-Base 55.0, ta0.5 52.8. The base already ties HRM on MMLU; task vector
 Held-out task experts do not transfer (BoolQ and MMLU formats are never trained). With in-distribution experts from
 Qwen3-0.6B-Base, a single 0.6B soup beats HRM-Text-1B on four of six tasks and by 5.5 points on the mean; BoolQ and MMLU
 remain behind.
+
+### Protocol R, partial task arithmetic (Qwen3-0.6B experts; ARC-C n / ARC-E / WG / BoolQ / MMLU-random / HS n)
+
+| Model | Params | ARC-C | ARC-E | WG | BoolQ | MMLU(R) | HS | wins |
+|---|---|---|---|---|---|---|---|---|
+| HRM-Text-1B | 1.18B | 44.2 | 70.0 | 54.2 | **86.2** | 54.4 | 42.0 | - |
+| Qwen3-0.6B-Base | 0.60B | 37.4 | 61.8 | 62.6 | 72.4 | 55.0 | 51.0 | 3/6 |
+| ta0.5 | 0.60B | 58.4 | 81.4 | 66.0 | 83.4 | 52.8 | 52.2 | 4/6 |
+| ta0.5, base MLPs kept | 0.60B | 47.8 | 77.2 | 63.4 | 78.6 | **55.0** | 53.0 | **5/6** |
+| ta0.5, base attention kept | 0.60B | 50.0 | 80.6 | 63.6 | 81.2 | 52.4 | 54.2 | 4/6 |
+| ta0.5, base MLPs 8-19 kept | 0.60B | 52.4 | 79.0 | 64.4 | 80.6 | 54.2 | 52.0 | 4/6 |
+| ta0.5, base MLPs 0-13 kept | 0.60B | 55.2 | 80.6 | 64.6 | 78.4 | 53.8 | 51.0 | 4/6 |

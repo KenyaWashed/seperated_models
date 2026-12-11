@@ -1272,3 +1272,15 @@ forgetting, not missing knowledge (on the first-4-subject protocol the merge loo
 Next (pushed): e2d-q3k-a/b, task arithmetic with parts kept at the base (ta_keep regex): all MLPs, all attention,
 middle-layer MLPs (8-19), lower-layer MLPs (0-13); protocol R. Colab run (user): knowledge expert 1500 steps in 83 min,
 common 71 min on a T4; the 3000-step reading expert (~2.7 h) is close to the notebook's 3 h cap.
+
+### HRM line: partial task arithmetic (e2d-q3k-a/b, CPU, Dec 11) — protocol R
+Protocol R: ARC-C norm / ARC-E / WG / BoolQ limit 500, MMLU random 500 (seed 0), HS norm. HRM: 44.2/70.0/54.2/86.2/54.4/42.0.
+ta0.5 (all params)          58.4 / 81.4 / 66.0 / 83.4 / 52.8 / 52.2  mean 65.7  4/6
+keep_mlp (base MLPs)        47.8 / 77.2 / 63.4 / 78.6 / 55.0 / 53.0  mean 62.5  5/6
+keep_attn (base attention)  50.0 / 80.6 / 63.6 / 81.2 / 52.4 / 54.2  mean 63.7  4/6
+keep_midmlp (MLP 8-19)      52.4 / 79.0 / 64.4 / 80.6 / 54.2 / 52.0  mean 63.8  4/6 (MMLU tie)
+keep_lowmlp (MLP 0-13)      55.2 / 80.6 / 64.6 / 78.4 / 53.8 / 51.0  mean 63.9  4/6
+Reading: the MLP task vectors cause the MMLU forgetting (knowledge lives in MLPs); attention vectors carry most of the
+format gains. keep_mlp is the first model ahead of HRM on 5/6 tasks under one protocol (0.6B). BoolQ is the last blocker
+and also needs the reading expert's MLP. Next (pushed): e2d-q3k-c/d with a separate MLP lam (lam_mlp): reading-only MLP
+vector, reading attention at lam 1.0, attention at 0.75.

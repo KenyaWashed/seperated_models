@@ -13,6 +13,10 @@
  },
  "log": [
   {
+   "date": "2026-12-11",
+   "text": "Keeping the base MLPs restores MMLU to 55.0: first model ahead of HRM-Text-1B on 5 of 6 tasks under one protocol (0.6B). BoolQ 78.6 is the last gap."
+  },
+  {
    "date": "2026-12-10",
    "text": "Paired MMLU on 500 random questions: HRM-Text-1B 54.4, Qwen3 base 55.0, our merge 52.8. The base already ties HRM; the task vectors cost about 2 points."
   },
@@ -79,16 +83,16 @@
  ],
  "runs": [
   {
-   "name": "Task arithmetic with parts kept at the base",
+   "name": "BoolQ fix: reading expert's MLP back, larger reading weight",
    "where": "Kaggle CPU",
    "status": "running",
-   "note": "keep all MLPs / all attention / middle MLPs / lower MLPs, to stop MMLU forgetting"
+   "note": "base MLPs kept elsewhere to protect MMLU"
   },
   {
    "name": "BoolQ and MMLU experts, 4-expert merges",
    "where": "Colab T4",
    "status": "running",
-   "note": "knowledge and common experts done; reading expert training"
+   "note": "user's Colab run"
   },
   {
    "name": "Learned per-layer merge weights",
@@ -97,5 +101,5 @@
    "note": "idea from Theta's latent refinement"
   }
  ],
- "updated": "2026-12-10 09:10 UTC"
+ "updated": "2026-12-11 03:10 UTC"
 }
