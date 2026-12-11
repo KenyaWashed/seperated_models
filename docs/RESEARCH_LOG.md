@@ -1305,3 +1305,18 @@ Model-card style reference (FINAL-Bench/Darwin-180B-RSI): YAML front matter with
 split, metric name stating the protocol, verified: false), badge row, headline comparison table vs named baselines,
 <details> sections for long tables, explicit "Source:" lines. Note: Darwin kept its parent's expert (MLP) layers and
 rebuilt only attention/shared layers, the same split our keep_mlp result points to (MLPs hold knowledge).
+
+### Literature absorbed (Dec 11 digest; abstracts read on HF Papers)
+- 2612.09279 Fisher-weighted Riemannian merging for OFT: diag empirical Fisher of the next-token loss replaces the Hessian
+  in the merge stationarity conditions; diagonal Fisher merging is best on average (Llama 3.1 8B, Qwen 2.5 3B, 24 OFT
+  fine-tunes). Our experts are full fine-tunes (Euclidean), so we use the Euclidean diag-Fisher rule, with one twist:
+  the base is a member whose Fisher is measured on knowledge data (MMLU aux/val), aimed at the MMLU forgetting.
+  Code: task_sft.py --fisher N, build_btx(merge="fisher", fishers, fisher_base, fisher_wb, fisher_s); identity check
+  (expert = base) gives max diff 0.0. Kernel e2d-q3f prepared (waits for a CPU slot).
+- 2612.11879 task-vector reuse along pre-training trajectories (continued SFT from a transferred vector reaches full SFT
+  at ~22% compute): relevant if we move to a newer base (e.g. Qwen3 1.7B): transfer our 0.6B-trained recipe is not
+  possible across sizes, but within one family's checkpoints it would cut expert cost. Logged, not run.
+- 2612.12838 RSI-Exam and 2612.10395 AutoResearch Arena: improvements must be scored on hidden inputs; audits found
+  unsupported claims. Adopted: evaluate.py --offset; configs are chosen on the VISIBLE split (items 0-499) and the final
+  claim is re-measured on the HIDDEN split (items 500-999; MMLU = items 500-999 of the seed-0 shuffle). Every result so
+  far (keep_mlp 5/6 etc.) is visible-split and must be confirmed on hidden before any claim of a win.
