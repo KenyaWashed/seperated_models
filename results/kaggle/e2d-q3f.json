@@ -1,0 +1,45 @@
+{
+ "slug": "e2d-q3f",
+ "results": {
+  "fisher_nobase": {
+   "model": "/kaggle/working/fisher_nobase.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.536,
+   "arc_challenge_acc_norm": 0.546,
+   "arc_easy_acc": 0.814,
+   "arc_easy_acc_norm": 0.786,
+   "winogrande_acc": 0.658,
+   "boolq_acc": 0.826,
+   "mmlu_acc": 0.52,
+   "hellaswag_acc": 0.556,
+   "hellaswag_acc_norm": 0.47
+  },
+  "fisher_base": {
+   "model": "/kaggle/working/fisher_base.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.496,
+   "arc_challenge_acc_norm": 0.522,
+   "arc_easy_acc": 0.792,
+   "arc_easy_acc_norm": 0.76,
+   "winogrande_acc": 0.64,
+   "boolq_acc": 0.804,
+   "mmlu_acc": 0.538,
+   "hellaswag_acc": 0.516,
+   "hellaswag_acc_norm": 0.484
+  },
+  "fisher_base_s2": {
+   "model": "/kaggle/working/fisher_base_s2.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.572,
+   "arc_challenge_acc_norm": 0.626,
+   "arc_easy_acc": 0.794,
+   "arc_easy_acc_norm": 0.798,
+   "winogrande_acc": 0.648,
+   "boolq_acc": 0.83,
+   "mmlu_acc": 0.528,
+   "hellaswag_acc": 0.596,
+   "hellaswag_acc_norm": 0.362
+  }
+ },
+ "tail": "/310 [03:05<00:26,  1.97it/s]  \rLoading weights:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 257/310 [03:23<00:26,  1.97it/s]\rLoading weights:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 291/310 [03:23<00:09,  1.95it/s]\rLoading weights:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 295/310 [03:24<00:07,  1.99it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 310/310 [03:29<00:00,  1.48it/s]\n\rLoading weights:   0%|          | 0/310 [00:00<?, ?it/s]\rLoading weights:   0%|          | 1/310 [01:37<8:21:14, 97.33s/it]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 310/310 [01:37<00:00,  3.18it/s]\n\rLoading weights:   0%|          | 0/310 [00:00<?, ?it/s]\rLoading weights:   0%|          | 1/310 [00:02<10:29,  2.04s/it]\rLoading weights:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 289/310 [00:02<00:00, 187.49it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 310/310 [00:02<00:00, 142.14it/s]\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626}\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798}\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798, \"winogrande_acc\": 0.648}\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.83}\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.83, \"mmlu_acc\": 0.528}\n{\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.83, \"mmlu_acc\": 0.528, \"hellaswag_acc\": 0.596, \"hellaswag_acc_norm\": 0.362}\nsaved /kaggle/working/fisher_base_s2.eval.json\nRESJSON fisher_base_s2 {\"model\": \"/kaggle/working/fisher_base_s2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.572, \"arc_challenge_acc_norm\": 0.626, \"arc_easy_acc\": 0.794, \"arc_easy_acc_norm\": 0.798, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.83, \"mmlu_acc\": 0.528, \"hellaswag_acc\": 0.596, \"hellaswag_acc_norm\": 0.362}\nCPU_STAGE_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 283297 bytes to __results__.html\n"
+}

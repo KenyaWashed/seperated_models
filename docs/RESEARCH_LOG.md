@@ -1338,3 +1338,17 @@ attn075_keepmlp      52.6 / 79.0 / 62.6 / 80.6 / 52.8 / 52.2  4/6
 Raising attention lam (0.75, or 1.0 for the reading expert) also costs MMLU (52.8, 51.4), so attention vectors are not
 free either: lam 0.5 on attention with base MLPs (keep_mlp) remains the visible-split optimum. BoolQ stays <= 82-83.
 e2d-hid-b (keep_mlp + base on the hidden split) pushed.
+
+### Fisher merge (e2d-q3f, visible) and first hidden-split results (e2d-hid-b), Dec 11
+Visible, protocol R (ARC-C n / ARC-E / WG / BoolQ / MMLU / HS n):
+fisher_nobase (experts only)       54.6 / 81.4 / 65.8 / 82.6 / 52.0 / 47.0  4/6
+fisher_base (base as member, wb=1) 52.2 / 79.2 / 64.0 / 80.4 / 53.8 / 48.4  4/6
+fisher_base_s2                     62.6 / 79.4 / 64.8 / 83.0 / 52.8 / 36.2  3/6 (best ARC-C so far, HS collapses)
+The base's knowledge Fisher pulls MMLU up (52.0 -> 53.8) but less than simply keeping the base MLPs (55.0); Fisher
+merging does not beat keep_mlp here.
+HIDDEN split (items 500-999):
+keep_mlp   49.6 / 76.6 / 61.2 / 75.4 / 48.0 / 51.0
+base       38.0 / 65.2 / 57.4 / 67.6 / 50.0 / 48.6
+On hidden items keep_mlp is 2 points BELOW the base on MMLU (visible: tie at 55.0), so part of the visible MMLU parity
+was selection on the visible set (difference within ~1 SE of 500 items, but in the wrong direction). Hidden MMLU is
+harder for both (base 55.0 -> 50.0). HRM-Text-1B on the hidden split is still running (e2d-hid-a); the 5/6 claim waits for it.
