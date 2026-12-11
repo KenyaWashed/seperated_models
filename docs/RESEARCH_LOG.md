@@ -1284,3 +1284,16 @@ Reading: the MLP task vectors cause the MMLU forgetting (knowledge lives in MLPs
 format gains. keep_mlp is the first model ahead of HRM on 5/6 tasks under one protocol (0.6B). BoolQ is the last blocker
 and also needs the reading expert's MLP. Next (pushed): e2d-q3k-c/d with a separate MLP lam (lam_mlp): reading-only MLP
 vector, reading attention at lam 1.0, attention at 0.75.
+
+### Standing directives (user, Dec 11)
+- Keep researching; scan HF Papers (Papers with Code now redirects there; the HF API needs no connector) for ideas.
+- Venues: see docs/VENUES.md.
+- Once a model beats HRM-Text-1B on all six tasks, switch the comparison to models under 10B.
+- Real code and real evals only.
+- Subagents: strongest model plans, best coding model writes code, a cheaper model runs checks.
+- When good enough: prepare a Hugging Face release with a polished model card (style of FINAL-Bench/Darwin-180B-RSI),
+  show it to the user and ask before publishing. The HF token saved on this environment currently returns 401.
+- Keep docs/live.json and this log current (6-hourly summaries are built from them).
+Ideas from the scan: Localize-and-Stitch (2408.13656) and TALL masks (2405.07813): task information is sparse, so a
+sparse MLP task vector may give BoolQ without the MMLU forgetting -> e2d-q3k-e (reading MLP vector, top 10% / 30%).
+LoKI (2505.22120) for low-damage knowledge implanting is the follow-up if MMLU still drops.

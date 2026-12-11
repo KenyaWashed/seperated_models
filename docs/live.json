@@ -89,6 +89,12 @@
    "note": "base MLPs kept elsewhere to protect MMLU"
   },
   {
+   "name": "Sparse reading-expert MLP vector (top 10% / 30%)",
+   "where": "Kaggle CPU",
+   "status": "running",
+   "note": "Localize-and-Stitch idea: BoolQ without MMLU forgetting"
+  },
+  {
    "name": "BoolQ and MMLU experts, 4-expert merges",
    "where": "Colab T4",
    "status": "running",
@@ -101,5 +107,5 @@
    "note": "idea from Theta's latent refinement"
   }
  ],
- "updated": "2026-12-11 03:10 UTC"
+ "updated": "2026-12-11 04:20 UTC"
 }
