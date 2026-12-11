@@ -144,4 +144,5 @@ All rows above are on the visible split (items 0-499); confirmation on the hidde
 Fisher merging (visible): experts only 54.6/81.4/65.8/82.6/52.0/47.0; with the base as a knowledge member
 52.2/79.2/64.0/80.4/53.8/48.4; scaled x2 62.6/79.4/64.8/83.0/52.8/36.2.
 Hidden split (items 500-999): keep_mlp 49.6/76.6/61.2/75.4/48.0/51.0; Qwen3-0.6B-Base 38.0/65.2/57.4/67.6/50.0/48.6;
-HRM-Text-1B pending.
+HRM-Text-1B 46.6/67.2/52.6/86.0/54.8/(HS pending).
+Pooled MMLU over 1,000 random items: HRM 54.6, base 52.5, keep_mlp 51.5.

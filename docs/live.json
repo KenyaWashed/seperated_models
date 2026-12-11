@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-11",
+   "text": "Hidden split: HRM 46.6/67.2/52.6/86.0/54.8; our best merge leads on ARC-C, ARC-E, WinoGrande, trails on BoolQ and MMLU. Base no longer ties HRM on MMLU (50.0 vs 54.8)."
+  },
+  {
+   "date": "2026-12-11",
    "text": "Hidden split: our best merge scores 49.6/76.6/61.2/75.4/48.0/51.0; its MMLU is 2 points below the base there (tie on visible). Waiting for HRM on the same items."
   },
   {
@@ -103,10 +107,10 @@
  ],
  "runs": [
   {
-   "name": "HRM-Text-1B on the hidden split (items 500-999)",
+   "name": "HRM-Text-1B HellaSwag on the hidden split",
    "where": "Kaggle CPU",
    "status": "running",
-   "note": "confirms visible-split results"
+   "note": "the 6-task hidden run hit the 12 h limit"
   },
   {
    "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
@@ -115,5 +119,5 @@
    "note": "BoolQ cannot pass 86.2 with the current expert (84.0 alone)"
   }
  ],
- "updated": "2026-12-11 15:55 UTC"
+ "updated": "2026-12-11 19:50 UTC"
 }

@@ -1352,3 +1352,11 @@ base       38.0 / 65.2 / 57.4 / 67.6 / 50.0 / 48.6
 On hidden items keep_mlp is 2 points BELOW the base on MMLU (visible: tie at 55.0), so part of the visible MMLU parity
 was selection on the visible set (difference within ~1 SE of 500 items, but in the wrong direction). Hidden MMLU is
 harder for both (base 55.0 -> 50.0). HRM-Text-1B on the hidden split is still running (e2d-hid-a); the 5/6 claim waits for it.
+
+### Hidden split: HRM-Text-1B (e2d-hid-a, timed out before HellaSwag), Dec 11
+HRM hidden: ARC-C n 46.6 / ARC-E 67.2 / WG 52.6 / BoolQ 86.0 / MMLU 54.8 / HS pending (e2d-hid-c).
+keep_mlp hidden: 49.6 / 76.6 / 61.2 / 75.4 / 48.0 / 51.0 -> ahead on ARC-C, ARC-E, WG; behind on BoolQ (-10.6) and MMLU
+(-6.8); HS likely ahead (HRM visible 42.0). So 3-4/6 on hidden, not 5/6.
+Correction: on the hidden MMLU items the base scores 50.0 vs HRM 54.8, so "the base already ties HRM on MMLU" (55.0 vs
+54.4 on items 0-499) does not hold. Pooled over 1,000 random MMLU items: HRM 54.6, base 52.5, keep_mlp 51.5. The MMLU
+gap is real (~2 points for the base, ~3 for our best merge) and our selection on items 0-499 inflated keep_mlp.
