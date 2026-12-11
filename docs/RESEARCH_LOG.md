@@ -1331,3 +1331,10 @@ BoolQ saturates at ~82-83 whichever way the reading vector enters, and every Boo
 stronger expert (user's Colab 3000-step expert / e2d-sft-q3b on GPU, Dec 12), not a better merge. keep_mlp stays the
 visible-split best (5/6). Pushed: e2d-q3f (Fisher merge), e2d-hid-a (HRM on the hidden split); e2d-hid-b (keep_mlp +
 base, hidden) waits for a CPU slot.
+
+### e2d-q3k-d (visible, protocol R, Dec 11)
+attn_r1_mlp_read05   44.8 / 72.2 / 62.0 / 82.2 / 51.4 / 49.8  4/6
+attn075_keepmlp      52.6 / 79.0 / 62.6 / 80.6 / 52.8 / 52.2  4/6
+Raising attention lam (0.75, or 1.0 for the reading expert) also costs MMLU (52.8, 51.4), so attention vectors are not
+free either: lam 0.5 on attention with base MLPs (keep_mlp) remains the visible-split optimum. BoolQ stays <= 82-83.
+e2d-hid-b (keep_mlp + base on the hidden split) pushed.

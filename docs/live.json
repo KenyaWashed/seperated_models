@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-11",
+   "text": "Higher attention weights also cost MMLU; keeping base MLPs at λ = 0.5 stays the best visible-split merge (5/6)."
+  },
+  {
+   "date": "2026-12-11",
    "text": "BoolQ stalls at ~83 in every merge: the reading expert alone scores 84.0, so a stronger BoolQ expert is needed."
   },
   {
@@ -97,16 +101,16 @@
    "note": "confirms visible-split results"
   },
   {
+   "name": "Best merge and base on the hidden split",
+   "where": "Kaggle CPU",
+   "status": "running",
+   "note": "keep_mlp, Qwen3 base"
+  },
+  {
    "name": "Fisher-weighted merge, base as knowledge member",
    "where": "Kaggle CPU",
    "status": "running",
    "note": "arXiv 2612.09279"
-  },
-  {
-   "name": "Reading attention 1.0 + reading MLP; attention 0.75",
-   "where": "Kaggle CPU",
-   "status": "running",
-   "note": "last BoolQ variants"
   },
   {
    "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
@@ -115,5 +119,5 @@
    "note": "BoolQ cannot pass 86.2 with the current expert (84.0 alone)"
   }
  ],
- "updated": "2026-12-11 07:35 UTC"
+ "updated": "2026-12-11 10:05 UTC"
 }
