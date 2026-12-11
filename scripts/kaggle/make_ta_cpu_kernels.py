@@ -36,7 +36,9 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         # HIDDEN split (items 500-999; MMLU items 500-999 of the seed-0 shuffle): confirms visible-split choices
         "e2d-hid-a": [("hrm_hidden", None, ["sapientinc/HRM-Text-1B"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
         "e2d-hid-b": [("keep_mlp_hidden", 0.5, [], {"ta_keep": r"\.mlp\.", "_ev": "--offset 500 --limit 500 --mmlu_n 500"}),
-                      ("q3base_hidden", None, ["Qwen/Qwen3-0.6B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})]}
+                      ("q3base_hidden", None, ["Qwen/Qwen3-0.6B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
+        # e2d-hid-a hit the 12 h limit before HellaSwag: run it alone
+        "e2d-hid-c": [("hrm_hidden_hs", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "hellaswag", "_ev": "--offset 500 --limit 500"})]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
