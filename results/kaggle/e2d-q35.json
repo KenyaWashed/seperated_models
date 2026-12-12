@@ -1,0 +1,19 @@
+{
+ "slug": "e2d-q35",
+ "results": {
+  "q35base.eval.json": {
+   "model": "Qwen/Qwen3.5-0.8B-Base",
+   "params": 752393024,
+   "arc_challenge_acc": 0.36,
+   "arc_challenge_acc_norm": 0.402,
+   "arc_easy_acc": 0.678,
+   "arc_easy_acc_norm": 0.666,
+   "winogrande_acc": 0.612,
+   "boolq_acc": 0.702,
+   "mmlu_acc": 0.526,
+   "hellaswag_acc": 0.43,
+   "hellaswag_acc_norm": 0.536
+  }
+ },
+ "tail": "ner_fn\n    validate_repo_id(arg_value)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py\", line 133, in validate_repo_id\n    raise HFValidationError(\n    ...<2 lines>...\n    )\nhuggingface_hub.errors.HFValidationError: Repo id must be in the form 'repo_name' or 'namespace/repo_name': '/kaggle/working/x_reading'. Use `repo_type` argument if needed.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/kaggle/tmp_e2d/scripts/gpu/evaluate.py\", line 32, in <module>\n    tok = AutoTokenizer.from_pretrained(CK[\"members\"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/models/auto/tokenization_auto.py\", line 817, in from_pretrained\n    config = PreTrainedConfig.from_pretrained(pretrained_model_name_or_path, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/configuration_utils.py\", line 892, in from_pretrained\n    config_dict, kwargs = cls.get_config_dict(pretrained_model_name_or_path, **kwargs)\n                          ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/configuration_utils.py\", line 942, in get_config_dict\n    config_dict, kwargs = cls._get_config_dict(pretrained_model_name_or_path, **kwargs)\n                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/configuration_utils.py\", line 994, in _get_config_dict\n    resolved_config_file = cached_file(\n        pretrained_model_name_or_path,\n    ...<8 lines>...\n        subfolder=subfolder,\n    )\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/utils/hub.py\", line 370, in cached_file\n    file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/transformers/utils/hub.py\", line 595, in cached_files\n    raise OSError(f\"{e}\") from e\nOSError: Repo id must be in the form 'repo_name' or 'namespace/repo_name': '/kaggle/working/x_reading'. Use `repo_type` argument if needed.\nRESJSON q35base.eval.json {\"model\": \"Qwen/Qwen3.5-0.8B-Base\", \"params\": 752393024, \"arc_challenge_acc\": 0.36, \"arc_challenge_acc_norm\": 0.402, \"arc_easy_acc\": 0.678, \"arc_easy_acc_norm\": 0.666, \"winogrande_acc\": 0.612, \"boolq_acc\": 0.702, \"mmlu_acc\": 0.526, \"hellaswag_acc\": 0.43, \"hellaswag_acc_norm\": 0.536}\nQ35_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 284238 bytes to __results__.html\n"
+}

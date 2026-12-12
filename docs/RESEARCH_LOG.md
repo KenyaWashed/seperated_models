@@ -1383,3 +1383,9 @@ Longer BoolQ training does not raise BoolQ (82.2) and destroys everything else; 
 knowledge. Both blockers are limits of the 0.6B base at this fine-tuning budget, not of the merge.
 Next: a stronger base under 1.18B. Qwen3.5-0.8B-Base loads as Qwen3_5ForCausalLM, 752M text parameters (hybrid
 linear/full attention, same .mlp. naming); kernel e2d-q35: base eval + three experts + merges (keep_mlp, ta0.5).
+
+### e2d-q35 (GPU, Dec 12): Qwen3.5-0.8B-Base
+Base, visible R: 40.2 / 67.8 / 61.2 / 70.2 / 52.6 / 53.6 (Qwen3-0.6B-Base: 37.4 / 61.8 / 62.6 / 72.4 / 55.0 / 51.0).
+No MMLU or BoolQ advantage, so it does not address the blockers. Expert training hit CUDA OOM on a T4 (752M params with a
+248k vocabulary, fp32 AdamW); not retried given the base result. Next candidate under 1.18B: LFM2.5-1.2B-Base (1.17B,
+e2d-lfm-base, CPU). granite-4.0-1b-base is 1.6B and gemma-3-1b-pt is gated, so neither is used.

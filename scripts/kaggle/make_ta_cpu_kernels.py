@@ -38,7 +38,9 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-hid-b": [("keep_mlp_hidden", 0.5, [], {"ta_keep": r"\.mlp\.", "_ev": "--offset 500 --limit 500 --mmlu_n 500"}),
                       ("q3base_hidden", None, ["Qwen/Qwen3-0.6B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
         # e2d-hid-a hit the 12 h limit before HellaSwag: run it alone
-        "e2d-hid-c": [("hrm_hidden_hs", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "hellaswag", "_ev": "--offset 500 --limit 500"})]}
+        "e2d-hid-c": [("hrm_hidden_hs", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "hellaswag", "_ev": "--offset 500 --limit 500"})],
+        # other bases under 1.18B (Qwen3.5-0.8B-Base scored 40.2/67.8/61.2/70.2/52.6/53.6 on GPU, visible R)
+        "e2d-lfm-base": [("lfm25_12b_base", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--limit 500 --mmlu_n 500"})]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
