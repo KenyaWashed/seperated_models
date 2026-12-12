@@ -18,17 +18,18 @@ sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperate
 os.chdir("/kaggle/tmp_e2d")
 P = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/x_reading/config.json", recursive=True)[0])); print("src", P, flush=True)
 R, K, C = P + "/x_reading", P + "/x_knowledge", P + "/x_common"; W = "{W}"
-E = lambda m, t, g: f"CUDA_VISIBLE_DEVICES={{g}} python scripts/gpu/evaluate.py {{m}} --limit {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json"
+E = lambda m, t, g: f"CUDA_VISIBLE_DEVICES={{g}} python scripts/gpu/evaluate.py {{m}} --limit {a.limit} --mmlu_n {a.limit} --tasks {T} --out {{W}}/{{t}}.eval.json"
 def ck(name, members, **kw): torch.save(dict(e2d_btx=True, members=members, **kw), f"{{W}}/{{name}}.pt"); return f"{{W}}/{{name}}.pt"
 S = "python scripts/gpu/task_sft.py --base {B}"
 p0 = sh(f"CUDA_VISIBLE_DEVICES=0 {{S}} --group reading --steps {a.rsteps} --hours 4 --out {{W}}/x_reading2 > {{W}}/x_reading2.log 2>&1", bg=True)
-tas = [ck(f"ta{{l}}", [R, K, C], ta_base="{B}", lam=l) for l in (0.5, 0.75, 1.0)] + [ck("ta_r", [R, K, C], ta_base="{B}", lam=[1.0, 0.5, 0.5])]
+tas = [ck("km_gpu", [R, K, C], ta_base="{B}", lam=0.5, ta_keep="[.]mlp[.]")]  # CPU result 47.8/77.2/63.4/78.6/55.0/53.0: GPU consistency check
 cmd = "; ".join(E(m, os.path.basename(m)[:-3], 1) for m in tas)
 p1 = sh(cmd + f"; CUDA_VISIBLE_DEVICES=1 {{S}} --group mmlu --steps {a.msteps} --lr 5e-6 --hours 4 --out {{W}}/x_mmlu > {{W}}/x_mmlu.log 2>&1", bg=True)
 p0.wait(); p1.wait(); sh(f"tail -n 3 {{W}}/x_reading2.log {{W}}/x_mmlu.log")
 R2, M = W + "/x_reading2", W + "/x_mmlu"
 p0 = sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --btx {{R2}},{{K}},{{C}} --group all --top_k 2 --steps 400 --out {{W}}/btx2 > {{W}}/btx2.log 2>&1; tail -n 3 {{W}}/btx2.log; " + E(W + "/btx2.pt", "btx2", 0), bg=True)
-ms = [ck("soup4", [R2, K, C, M], ta_base="{B}", lam=0.25), ck("ta4_05", [R2, K, C, M], ta_base="{B}", lam=0.5), ck("ta4_r", [R2, K, C, M], ta_base="{B}", lam=[1.0, 0.5, 0.5, 1.0])]
+ms = [ck("km_r2", [R2, K, C], ta_base="{B}", lam=0.5, ta_keep="[.]mlp[.]"), ck("km_r2_mlpread", [R2, K, C], ta_base="{B}", lam=0.5, lam_mlp=[0.5, 0, 0]),
+      ck("km4_mmlumlp", [R2, K, C, M], ta_base="{B}", lam=0.5, lam_mlp=[0, 0, 0, 0.5]), ck("ta4_05", [R2, K, C, M], ta_base="{B}", lam=0.5)]
 p1 = sh("; ".join([E(R2, "x_reading2", 1), E(M, "x_mmlu", 1)] + [E(m, os.path.basename(m)[:-3], 1) for m in ms]), bg=True)
 p0.wait(); p1.wait()
 for f in sorted(os.listdir(W)):
