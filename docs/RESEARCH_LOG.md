@@ -1360,3 +1360,12 @@ keep_mlp hidden: 49.6 / 76.6 / 61.2 / 75.4 / 48.0 / 51.0 -> ahead on ARC-C, ARC-
 Correction: on the hidden MMLU items the base scores 50.0 vs HRM 54.8, so "the base already ties HRM on MMLU" (55.0 vs
 54.4 on items 0-499) does not hold. Pooled over 1,000 random MMLU items: HRM 54.6, base 52.5, keep_mlp 51.5. The MMLU
 gap is real (~2 points for the base, ~3 for our best merge) and our selection on items 0-499 inflated keep_mlp.
+
+### Hidden split complete (e2d-hid-c: HRM HellaSwag norm 42.2), Dec 12
+HIDDEN (items 500-999), ARC-C n / ARC-E / WG / BoolQ / MMLU / HS n:
+HRM-Text-1B  46.6 / 67.2 / 52.6 / 86.0 / 54.8 / 42.2   mean 58.2
+keep_mlp     49.6 / 76.6 / 61.2 / 75.4 / 48.0 / 51.0   mean 60.3   4/6 (ahead: ARC-C, ARC-E, WG, HS)
+base         38.0 / 65.2 / 57.4 / 67.6 / 50.0 / 48.6   mean 54.5   2/6
+The reportable claim: a 0.6B merge of task experts leads HRM-Text-1B on 4 of 6 tasks and on the mean (+2.1) on held-out
+items; BoolQ (-10.6) and MMLU (-6.8) remain. Under 1.18B there is no larger Qwen3 base (next is 1.7B), so MMLU must come
+from knowledge added to the 0.6B (MMLU-style expert / continued pre-training) rather than a bigger base.

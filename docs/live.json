@@ -1,17 +1,21 @@
 {
  "best": {
-  "name": "Qwen3-0.6B experts, task arithmetic",
+  "name": "Qwen3-0.6B experts, base MLPs kept (hidden split)",
   "params": "0.60B",
   "scores": [
-   58.4,
-   81.4,
-   66,
-   83.4,
-   49.2,
-   52.2
+   49.6,
+   76.6,
+   61.2,
+   75.4,
+   48.0,
+   51.0
   ]
  },
  "log": [
+  {
+   "date": "2026-12-12",
+   "text": "Hidden split complete: our 0.6B merge leads HRM-Text-1B on 4 of 6 tasks and on the mean (60.3 vs 58.2); BoolQ and MMLU remain behind. Headline now uses the hidden split."
+  },
   {
    "date": "2026-12-11",
    "text": "Hidden split: HRM 46.6/67.2/52.6/86.0/54.8; our best merge leads on ARC-C, ARC-E, WinoGrande, trails on BoolQ and MMLU. Base no longer ties HRM on MMLU (50.0 vs 54.8)."
@@ -107,17 +111,11 @@
  ],
  "runs": [
   {
-   "name": "HRM-Text-1B HellaSwag on the hidden split",
-   "where": "Kaggle CPU",
-   "status": "running",
-   "note": "the 6-task hidden run hit the 12 h limit"
-  },
-  {
    "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
    "where": "Colab T4 / Kaggle GPU Dec 12",
    "status": "queued",
    "note": "BoolQ cannot pass 86.2 with the current expert (84.0 alone)"
   }
  ],
- "updated": "2026-12-11 19:50 UTC"
+ "updated": "2026-12-12 00:45 UTC"
 }
