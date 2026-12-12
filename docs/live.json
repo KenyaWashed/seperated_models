@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-12",
+   "text": "Qwen3.5-0.8B-Base is no stronger on MMLU or BoolQ (52.6, 70.2); trying LFM2.5-1.2B-Base next."
+  },
+  {
+   "date": "2026-12-12",
    "text": "GPU run: a 3000-step BoolQ expert (82.2) and an MMLU expert (52.8) do not help; the 0.6B base is the limit. Moving to Qwen3.5-0.8B-Base (752M)."
   },
   {
@@ -119,11 +123,11 @@
  ],
  "runs": [
   {
-   "name": "Stronger base: Qwen3.5-0.8B-Base (752M) experts and merges",
-   "where": "Kaggle 2×T4",
+   "name": "LFM2.5-1.2B-Base (1.17B) as a stronger base",
+   "where": "Kaggle CPU",
    "status": "running",
-   "note": "Qwen3-0.6B limits BoolQ and MMLU"
+   "note": "base eval first"
   }
  ],
- "updated": "2026-12-12 10:35 UTC"
+ "updated": "2026-12-12 13:00 UTC"
 }
