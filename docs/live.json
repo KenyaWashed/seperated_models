@@ -121,9 +121,9 @@
   {
    "name": "Stronger base: Qwen3.5-0.8B-Base (752M) experts and merges",
    "where": "Kaggle 2×T4",
-   "status": "queued",
+   "status": "running",
    "note": "Qwen3-0.6B limits BoolQ and MMLU"
   }
  ],
- "updated": "2026-12-12 10:20 UTC"
+ "updated": "2026-12-12 10:35 UTC"
 }
