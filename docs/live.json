@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-12",
+   "text": "GPU run: a 3000-step BoolQ expert (82.2) and an MMLU expert (52.8) do not help; the 0.6B base is the limit. Moving to Qwen3.5-0.8B-Base (752M)."
+  },
+  {
+   "date": "2026-12-12",
    "text": "GPU run started: stronger BoolQ expert and an MMLU expert, merged with base MLPs kept."
   },
   {
@@ -115,11 +119,11 @@
  ],
  "runs": [
   {
-   "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
+   "name": "Stronger base: Qwen3.5-0.8B-Base (752M) experts and merges",
    "where": "Kaggle 2×T4",
-   "status": "running",
-   "note": "3000-step BoolQ expert + MMLU expert, then base-MLP merges"
+   "status": "queued",
+   "note": "Qwen3-0.6B limits BoolQ and MMLU"
   }
  ],
- "updated": "2026-12-12 01:05 UTC"
+ "updated": "2026-12-12 10:20 UTC"
 }

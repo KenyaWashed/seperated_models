@@ -1,0 +1,110 @@
+{
+ "slug": "e2d-sft-q3b",
+ "results": {
+  "btx2.eval.json": {
+   "model": "/kaggle/working/btx2.pt",
+   "params": 1124618240,
+   "arc_challenge_acc": 0.55,
+   "arc_challenge_acc_norm": 0.584,
+   "arc_easy_acc": 0.812,
+   "arc_easy_acc_norm": 0.786,
+   "winogrande_acc": 0.648,
+   "boolq_acc": 0.808,
+   "mmlu_acc": 0.534,
+   "hellaswag_acc": 0.532,
+   "hellaswag_acc_norm": 0.492
+  },
+  "km4_mmlumlp.eval.json": {
+   "model": "/kaggle/working/km4_mmlumlp.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.462,
+   "arc_challenge_acc_norm": 0.5,
+   "arc_easy_acc": 0.784,
+   "arc_easy_acc_norm": 0.782,
+   "winogrande_acc": 0.636,
+   "boolq_acc": 0.774,
+   "mmlu_acc": 0.526,
+   "hellaswag_acc": 0.45,
+   "hellaswag_acc_norm": 0.514
+  },
+  "km_gpu.eval.json": {
+   "model": "/kaggle/working/km_gpu.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.436,
+   "arc_challenge_acc_norm": 0.478,
+   "arc_easy_acc": 0.772,
+   "arc_easy_acc_norm": 0.754,
+   "winogrande_acc": 0.636,
+   "boolq_acc": 0.786,
+   "mmlu_acc": 0.552,
+   "hellaswag_acc": 0.458,
+   "hellaswag_acc_norm": 0.53
+  },
+  "km_r2.eval.json": {
+   "model": "/kaggle/working/km_r2.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.442,
+   "arc_challenge_acc_norm": 0.476,
+   "arc_easy_acc": 0.77,
+   "arc_easy_acc_norm": 0.752,
+   "winogrande_acc": 0.646,
+   "boolq_acc": 0.768,
+   "mmlu_acc": 0.546,
+   "hellaswag_acc": 0.454,
+   "hellaswag_acc_norm": 0.542
+  },
+  "km_r2_mlpread.eval.json": {
+   "model": "/kaggle/working/km_r2_mlpread.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.45,
+   "arc_challenge_acc_norm": 0.462,
+   "arc_easy_acc": 0.75,
+   "arc_easy_acc_norm": 0.758,
+   "winogrande_acc": 0.636,
+   "boolq_acc": 0.81,
+   "mmlu_acc": 0.544,
+   "hellaswag_acc": 0.432,
+   "hellaswag_acc_norm": 0.522
+  },
+  "ta4_05.eval.json": {
+   "model": "/kaggle/working/ta4_05.pt",
+   "params": 596049920,
+   "arc_challenge_acc": 0.53,
+   "arc_challenge_acc_norm": 0.574,
+   "arc_easy_acc": 0.798,
+   "arc_easy_acc_norm": 0.808,
+   "winogrande_acc": 0.638,
+   "boolq_acc": 0.802,
+   "mmlu_acc": 0.528,
+   "hellaswag_acc": 0.496,
+   "hellaswag_acc_norm": 0.53
+  },
+  "x_mmlu.eval.json": {
+   "model": "/kaggle/working/x_mmlu",
+   "params": 596049920,
+   "arc_challenge_acc": 0.364,
+   "arc_challenge_acc_norm": 0.442,
+   "arc_easy_acc": 0.712,
+   "arc_easy_acc_norm": 0.682,
+   "winogrande_acc": 0.602,
+   "boolq_acc": 0.716,
+   "mmlu_acc": 0.528,
+   "hellaswag_acc": 0.418,
+   "hellaswag_acc_norm": 0.512
+  },
+  "x_reading2.eval.json": {
+   "model": "/kaggle/working/x_reading2",
+   "params": 596049920,
+   "arc_challenge_acc": 0.318,
+   "arc_challenge_acc_norm": 0.362,
+   "arc_easy_acc": 0.518,
+   "arc_easy_acc_norm": 0.488,
+   "winogrande_acc": 0.516,
+   "boolq_acc": 0.822,
+   "mmlu_acc": 0.236,
+   "hellaswag_acc": 0.398,
+   "hellaswag_acc_norm": 0.478
+  }
+ },
+ "tail": "/btx2.eval.json\nRESJSON btx2.eval.json {\"model\": \"/kaggle/working/btx2.pt\", \"params\": 1124618240, \"arc_challenge_acc\": 0.55, \"arc_challenge_acc_norm\": 0.584, \"arc_easy_acc\": 0.812, \"arc_easy_acc_norm\": 0.786, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.808, \"mmlu_acc\": 0.534, \"hellaswag_acc\": 0.532, \"hellaswag_acc_norm\": 0.492}\nRESJSON km4_mmlumlp.eval.json {\"model\": \"/kaggle/working/km4_mmlumlp.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.462, \"arc_challenge_acc_norm\": 0.5, \"arc_easy_acc\": 0.784, \"arc_easy_acc_norm\": 0.782, \"winogrande_acc\": 0.636, \"boolq_acc\": 0.774, \"mmlu_acc\": 0.526, \"hellaswag_acc\": 0.45, \"hellaswag_acc_norm\": 0.514}\nRESJSON km_gpu.eval.json {\"model\": \"/kaggle/working/km_gpu.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.436, \"arc_challenge_acc_norm\": 0.478, \"arc_easy_acc\": 0.772, \"arc_easy_acc_norm\": 0.754, \"winogrande_acc\": 0.636, \"boolq_acc\": 0.786, \"mmlu_acc\": 0.552, \"hellaswag_acc\": 0.458, \"hellaswag_acc_norm\": 0.53}\nRESJSON km_r2.eval.json {\"model\": \"/kaggle/working/km_r2.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.442, \"arc_challenge_acc_norm\": 0.476, \"arc_easy_acc\": 0.77, \"arc_easy_acc_norm\": 0.752, \"winogrande_acc\": 0.646, \"boolq_acc\": 0.768, \"mmlu_acc\": 0.546, \"hellaswag_acc\": 0.454, \"hellaswag_acc_norm\": 0.542}\nRESJSON km_r2_mlpread.eval.json {\"model\": \"/kaggle/working/km_r2_mlpread.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.45, \"arc_challenge_acc_norm\": 0.462, \"arc_easy_acc\": 0.75, \"arc_easy_acc_norm\": 0.758, \"winogrande_acc\": 0.636, \"boolq_acc\": 0.81, \"mmlu_acc\": 0.544, \"hellaswag_acc\": 0.432, \"hellaswag_acc_norm\": 0.522}\nRESJSON ta4_05.eval.json {\"model\": \"/kaggle/working/ta4_05.pt\", \"params\": 596049920, \"arc_challenge_acc\": 0.53, \"arc_challenge_acc_norm\": 0.574, \"arc_easy_acc\": 0.798, \"arc_easy_acc_norm\": 0.808, \"winogrande_acc\": 0.638, \"boolq_acc\": 0.802, \"mmlu_acc\": 0.528, \"hellaswag_acc\": 0.496, \"hellaswag_acc_norm\": 0.53}\nRESJSON x_mmlu.eval.json {\"model\": \"/kaggle/working/x_mmlu\", \"params\": 596049920, \"arc_challenge_acc\": 0.364, \"arc_challenge_acc_norm\": 0.442, \"arc_easy_acc\": 0.712, \"arc_easy_acc_norm\": 0.682, \"winogrande_acc\": 0.602, \"boolq_acc\": 0.716, \"mmlu_acc\": 0.528, \"hellaswag_acc\": 0.418, \"hellaswag_acc_norm\": 0.512}\nRESJSON x_reading2.eval.json {\"model\": \"/kaggle/working/x_reading2\", \"params\": 596049920, \"arc_challenge_acc\": 0.318, \"arc_challenge_acc_norm\": 0.362, \"arc_easy_acc\": 0.518, \"arc_easy_acc_norm\": 0.488, \"winogrande_acc\": 0.516, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.236, \"hellaswag_acc\": 0.398, \"hellaswag_acc_norm\": 0.478}\nSFT_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 289186 bytes to __results__.html\n"
+}

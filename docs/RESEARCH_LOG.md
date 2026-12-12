@@ -1369,3 +1369,17 @@ base         38.0 / 65.2 / 57.4 / 67.6 / 50.0 / 48.6   mean 54.5   2/6
 The reportable claim: a 0.6B merge of task experts leads HRM-Text-1B on 4 of 6 tasks and on the mean (+2.1) on held-out
 items; BoolQ (-10.6) and MMLU (-6.8) remain. Under 1.18B there is no larger Qwen3 base (next is 1.7B), so MMLU must come
 from knowledge added to the 0.6B (MMLU-style expert / continued pre-training) rather than a bigger base.
+
+### GPU run e2d-sft-q3b (Dec 12) — VISIBLE split, protocol R
+x_reading2 (BoolQ expert, 3000 steps)  36.2 / 51.8 / 51.6 / 82.2 / 23.6 / 47.8   (1500-step expert: BoolQ 84.0)
+x_mmlu (MMLU aux+val expert, lr 5e-6)  44.2 / 71.2 / 60.2 / 71.6 / 52.8 / 51.2   (below the base's 55.0 MMLU)
+km_gpu (keep_mlp, GPU re-run)          47.8 / 77.2 / 63.6 / 78.6 / 55.2 / 53.0   (CPU 55.0: consistent)
+km_r2 (keep_mlp, new reading expert)   47.6 / 77.0 / 64.6 / 76.8 / 54.6 / 54.2   5/6
+km_r2_mlpread                          46.2 / 75.0 / 63.6 / 81.0 / 54.4 / 52.2   4/6
+km4_mmlumlp (+ MMLU expert MLP 0.5)    50.0 / 78.4 / 63.6 / 77.4 / 52.6 / 51.4   4/6
+ta4_05 (4 experts)                     57.4 / 79.8 / 63.8 / 80.2 / 52.8 / 53.0   4/6
+btx2 (BTX top-2, new reading expert)   58.4 / 81.2 / 64.8 / 80.8 / 53.4 / 49.2   4/6, mean 64.6
+Longer BoolQ training does not raise BoolQ (82.2) and destroys everything else; MMLU-style training does not add
+knowledge. Both blockers are limits of the 0.6B base at this fine-tuning budget, not of the merge.
+Next: a stronger base under 1.18B. Qwen3.5-0.8B-Base loads as Qwen3_5ForCausalLM, 752M text parameters (hybrid
+linear/full attention, same .mlp. naming); kernel e2d-q35: base eval + three experts + merges (keep_mlp, ta0.5).
