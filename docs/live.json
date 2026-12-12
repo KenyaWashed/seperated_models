@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-12",
+   "text": "GPU run started: stronger BoolQ expert and an MMLU expert, merged with base MLPs kept."
+  },
+  {
+   "date": "2026-12-12",
    "text": "Hidden split complete: our 0.6B merge leads HRM-Text-1B on 4 of 6 tasks and on the mean (60.3 vs 58.2); BoolQ and MMLU remain behind. Headline now uses the hidden split."
   },
   {
@@ -112,10 +116,10 @@
  "runs": [
   {
    "name": "Stronger BoolQ expert (3000 steps) + MMLU expert",
-   "where": "Colab T4 / Kaggle GPU Dec 12",
-   "status": "queued",
-   "note": "BoolQ cannot pass 86.2 with the current expert (84.0 alone)"
+   "where": "Kaggle 2×T4",
+   "status": "running",
+   "note": "3000-step BoolQ expert + MMLU expert, then base-MLP merges"
   }
  ],
- "updated": "2026-12-12 00:45 UTC"
+ "updated": "2026-12-12 01:05 UTC"
 }
