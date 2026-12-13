@@ -13,6 +13,10 @@
  },
  "log": [
   {
+   "date": "2026-12-13",
+   "text": "LFM2.5-1.2B-Base (1.17B) alone leads HRM-Text-1B on 5/6 visible tasks (MMLU 56.8); BoolQ 72.8 is the gap. Training a BoolQ expert on it."
+  },
+  {
    "date": "2026-12-12",
    "text": "Qwen3.5-0.8B-Base is no stronger on MMLU or BoolQ (52.6, 70.2); trying LFM2.5-1.2B-Base next."
   },
@@ -123,11 +127,11 @@
  ],
  "runs": [
   {
-   "name": "LFM2.5-1.2B-Base (1.17B) as a stronger base",
-   "where": "Kaggle CPU",
+   "name": "LFM2.5-1.2B-Base task experts (LoRA) and merges",
+   "where": "Kaggle 2×T4",
    "status": "running",
-   "note": "base eval first"
+   "note": "base alone leads HRM on 5/6 visible tasks; BoolQ is the gap"
   }
  ],
- "updated": "2026-12-12 13:00 UTC"
+ "updated": "2026-12-13 01:20 UTC"
 }

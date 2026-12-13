@@ -60,7 +60,7 @@ def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=No
         for k in sb:
             if ta_keep and re.search(ta_keep, k): new[k] = sb[k]; continue
             taus = [sd[k].float() - sb[k].float() for sd in sds]
-            if mlp_density and '.mlp.' in k and taus[0].numel() > 1:
+            if mlp_density and ('.mlp.' in k or '.feed_forward.' in k) and taus[0].numel() > 1:
                 taus = [t * (t.abs() >= t.abs().flatten().kthvalue(max(1, int((1 - mlp_density) * t.numel()))).values) for t in taus]
             if merge == "fisher":
                 fk = lambda D_: D_.get(k, D_.get("model.embed_tokens.weight") if k == "lm_head.weight" else None)  # tied head
@@ -69,7 +69,7 @@ def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=No
                 new[k] = (sb[k].float() + fisher_s * sum(f_ * t for f_, t in zip(Fi, taus)) / den).to(dtype); continue
             if merge == "ties": d = ls[0] * _ties(taus, ties_k)
             elif merge == "tsv": d = ls[0] * _tsv(taus)
-            else: d = sum(l_ * t for l_, t in zip(lam_mlp if (lam_mlp is not None and '.mlp.' in k) else ls, taus))
+            else: d = sum(l_ * t for l_, t in zip(lam_mlp if (lam_mlp is not None and ('.mlp.' in k or '.feed_forward.' in k)) else ls, taus))
             new[k] = (sb[k].float() + d).to(dtype)
         b.load_state_dict(new); return b
     mlps0 = [copy.deepcopy(l.mlp) for l in ms[0].model.layers]  # member 0's own MLPs, before averaging overwrites them

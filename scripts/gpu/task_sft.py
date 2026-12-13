@@ -16,6 +16,7 @@ p.add_argument("--steps", type=int, default=2000); p.add_argument("--bs", type=i
 p.add_argument("--out", required=True); p.add_argument("--hours", type=float, default=11.0); p.add_argument("--device", default="cuda")
 p.add_argument("--btx", default=""); p.add_argument("--top_k", type=int, default=2); p.add_argument("--ctx", type=int, default=384)
 p.add_argument("--cap", type=int, default=None, help="max examples per task (smoke tests)"); p.add_argument("--lm_w", type=float, default=0.1)
+p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
 p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -30,6 +31,12 @@ else:
     tok = AutoTokenizer.from_pretrained(a.base); m = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32); lr = a.lr
 m.config.use_cache = False; m.to(dev).train()
 if dev == "cuda": m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+PM = None
+if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below already uses them
+    from peft import LoraConfig, get_peft_model
+    m.enable_input_require_grads()
+    PM = get_peft_model(m, LoraConfig(r=a.lora, lora_alpha=2 * a.lora, lora_dropout=0.0, target_modules="all-linear", exclude_modules=["lm_head"]))
+    lr = a.lr if a.lr != 1e-5 else 1e-4
 params = [q for q in m.parameters() if q.requires_grad]
 print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() for q in m.parameters()) / 1e6:.1f}M", flush=True)
 opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95))
@@ -90,5 +97,6 @@ if a.btx:
     router = {n_: q.detach().cpu() for n_, q in m.named_parameters() if ".router." in n_}
     torch.save({"e2d_btx": True, "members": members, "top_k": a.top_k, "router": router, "log": log}, a.out + ".pt"); print("saved", a.out + ".pt")
 else:
+    if PM is not None: m = PM.merge_and_unload()
     m.config.use_cache = True; m.half().save_pretrained(a.out); tok.save_pretrained(a.out)
     json.dump(log, open(os.path.join(a.out, "sft_log.json"), "w")); print("saved", a.out)

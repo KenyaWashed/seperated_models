@@ -1389,3 +1389,12 @@ Base, visible R: 40.2 / 67.8 / 61.2 / 70.2 / 52.6 / 53.6 (Qwen3-0.6B-Base: 37.4 
 No MMLU or BoolQ advantage, so it does not address the blockers. Expert training hit CUDA OOM on a T4 (752M params with a
 248k vocabulary, fp32 AdamW); not retried given the base result. Next candidate under 1.18B: LFM2.5-1.2B-Base (1.17B,
 e2d-lfm-base, CPU). granite-4.0-1b-base is 1.6B and gemma-3-1b-pt is gated, so neither is used.
+
+### LFM2.5-1.2B-Base (e2d-lfm-base, CPU, Dec 12) — VISIBLE, protocol R
+LFM2.5-1.2B-Base (1.17B): 49.2 / 77.4 / 57.6 / 72.8 / 56.8 / 52.6. The BASE alone leads HRM-Text-1B on 5/6 visible tasks
+(MMLU 56.8 > 54.4); only BoolQ (72.8 vs 86.2) is behind. With Qwen3 a reading expert added ~12 BoolQ points, so a
+BoolQ expert on this base is the most direct route to 6/6. Note: under 1.18B but only by 10M, so a "fewer parameters"
+claim is thin; the claim would be about composition closing the last gap.
+Code: task_sft.py --lora R (peft LoRA on all linear layers, merged into full weights at save; smoke-tested, 310 tensors,
+no lora keys); MLP handling in hf_btx accepts LFM's feed_forward. Kernel e2d-lfm (GPU): reading/knowledge/common LoRA
+experts and merges.
