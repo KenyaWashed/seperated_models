@@ -33,7 +33,7 @@ else:
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
 if BTX:
-    m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"), merge=CK.get("merge", "ta"), ties_k=CK.get("ties_k", 0.2), ta_keep=CK.get("ta_keep"), lam_mlp=CK.get("lam_mlp"), mlp_density=CK.get("mlp_density"), fishers=CK.get("fishers"), fisher_base=CK.get("fisher_base"), fisher_wb=CK.get("fisher_wb", 1.0), fisher_s=CK.get("fisher_s", 1.0))
+    m = build_btx(CK["members"], dtype={"bf16": torch.bfloat16, "fp16": torch.float16}.get(CK.get("dtype"), torch.float32), top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"), merge=CK.get("merge", "ta"), ties_k=CK.get("ties_k", 0.2), ta_keep=CK.get("ta_keep"), lam_mlp=CK.get("lam_mlp"), mlp_density=CK.get("mlp_density"), fishers=CK.get("fishers"), fisher_base=CK.get("fisher_base"), fisher_wb=CK.get("fisher_wb", 1.0), fisher_s=CK.get("fisher_s", 1.0))
     if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
     if dev == "cuda": m = m.half()
     CTX = 2048; fwd = lambda x, tt=None: m(x).logits

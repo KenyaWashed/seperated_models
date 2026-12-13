@@ -1426,3 +1426,12 @@ ARC-C +16.4, ARC-E +10.0, WG +6.4, MMLU +3.0, HS +7.6 on hidden items. Experts s
 e2d-lfm2: second reading LoRA (seed 1) alone BoolQ 85.0 (seed 0: 83.8); lfm_s1_ta05 visible 66.2/87.6/68.4/83.4/57.0/58.8.
 Reading soups were killed (host RAM: five 1.17B fp32 models per merge, two merges in parallel).
 Confirmation run pushed: e2d-confirm (GPU), HRM and lfm_ta05 on a third untouched split (items 1000-1999).
+
+### Third split (e2d-confirm, GPU, items 1000-1999) — the 6/6 does not hold
+HRM-Text-1B  50.0 / 70.7 / 52.1 / 86.1 / 57.1 / 40.1   (ARC-C 172 items, WG 267, others 1000)
+lfm_ta05     65.1 / 88.5 / 72.7 / 84.4 / 58.9 / 55.7   5/6
+Pooled over items 0-1999 (n-weighted): BoolQ 84.5 vs 86.1 (-1.6, about 1.5 SE: a real deficit); MMLU 57.9 vs 55.9 (+2.0);
+ARC-C, ARC-E, WG, HS ahead by 10-20 points on every split. The hidden-split 6/6 was a noise-level win on BoolQ; the
+robust result is 5/6 with BoolQ behind. Correction sent to the user.
+Next: reading-expert soup (seeds 0-2; single LoRA reading experts score 83.8 and 85.0 alone) merged in bf16 to fit host
+RAM, evaluated on items 0-499 (selection) and 1000-1999 (confirmation).

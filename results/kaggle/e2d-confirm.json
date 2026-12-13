@@ -1,0 +1,32 @@
+{
+ "slug": "e2d-confirm",
+ "results": {
+  "hrm_split3.eval.json": {
+   "model": "sapientinc/HRM-Text-1B",
+   "params": 1182795264,
+   "arc_challenge_acc": 0.43023255813953487,
+   "arc_challenge_acc_norm": 0.5,
+   "arc_easy_acc": 0.707,
+   "arc_easy_acc_norm": 0.7,
+   "winogrande_acc": 0.5205992509363296,
+   "boolq_acc": 0.861,
+   "mmlu_acc": 0.571,
+   "hellaswag_acc": 0.369,
+   "hellaswag_acc_norm": 0.401
+  },
+  "lfm_ta05_split3.eval.json": {
+   "model": "/kaggle/working/lfm_ta05.pt",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.6395348837209303,
+   "arc_challenge_acc_norm": 0.6511627906976745,
+   "arc_easy_acc": 0.885,
+   "arc_easy_acc_norm": 0.89,
+   "winogrande_acc": 0.7265917602996255,
+   "boolq_acc": 0.844,
+   "mmlu_acc": 0.589,
+   "hellaswag_acc": 0.55,
+   "hellaswag_acc_norm": 0.557
+  }
+ },
+ "tail": "/148 [00:01<00:00, 118.23it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:01<00:00, 101.18it/s]\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745}\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89}\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89, \"winogrande_acc\": 0.7265917602996255}\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89, \"winogrande_acc\": 0.7265917602996255, \"boolq_acc\": 0.844}\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89, \"winogrande_acc\": 0.7265917602996255, \"boolq_acc\": 0.844, \"mmlu_acc\": 0.589}\n{\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89, \"winogrande_acc\": 0.7265917602996255, \"boolq_acc\": 0.844, \"mmlu_acc\": 0.589, \"hellaswag_acc\": 0.55, \"hellaswag_acc_norm\": 0.557}\nsaved /kaggle/working/lfm_ta05_split3.eval.json\nRESJSON hrm_split3.eval.json {\"model\": \"sapientinc/HRM-Text-1B\", \"params\": 1182795264, \"arc_challenge_acc\": 0.43023255813953487, \"arc_challenge_acc_norm\": 0.5, \"arc_easy_acc\": 0.707, \"arc_easy_acc_norm\": 0.7, \"winogrande_acc\": 0.5205992509363296, \"boolq_acc\": 0.861, \"mmlu_acc\": 0.571, \"hellaswag_acc\": 0.369, \"hellaswag_acc_norm\": 0.401}\nRESJSON lfm_ta05_split3.eval.json {\"model\": \"/kaggle/working/lfm_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.6395348837209303, \"arc_challenge_acc_norm\": 0.6511627906976745, \"arc_easy_acc\": 0.885, \"arc_easy_acc_norm\": 0.89, \"winogrande_acc\": 0.7265917602996255, \"boolq_acc\": 0.844, \"mmlu_acc\": 0.589, \"hellaswag_acc\": 0.55, \"hellaswag_acc_norm\": 0.557}\nCONFIRM_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 279989 bytes to __results__.html\n"
+}

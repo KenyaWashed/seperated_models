@@ -157,3 +157,7 @@ Pooled MMLU over 1,000 random items: HRM 54.6, base 52.5, keep_mlp 51.5.
 | hidden 500-999 | **lfm_ta05** | **67.8** | **86.8** | **66.4** | **86.4** | **55.4** | **58.0** | **70.1** | **6/6** |
 
 BoolQ (+0.4) and MMLU (+0.6) margins on the hidden split are within one standard error; a third split (1000-1999) is running.
+| split3 1000-1999 | HRM-Text-1B | 50.0 | 70.7 | 52.1 | 86.1 | 57.1 | 40.1 | 59.4 | - |
+| split3 1000-1999 | lfm_ta05 | 65.1 | 88.5 | 72.7 | 84.4 | 58.9 | 55.7 | 70.9 | 5/6 |
+
+Pooled 0-1999: BoolQ 84.5 vs 86.1 (behind, ~1.5 SE); MMLU 57.9 vs 55.9. The robust result is 5/6.
