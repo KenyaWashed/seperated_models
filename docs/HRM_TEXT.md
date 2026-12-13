@@ -146,3 +146,14 @@ Fisher merging (visible): experts only 54.6/81.4/65.8/82.6/52.0/47.0; with the b
 Hidden split (items 500-999): keep_mlp 49.6/76.6/61.2/75.4/48.0/51.0; Qwen3-0.6B-Base 38.0/65.2/57.4/67.6/50.0/48.6;
 HRM-Text-1B 46.6/67.2/52.6/86.0/54.8/42.2. keep_mlp leads on 4/6 on the hidden split (mean 60.3 vs 58.2).
 Pooled MMLU over 1,000 random items: HRM 54.6, base 52.5, keep_mlp 51.5.
+
+### LFM2.5-1.2B-Base experts (LoRA r64), task arithmetic lam 0.5 — 1.17B
+| Split | Model | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | mean | wins |
+|---|---|---|---|---|---|---|---|---|---|
+| visible 0-499 | HRM-Text-1B | 44.2 | 70.0 | 54.2 | 86.2 | 54.4 | 42.0 | 58.4 | - |
+| visible 0-499 | lfm_ta05 | 67.2 | 87.6 | 67.0 | 82.6 | 58.2 | 58.8 | 70.2 | 5/6 |
+| hidden 500-999 | HRM-Text-1B | 46.6 | 67.2 | 52.6 | 86.0 | 54.8 | 42.2 | 58.2 | - |
+| hidden 500-999 | LFM2.5 base | 51.4 | 76.8 | 60.0 | 71.2 | 52.4 | 50.4 | 60.4 | 4/6 |
+| hidden 500-999 | **lfm_ta05** | **67.8** | **86.8** | **66.4** | **86.4** | **55.4** | **58.0** | **70.1** | **6/6** |
+
+BoolQ (+0.4) and MMLU (+0.6) margins on the hidden split are within one standard error; a third split (1000-1999) is running.

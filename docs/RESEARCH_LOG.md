@@ -1412,3 +1412,17 @@ On LFM the full task arithmetic (lam 0.5) costs no MMLU (58.2 vs base 56.8): unl
 stalls at ~84 for the reading expert (only 1.4% of BoolQ inputs exceed the 384-token training context, so truncation is
 not the cause). Next: e2d-lfm2 (GPU) = soup of three reading LoRAs (seeds 0,1,2) and merges with it; e2d-lfm-hid2 (CPU)
 = lfm_ta05 on the hidden split.
+
+### HIDDEN-SPLIT 6/6 (e2d-lfm-hid2, Dec 13) — with caveats
+lfm_ta05 (LFM2.5-1.2B-Base + three LoRA task experts, task arithmetic lam 0.5; 1.17B params), HIDDEN items 500-999:
+  67.8 / 86.8 / 66.4 / 86.4 / 55.4 / 58.0   mean 70.1
+HRM-Text-1B (1.18B), same items:
+  46.6 / 67.2 / 52.6 / 86.0 / 54.8 / 42.2   mean 58.2
+Ahead on all six held-out tasks; the configuration was chosen on items 0-499 (where it led 5/6, BoolQ 82.6).
+Caveats: BoolQ +0.4 and MMLU +0.6 are within one standard error (1.5 and 2.2 points at n=500); pooled over items 0-999
+BoolQ is 84.5 vs 86.1 (behind) and MMLU 56.8 vs 54.6 (ahead). The parameter margin is 10M (1.17B vs 1.18B). Most of the
+strength comes from the LFM2.5 base (base alone hidden 51.4/76.8/60.0/71.2/52.4/50.4, 4/6); composition adds BoolQ +15.2,
+ARC-C +16.4, ARC-E +10.0, WG +6.4, MMLU +3.0, HS +7.6 on hidden items. Experts saw the benchmarks' training splits.
+e2d-lfm2: second reading LoRA (seed 1) alone BoolQ 85.0 (seed 0: 83.8); lfm_s1_ta05 visible 66.2/87.6/68.4/83.4/57.0/58.8.
+Reading soups were killed (host RAM: five 1.17B fp32 models per merge, two merges in parallel).
+Confirmation run pushed: e2d-confirm (GPU), HRM and lfm_ta05 on a third untouched split (items 1000-1999).

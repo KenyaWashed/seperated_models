@@ -1,17 +1,21 @@
 {
  "best": {
-  "name": "LFM2.5-1.2B experts, task arithmetic (visible split)",
+  "name": "LFM2.5-1.2B + 3 task experts, task arithmetic (hidden split)",
   "params": "1.17B",
   "scores": [
-   67.2,
-   87.6,
-   67.0,
-   82.6,
-   58.2,
-   58.8
+   67.8,
+   86.8,
+   66.4,
+   86.4,
+   55.4,
+   58.0
   ]
  },
  "log": [
+  {
+   "date": "2026-12-13",
+   "text": "Hidden split: 1.17B merge of LFM2.5 task experts leads HRM-Text-1B on all six tasks (mean 70.1 vs 58.2); BoolQ +0.4 and MMLU +0.6 are within noise, so a third split is being checked."
+  },
   {
    "date": "2026-12-13",
    "text": "LFM2.5-1.2B experts merged by task arithmetic: 67.2/87.6/67.0/82.6/58.2/58.8 on visible items, ahead of HRM-Text-1B on 5/6 (mean 70.2 vs 58.4). BoolQ 82.6 vs 86.2 is the last gap."
@@ -131,17 +135,11 @@
  ],
  "runs": [
   {
-   "name": "Soup of three BoolQ experts on LFM2.5",
+   "name": "Confirmation on a third split (items 1000-1999): HRM vs our merge",
    "where": "Kaggle 2×T4",
    "status": "running",
-   "note": "BoolQ 82.6 is the last gap"
-  },
-  {
-   "name": "LFM2.5 task-arithmetic merge on the hidden split",
-   "where": "Kaggle CPU",
-   "status": "running",
-   "note": "confirms the visible 5/6"
+   "note": "BoolQ and MMLU margins are within noise"
   }
  ],
- "updated": "2026-12-13 09:00 UTC"
+ "updated": "2026-12-13 14:55 UTC"
 }

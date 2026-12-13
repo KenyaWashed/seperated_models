@@ -1,0 +1,32 @@
+{
+ "slug": "e2d-lfm2",
+ "results": {
+  "lfm_s1_ta05.eval.json": {
+   "model": "/kaggle/working/lfm_s1_ta05.pt",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.662,
+   "arc_challenge_acc_norm": 0.662,
+   "arc_easy_acc": 0.876,
+   "arc_easy_acc_norm": 0.884,
+   "winogrande_acc": 0.684,
+   "boolq_acc": 0.834,
+   "mmlu_acc": 0.57,
+   "hellaswag_acc": 0.552,
+   "hellaswag_acc_norm": 0.588
+  },
+  "lfm_x_reading_s1.eval.json": {
+   "model": "/kaggle/working/x_reading_s1",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.476,
+   "arc_challenge_acc_norm": 0.504,
+   "arc_easy_acc": 0.78,
+   "arc_easy_acc_norm": 0.764,
+   "winogrande_acc": 0.614,
+   "boolq_acc": 0.85,
+   "mmlu_acc": 0.426,
+   "hellaswag_acc": 0.442,
+   "hellaswag_acc_norm": 0.564
+  }
+ },
+ "tail": "t/s]\rLoading weights:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 142/148 [00:09<00:00, 21.11it/s]\rLoading weights:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 146/148 [00:09<00:00, 20.10it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:09<00:00, 15.83it/s]\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662}\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884}\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884, \"winogrande_acc\": 0.684}\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884, \"winogrande_acc\": 0.684, \"boolq_acc\": 0.834}\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884, \"winogrande_acc\": 0.684, \"boolq_acc\": 0.834, \"mmlu_acc\": 0.57}\n{\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884, \"winogrande_acc\": 0.684, \"boolq_acc\": 0.834, \"mmlu_acc\": 0.57, \"hellaswag_acc\": 0.552, \"hellaswag_acc_norm\": 0.588}\nsaved /kaggle/working/lfm_s1_ta05.eval.json\nRESJSON lfm_s1_ta05.eval.json {\"model\": \"/kaggle/working/lfm_s1_ta05.pt\", \"params\": 1170340608, \"arc_challenge_acc\": 0.662, \"arc_challenge_acc_norm\": 0.662, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.884, \"winogrande_acc\": 0.684, \"boolq_acc\": 0.834, \"mmlu_acc\": 0.57, \"hellaswag_acc\": 0.552, \"hellaswag_acc_norm\": 0.588}\nRESJSON lfm_x_reading_s1.eval.json {\"model\": \"/kaggle/working/x_reading_s1\", \"params\": 1170340608, \"arc_challenge_acc\": 0.476, \"arc_challenge_acc_norm\": 0.504, \"arc_easy_acc\": 0.78, \"arc_easy_acc_norm\": 0.764, \"winogrande_acc\": 0.614, \"boolq_acc\": 0.85, \"mmlu_acc\": 0.426, \"hellaswag_acc\": 0.442, \"hellaswag_acc_norm\": 0.564}\nLFM2_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 286822 bytes to __results__.html\n"
+}
