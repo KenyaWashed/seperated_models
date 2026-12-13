@@ -1398,3 +1398,17 @@ claim is thin; the claim would be about composition closing the last gap.
 Code: task_sft.py --lora R (peft LoRA on all linear layers, merged into full weights at save; smoke-tested, 310 tensors,
 no lora keys); MLP handling in hf_btx accepts LFM's feed_forward. Kernel e2d-lfm (GPU): reading/knowledge/common LoRA
 experts and merges.
+
+### e2d-lfm (GPU, LoRA r64 experts on LFM2.5-1.2B-Base) + base hidden (Dec 13) — protocol R
+VISIBLE (ARC-C n / ARC-E / WG / BoolQ / MMLU / HS n); HRM 44.2/70.0/54.2/86.2/54.4/42.0:
+lfm_x_reading (reading LoRA alone)       51.8 / 78.2 / 60.4 / 83.8 / 41.8 / 53.6  4/6
+lfm_read05 (base + 0.5 reading)          54.8 / 78.4 / 61.0 / 84.2 / 55.8 / 52.6  5/6
+lfm_read10_keepff                        53.8 / 77.0 / 61.4 / 83.0 / 54.2 / 52.4  4/6
+lfm_ta05 (three experts, lam 0.5)        67.2 / 87.6 / 67.0 / 82.6 / 58.2 / 58.8  5/6, mean 70.2
+lfm_keepff                               60.0 / 84.2 / 64.8 / 82.8 / 59.2 / 56.6  5/6
+lfm_r1_rest05                            65.4 / 85.8 / 66.8 / 83.0 / 55.0 / 59.4  5/6
+HIDDEN: LFM2.5 base 51.4 / 76.8 / 60.0 / 71.2 / 52.4 / 50.4 (HRM hidden 46.6/67.2/52.6/86.0/54.8/42.2): base 4/6.
+On LFM the full task arithmetic (lam 0.5) costs no MMLU (58.2 vs base 56.8): unlike Qwen3, no forgetting. BoolQ again
+stalls at ~84 for the reading expert (only 1.4% of BoolQ inputs exceed the 384-token training context, so truncation is
+not the cause). Next: e2d-lfm2 (GPU) = soup of three reading LoRAs (seeds 0,1,2) and merges with it; e2d-lfm-hid2 (CPU)
+= lfm_ta05 on the hidden split.

@@ -2,8 +2,8 @@
 (kernel_sources) on the HRM suite. No training, so CPU is enough (~1 h per merge)."""
 import argparse, json, os
 p = argparse.ArgumentParser(); p.add_argument("--user", required=True); p.add_argument("--src", default="e2d-sft-q3")
-p.add_argument("--branch", default="ccr-930d032e-oleun3"); p.add_argument("--limit", type=int, default=500); p.add_argument("--only", default="")
-a = p.parse_args(); B = "Qwen/Qwen3-0.6B-Base"; T = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+p.add_argument("--branch", default="ccr-930d032e-oleun3"); p.add_argument("--limit", type=int, default=500); p.add_argument("--only", default=""); p.add_argument("--base", default="Qwen/Qwen3-0.6B-Base")
+a = p.parse_args(); B = a.base; T = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
 # (name, lam, extra members): lam None = evaluate the extra member itself (a plain HF model)
 JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": [("ta1.0", 1.0, []), ("ta_r", [1.0, 0.5, 0.5], [])],
         "e2d-q3ta-c": [("qwen3_0.6b_post", None, ["Qwen/Qwen3-0.6B"]), ("ta0.5_post", 0.5, ["Qwen/Qwen3-0.6B"])],
@@ -41,7 +41,9 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-hid-c": [("hrm_hidden_hs", None, ["sapientinc/HRM-Text-1B"], {"_tasks": "hellaswag", "_ev": "--offset 500 --limit 500"})],
         # other bases under 1.18B (Qwen3.5-0.8B-Base scored 40.2/67.8/61.2/70.2/52.6/53.6 on GPU, visible R)
         "e2d-lfm-base": [("lfm25_12b_base", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--limit 500 --mmlu_n 500"})],
-        "e2d-lfm-hid": [("lfm25_base_hidden", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})]}
+        "e2d-lfm-hid": [("lfm25_base_hidden", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
+        # LFM experts (generate with --src e2d-lfm --base LiquidAI/LFM2.5-1.2B-Base)
+        "e2d-lfm-hid2": [("lfm_ta05_hidden", 0.5, [], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():

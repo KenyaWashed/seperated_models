@@ -1,17 +1,21 @@
 {
  "best": {
-  "name": "Qwen3-0.6B experts, base MLPs kept (hidden split)",
-  "params": "0.60B",
+  "name": "LFM2.5-1.2B experts, task arithmetic (visible split)",
+  "params": "1.17B",
   "scores": [
-   49.6,
-   76.6,
-   61.2,
-   75.4,
-   48.0,
-   51.0
+   67.2,
+   87.6,
+   67.0,
+   82.6,
+   58.2,
+   58.8
   ]
  },
  "log": [
+  {
+   "date": "2026-12-13",
+   "text": "LFM2.5-1.2B experts merged by task arithmetic: 67.2/87.6/67.0/82.6/58.2/58.8 on visible items, ahead of HRM-Text-1B on 5/6 (mean 70.2 vs 58.4). BoolQ 82.6 vs 86.2 is the last gap."
+  },
   {
    "date": "2026-12-13",
    "text": "LFM2.5-1.2B-Base (1.17B) alone leads HRM-Text-1B on 5/6 visible tasks (MMLU 56.8); BoolQ 72.8 is the gap. Training a BoolQ expert on it."
@@ -127,11 +131,17 @@
  ],
  "runs": [
   {
-   "name": "LFM2.5-1.2B-Base task experts (LoRA) and merges",
+   "name": "Soup of three BoolQ experts on LFM2.5",
    "where": "Kaggle 2×T4",
    "status": "running",
-   "note": "base alone leads HRM on 5/6 visible tasks; BoolQ is the gap"
+   "note": "BoolQ 82.6 is the last gap"
+  },
+  {
+   "name": "LFM2.5 task-arithmetic merge on the hidden split",
+   "where": "Kaggle CPU",
+   "status": "running",
+   "note": "confirms the visible 5/6"
   }
  ],
- "updated": "2026-12-13 01:20 UTC"
+ "updated": "2026-12-13 09:00 UTC"
 }

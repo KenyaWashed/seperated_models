@@ -16,6 +16,7 @@ p.add_argument("--steps", type=int, default=2000); p.add_argument("--bs", type=i
 p.add_argument("--out", required=True); p.add_argument("--hours", type=float, default=11.0); p.add_argument("--device", default="cuda")
 p.add_argument("--btx", default=""); p.add_argument("--top_k", type=int, default=2); p.add_argument("--ctx", type=int, default=384)
 p.add_argument("--cap", type=int, default=None, help="max examples per task (smoke tests)"); p.add_argument("--lm_w", type=float, default=0.1)
+p.add_argument("--seed", type=int, default=0, help="data order + init seed (different seeds -> soup of same-task experts)")
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
 p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
@@ -42,7 +43,7 @@ print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() 
 opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95))
 scaler = torch.amp.GradScaler("cuda", enabled=dev == "cuda")
 names = group_names(a.group)
-it = mixture(names, per_task_cap=a.cap); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+torch.manual_seed(a.seed); it = mixture(names, seed=a.seed, per_task_cap=a.cap); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
 
 
 def option_scores(pairs):
