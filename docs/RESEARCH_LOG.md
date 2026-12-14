@@ -1435,3 +1435,14 @@ ARC-C, ARC-E, WG, HS ahead by 10-20 points on every split. The hidden-split 6/6 
 robust result is 5/6 with BoolQ behind. Correction sent to the user.
 Next: reading-expert soup (seeds 0-2; single LoRA reading experts score 83.8 and 85.0 alone) merged in bf16 to fit host
 RAM, evaluated on items 0-499 (selection) and 1000-1999 (confirmation).
+
+### Reading-expert soup on LFM2.5 (e2d-lfm3, GPU, Dec 13-14)
+readsoup (seeds 0-2) alone, visible   51.6 / 78.6 / 61.0 / 83.8 / 45.0 / 54.4
+soup_ta05 visible                     66.8 / 87.6 / 67.6 / 83.6 / 57.8 / 58.8   5/6
+soup_ta05 split3 (1000-1999)          66.3 / 88.9 / 71.5 / 85.5 / 58.7 / 56.1   5/6 (HRM BoolQ 86.1)
+soup_r1 visible                       63.2 / 85.6 / 67.6 / 83.4 / 56.0 / 60.6   5/6
+soup_r1 split3                        66.3 / 86.3 / 71.9 / 85.6 / 54.3 / 58.1   4/6
+The soup adds ~1 BoolQ point to the merge (split3 84.4 -> 85.5) but stays below HRM (86.1); a larger reading weight
+costs MMLU. BoolQ remains the single gap (~0.6-2.6 points). Remaining lever: a stronger BoolQ expert (full fine-tune of
+the 1.17B model with a memory-light optimizer instead of LoRA r64), when the Kaggle GPU quota resets (Dec 19).
+Draft model card for the current candidate (5/6) in docs/model_card_draft.md (not published).
