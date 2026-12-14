@@ -143,11 +143,11 @@
  ],
  "runs": [
   {
-   "name": "Full fine-tune BoolQ expert on LFM2.5 (memory-light optimizer)",
-   "where": "Kaggle GPU (quota resets Dec 19)",
-   "status": "queued",
-   "note": "BoolQ is the only gap (85.5 vs 86.1 on split 3)"
+   "name": "CPU pilot: full fine-tune vs LoRA for the BoolQ expert",
+   "where": "Kaggle CPU",
+   "status": "running",
+   "note": "GPU only if the pilot shows a gain"
   }
  ],
- "updated": "2026-12-14 02:40 UTC"
+ "updated": "2026-12-14 03:00 UTC"
 }

@@ -1446,3 +1446,11 @@ The soup adds ~1 BoolQ point to the merge (split3 84.4 -> 85.5) but stays below 
 costs MMLU. BoolQ remains the single gap (~0.6-2.6 points). Remaining lever: a stronger BoolQ expert (full fine-tune of
 the 1.17B model with a memory-light optimizer instead of LoRA r64), when the Kaggle GPU quota resets (Dec 19).
 Draft model card for the current candidate (5/6) in docs/model_card_draft.md (not published).
+
+### Standing directive: CPU pilot gate before GPU (user, Dec 14)
+GPU quota is to be saved for the coming weeks. Every new method is first trained at a small budget on CPU next to the
+current method (same steps, same data) and scored on the task it targets (scripts/kaggle/make_pilot_kernel.py). It goes
+to GPU only if it beats the current method in the pilot, or if the estimated chance that it improves at full budget is
+>= 0.7 (state the estimate and why in this log).
+First pilot: e2d-pilot-boolq, LFM2.5-1.2B, reading group, 200 steps x bs 4 on CPU: LoRA r64 (current) vs full fine-tune
+with Adafactor (lr 1e-5); BoolQ on 300 items. Gate: full-FT >= LoRA + 1 point -> GPU full-FT BoolQ expert.
