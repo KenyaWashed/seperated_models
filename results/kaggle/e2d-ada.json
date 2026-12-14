@@ -1,0 +1,19 @@
+{
+ "slug": "e2d-ada",
+ "results": {
+  "ada_vis": {
+   "model": "/kaggle/working/ada",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.668,
+   "arc_challenge_acc_norm": 0.682,
+   "arc_easy_acc": 0.89,
+   "arc_easy_acc_norm": 0.892,
+   "winogrande_acc": 0.67,
+   "boolq_acc": 0.8,
+   "mmlu_acc": 0.582,
+   "hellaswag_acc": 0.64,
+   "hellaswag_acc_norm": 0.512
+  }
+ },
+ "tail": ".682, \"arc_easy_acc\": 0.89, \"arc_easy_acc_norm\": 0.892, \"winogrande_acc\": 0.67}\n\rGenerating train split:   0%|          | 0/9427 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 9427/9427 [00:00<00:00, 142130.48 examples/s]\n\rGenerating validation split:   0%|          | 0/3270 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 3270/3270 [00:00<00:00, 278473.44 examples/s]\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.668, \"arc_challenge_acc_norm\": 0.682, \"arc_easy_acc\": 0.89, \"arc_easy_acc_norm\": 0.892, \"winogrande_acc\": 0.67, \"boolq_acc\": 0.8}\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.668, \"arc_challenge_acc_norm\": 0.682, \"arc_easy_acc\": 0.89, \"arc_easy_acc_norm\": 0.892, \"winogrande_acc\": 0.67, \"boolq_acc\": 0.8, \"mmlu_acc\": 0.582}\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.668, \"arc_challenge_acc_norm\": 0.682, \"arc_easy_acc\": 0.89, \"arc_easy_acc_norm\": 0.892, \"winogrande_acc\": 0.67, \"boolq_acc\": 0.8, \"mmlu_acc\": 0.582, \"hellaswag_acc\": 0.64, \"hellaswag_acc_norm\": 0.512}\nsaved /kaggle/working/ada_vis.eval.json\nRESJSON ada_vis {\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.668, \"arc_challenge_acc_norm\": 0.682, \"arc_easy_acc\": 0.89, \"arc_easy_acc_norm\": 0.892, \"winogrande_acc\": 0.67, \"boolq_acc\": 0.8, \"mmlu_acc\": 0.582, \"hellaswag_acc\": 0.64, \"hellaswag_acc_norm\": 0.512}\nLAM [[0.29890769720077515, 0.45947518944740295, 0.5782413482666016], [0.17268924415111542, 0.22062021493911743, 0.3793500065803528], [0.36229467391967773, 0.29871314764022827, 0.6564851999282837], [0.08684484660625458, 0.18598172068595886, 0.6625319123268127], [0.0464046448469162, 0.215333953499794, 0.1843254566192627], [0.11412058025598526, 0.14466466009616852, 0.7092671394348145], [0.24654945731163025, 0.41581401228904724, 0.7672581672668457], [0.1317892223596573, 0.20559021830558777, 0.8499332070350647], [0.18250790238380432, 0.32389798760414124, 0.8037245273590088], [0.03808514401316643, 0.8068539500236511, 0.9143966436386108], [0.28587478399276733, 0.5939316153526306, 0.9597681164741516], [0.1991579681634903, 0.7606112957000732, 0.968878448009491], [0.15605854988098145, 0.7618692517280579, 0.9617465138435364], [0.2890889048576355, 0.7921785712242126, 0.9458274841308594], [0.2870906889438629, 0.6353693604469299, 0.9579403400421143], [0.37182897329330444, 0.4971820116043091, 0.8842529654502869], [0.46627697348594666, 0.46627697348594666, 0.46627697348594666]]\nADA_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 278833 bytes to __results__.html\n"
+}

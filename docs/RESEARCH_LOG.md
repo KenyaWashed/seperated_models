@@ -1483,3 +1483,12 @@ Next CPU pilot: layer-wise learned task arithmetic (scripts/gpu/ada_merge.py): l
 fitted on data no expert trained on (boolq_np, ARC validation, MMLU validation/dev) plus WinoGrande/HellaSwag train
 tails; no extra parameters. Estimate of lifting pooled BoolQ above HRM without losing another task: ~0.3, but it runs
 entirely on CPU (no GPU needed for fitting or evaluation).
+
+### AdaMerging pilot (e2d-ada, CPU, Dec 14) — NEGATIVE
+ada_vis (layer-wise lam, fitted on boolq_np / ARC val / MMLU val / WG+HS train tails, 60 steps x bs6):
+  68.2 / 89.0 / 67.0 / 80.0 / 58.2 / 51.2   vs lfm_ta05 67.2 / 87.6 / 67.0 / 82.6 / 58.2 / 58.8
+BoolQ -2.6, HellaSwag -7.6, ARC +1.0/+1.4. Learned lam (reading / knowledge / common), per layer:
+  [[0.3, 0.46, 0.58], [0.17, 0.22, 0.38], [0.36, 0.3, 0.66], [0.09, 0.19, 0.66], [0.05, 0.22, 0.18], [0.11, 0.14, 0.71], [0.25, 0.42, 0.77], [0.13, 0.21, 0.85], [0.18, 0.32, 0.8], [0.04, 0.81, 0.91], [0.29, 0.59, 0.96], [0.2, 0.76, 0.97], [0.16, 0.76, 0.96], [0.29, 0.79, 0.95], [0.29, 0.64, 0.96], [0.37, 0.5, 0.88], [0.47, 0.47, 0.47]]
+The equal-weight objective pushed the reading lam down (0.05-0.36 in early layers): the held-out mix does not reward
+BoolQ. Next CPU pilot e2d-ada2: reading soup (seeds 0-2) as the reading expert, only the reading lam learned (knowledge,
+common fixed at 0.5), objective boolq_np x3 + ARC val + MMLU val. Estimate of a +1.5 BoolQ gain without losses: ~0.3.

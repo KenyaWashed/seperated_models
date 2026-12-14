@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-14",
+   "text": "Learned per-layer merge weights (all experts) lowered BoolQ to 80.0 and HellaSwag to 51.2: negative. Trying a BoolQ-only variant on CPU."
+  },
+  {
+   "date": "2026-12-14",
    "text": "CPU pilots: full fine-tuning (74.3) and extra BoolQ-style data (81.3) do not beat LoRA (79.3-82.0) for the BoolQ expert; no GPU used."
   },
   {
@@ -147,11 +151,11 @@
  ],
  "runs": [
   {
-   "name": "Layer-wise learned merge weights on LFM2.5 (CPU)",
+   "name": "Learned per-layer weight for the BoolQ expert only (CPU)",
    "where": "Kaggle CPU",
-   "status": "queued",
-   "note": "48 per-layer λ fitted on data the experts never saw"
+   "status": "running",
+   "note": "all-expert version lowered BoolQ to 80.0"
   }
  ],
- "updated": "2026-12-14 14:20 UTC"
+ "updated": "2026-12-14 22:20 UTC"
 }

@@ -14,6 +14,8 @@ from e2d.task_data import load, as_pairs
 p = argparse.ArgumentParser(); p.add_argument("--base", required=True); p.add_argument("--experts", required=True)
 p.add_argument("--init", type=float, default=0.5); p.add_argument("--steps", type=int, default=60); p.add_argument("--bs", type=int, default=6)
 p.add_argument("--lr", type=float, default=0.02); p.add_argument("--n_per", type=int, default=200); p.add_argument("--ctx", type=int, default=384)
+p.add_argument("--learn", default="", help="comma list of expert indices whose lam is learned (default: all); others stay at --init")
+p.add_argument("--data", default="boolq_np,arc_val,mmlu_val,winogrande,hellaswag"); p.add_argument("--weights", default="", help="per-dataset repeat counts, e.g. 3,1,1")
 p.add_argument("--out", required=True); p.add_argument("--device", default="cpu"); p.add_argument("--hours", type=float, default=3.0)
 a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -35,8 +37,9 @@ m.to(dev); m.config.use_cache = False; m.train()
 for q in m.parameters(): q.requires_grad_(True)
 PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
 data = []
-for name in ("boolq_np", "arc_val", "mmlu_val", "winogrande", "hellaswag"):
-    try: D = load(name); D = D[-a.n_per:]; data += [(name, ex) for ex in D]; print("data", name, len(D), flush=True)
+WTS = [int(x) for x in a.weights.split(",")] if a.weights else None
+for di, name in enumerate(a.data.split(",")):
+    try: D = load(name); D = D[-a.n_per:]; data += [(name, ex) for ex in D] * (WTS[di] if WTS else 1); print("data", name, len(D), flush=True)
     except Exception as ex: print("SKIP", name, repr(ex)[:120], flush=True)
 random.Random(0).shuffle(data)
 
@@ -67,6 +70,7 @@ for step in range(a.steps):
             for i in range(N): g[li, i] += (gq * TAU[i][n_].float()).sum()
         opt_m.mul_(b1).add_((1 - b1) * g); opt_v.mul_(b2).add_((1 - b2) * g * g)
         step_ = a.lr * (opt_m / (1 - b1 ** (step + 1))) / ((opt_v / (1 - b2 ** (step + 1))).sqrt() + 1e-8)
+        if a.learn: step_[:, [i for i in range(N) if str(i) not in a.learn.split(",")]] = 0
         new = (lam - step_).clamp(0.0, 1.5); d = new - lam; lam = new
         for n_, q in m.named_parameters():
             li = lay(n_); q.add_(sum(d[li, i] * TAU[i][n_].float() for i in range(N) if d[li, i] != 0) if (d[lay(n_)] != 0).any() else 0)
