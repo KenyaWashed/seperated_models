@@ -1457,3 +1457,17 @@ with Adafactor (lr 1e-5); BoolQ on 300 items. Gate: full-FT >= LoRA + 1 point ->
 Second pilot (data): e2d-pilot-boolq-np, LoRA r64, 200 steps x bs 4 on CPU: BoolQ train only vs BoolQ train + BoolQ
 natural perturbations (tasksource/boolq-natural-perturbations TRAIN split, 9.7K questions on BoolQ train passages;
 checked: 0 passages and 0 questions shared with BoolQ validation). Gate: +1 BoolQ point -> use the data in the GPU expert.
+
+### Duet patch applied (Dec 14): routed task vectors + held-out early stopping
+From the Claude Duet thread (user-approved; 7 parts, md5 and sha256 verified, read in full before applying):
+- e2d/routed.py + scripts/gpu/build_routed.py: the shared model stays intact; each expert's task vector is a rank-r SVD
+  on every Linear in the layers; a logistic router on the mean mid-layer hidden state (train splits only) picks one
+  expert or none per sequence. Checked here on a tiny random Qwen3: rank 0 + router fixed on expert 0 reproduces the
+  expert (max logit diff 1.9e-4, fp16 deltas), shared model untouched (0.0); rank 4 keeps 34% of ||tau||^2.
+- task_sft.py --holdout N --eval_every K: keeps the best step on held-out TRAIN items (early stopping).
+- mixture(seed != 0) now also reshuffles each task's examples (the LFM seed-1/2 reading LoRAs used the old behaviour).
+- scripts/kaggle/make_q3c_kernel.py (GPU, Qwen3 experts): NOT pushed, per the CPU pilot gate.
+Gate estimate for routing: a routed model sends BoolQ to the reading expert, so its BoolQ is capped by that expert alone
+(Qwen3 84.0; LFM 83.8 / 85.0), below HRM's 86.1. Chance of a robust 6/6 from routing alone: ~0.05 (Qwen3), ~0.15 (LFM),
+below the 0.7 bar, so no GPU run. Routing becomes worth a CPU pilot once a reading expert beats 86 on its own; the
+held-out early stopping goes into the next BoolQ expert run (GPU only if the current CPU pilots pass).

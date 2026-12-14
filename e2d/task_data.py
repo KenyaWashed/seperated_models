@@ -82,11 +82,20 @@ def as_pairs(ex):
     return [(c, e) for e in conts], g
 
 
-def mixture(names, seed=0, per_task_cap=None):
-    """Round-robin over tasks so small tasks are not drowned (each task cycles independently)."""
+def mixture(names, seed=0, per_task_cap=None, holdout=0, held=None):
+    """Round-robin over tasks so small tasks are not drowned (each task cycles independently).
+    seed != 0 also reshuffles each task's example order (different data order per seed, e.g. for expert soups).
+    holdout N: the last N examples of each task (TRAIN split) are removed from training and put in held[task]
+    (early stopping without touching any evaluation split)."""
     data = {}
     for n in names:  # a dataset that fails to load (e.g. a script-based repo) is skipped, not fatal
-        try: data[n] = load(n, per_task_cap); print("task", n, len(data[n]), flush=True)
+        try:
+            D = load(n, per_task_cap)
+            if holdout and len(D) > 2 * holdout:
+                if held is not None: held[n] = D[-holdout:]
+                D = D[:-holdout]
+            if seed: random.Random(seed).shuffle(D)
+            data[n] = D; print("task", n, len(D), flush=True)
         except Exception as ex: print("SKIP task", n, repr(ex)[:200], flush=True)
     names = [n for n in names if data.get(n)]; rng = random.Random(seed); idx = {n: 0 for n in names}
     while True:

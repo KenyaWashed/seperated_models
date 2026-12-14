@@ -21,7 +21,13 @@ dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
 CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
 HFM = CK is not None and CK.get("e2d_hf", False)  # an E2D merge of pretrained HF models (scripts/gpu/heal_hf.py)
 BTX = CK is not None and CK.get("e2d_btx", False)  # a BTX composition of fine-tunes of one base (scripts/gpu/task_sft.py)
-if BTX:
+ROUTED = CK is not None and CK.get("e2d_routed", False)  # routed task vectors (scripts/gpu/build_routed.py, e2d/routed.py)
+if ROUTED:
+    from transformers import AutoTokenizer
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    from e2d.routed import load_routed
+    tok = AutoTokenizer.from_pretrained(CK["shared"])
+elif BTX:
     from transformers import AutoTokenizer
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     from e2d.hf_btx import build_btx
@@ -32,7 +38,14 @@ else:
     tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
-if BTX:
+ROUTES = []
+if ROUTED:
+    m = load_routed(CK, torch.float32)
+    if dev == "cuda": m = m.half()
+    CTX = 2048
+    def fwd(x, tt=None):
+        lg = m(x); ROUTES.extend(m.last_route.tolist()); return lg
+elif BTX:
     m = build_btx(CK["members"], dtype={"bf16": torch.bfloat16, "fp16": torch.float16}.get(CK.get("dtype"), torch.float32), top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False), ta_base=CK.get("ta_base"), lam=CK.get("lam"), merge=CK.get("merge", "ta"), ties_k=CK.get("ties_k", 0.2), ta_keep=CK.get("ta_keep"), lam_mlp=CK.get("lam_mlp"), mlp_density=CK.get("mlp_density"), fishers=CK.get("fishers"), fisher_base=CK.get("fisher_base"), fisher_wb=CK.get("fisher_wb", 1.0), fisher_s=CK.get("fisher_s", 1.0))
     if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
     if dev == "cuda": m = m.half()
@@ -52,6 +65,7 @@ else:
     PREFIX = bool(getattr(m.config, "prefix_lm", False))  # e.g. HRM-Text: the context is a bidirectional prefix
     fwd = lambda x, tt=None: m(x, token_type_ids=tt).logits if (PREFIX and tt is not None) else m(x).logits
 m = m.to(dev).eval(); NP = sum(p.numel() for p in m.parameters())
+if ROUTED: NP = CK["params"]  # shared + every expert's factors + router (all stored, one expert active per sequence)
 if HFM:  # merged members: count the members' weights (diagonal blocks), the connectors' live blocks, embeddings and head
     NP = sum(p.numel() for n_, p in m.named_parameters() if not n_.endswith(".B")) + sum(b.numel() for n_, b in m.named_buffers() if n_.endswith("Wb")) \
         + sum((mod.B.numel() if mod.bus else int(mod.M.sum()) * mod.dout * mod.r) for mod in m.modules() if hasattr(mod, "M"))
@@ -179,7 +193,10 @@ def mmlu():
 
 res = {"model": a.model, "params": NP}
 for t in a.tasks.split(","):
+    ROUTES.clear()
     res.update({"hellaswag": hellaswag, "lambada": lambada, "wikitext": wikitext, "arc_challenge": lambda: arc("challenge"),
-                "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu}[t]()); print(json.dumps(res), flush=True)
+                "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu}[t]())
+    if ROUTED and ROUTES: res[f"{t}_route"] = {str(k): ROUTES.count(k) for k in sorted(set(ROUTES))}  # -1 = shared only
+    print(json.dumps(res), flush=True)
 out = a.out or (os.path.splitext(a.model)[0] if a.model.endswith(".pt") else "eval_" + a.model.split("/")[-1]) + ".eval.json"
 json.dump(res, open(out, "w"), indent=1); print("saved", out)

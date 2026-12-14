@@ -19,6 +19,8 @@ p.add_argument("--cap", type=int, default=None, help="max examples per task (smo
 p.add_argument("--optim", default="adamw", choices=["adamw", "adafactor"], help="adafactor: factored second moments, no first moment (fits a 1.17B full fine-tune on a T4)")
 p.add_argument("--seed", type=int, default=0, help="data order + init seed (different seeds -> soup of same-task experts)")
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
+p.add_argument("--holdout", type=int, default=0, help="hold out the last N TRAIN examples per task; evaluate MC accuracy on them every --eval_every steps and save the BEST step (fights the overfit seen in x_reading2)")
+p.add_argument("--eval_every", type=int, default=250)
 p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -44,7 +46,8 @@ print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() 
 opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95)) if a.optim == "adamw" else torch.optim.Adafactor(params, lr=lr, weight_decay=0.0)
 scaler = torch.amp.GradScaler("cuda", enabled=dev == "cuda")
 names = group_names(a.group)
-torch.manual_seed(a.seed); it = mixture(names, seed=a.seed, per_task_cap=a.cap); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+torch.manual_seed(a.seed); HELD = {}
+it = mixture(names, seed=a.seed, per_task_cap=a.cap, holdout=a.holdout, held=HELD); PAD = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
 
 
 def option_scores(pairs):
@@ -66,7 +69,19 @@ def option_scores(pairs):
     return torch.stack(out), torch.tensor(ntok, device=dev)
 
 
-t0 = time.time(); stats = {"loss": 0.0, "acc": 0.0, "n": 0}; log = []
+@torch.no_grad()
+def held_acc():
+    """mean over tasks of the held-out MC accuracy (the quantity evaluate.py ranks)."""
+    m.eval(); accs = {}
+    for task, D in HELD.items():
+        ok = 0
+        for ex in D:
+            pairs, gold = as_pairs(ex); s_, _ = option_scores(pairs); ok += int(s_.argmax().item() == gold)
+        accs[task] = ok / len(D)
+    m.train(); return sum(accs.values()) / max(1, len(accs)), accs
+
+
+t0 = time.time(); stats = {"loss": 0.0, "acc": 0.0, "n": 0}; log = []; best = (-1.0, 0, None)
 if a.fisher:  # Fisher-weighted merging (Matena & Raffel 2022; Riemannian variant arXiv 2612.09279): diag empirical FIM
     m.eval(); Fd = {n_: torch.zeros_like(q, dtype=torch.float32) for n_, q in m.named_parameters()}; t0 = time.time()
     for i in range(a.fisher):
@@ -93,7 +108,13 @@ for step in range(a.steps):
     if (step + 1) % 50 == 0 or step + 1 == a.steps:
         r = {"step": step + 1, "loss": round(stats["loss"] / stats["n"], 4), "train_acc": round(stats["acc"] / stats["n"], 4), "sec": int(time.time() - t0)}
         print(json.dumps(r), flush=True); log.append(r); stats = {"loss": 0.0, "acc": 0.0, "n": 0}
+    if HELD and not a.btx and ((step + 1) % a.eval_every == 0 or step + 1 == a.steps):
+        h, hs = held_acc(); log.append({"step": step + 1, "held": round(h, 4), "held_tasks": {k: round(v, 4) for k, v in hs.items()}})
+        print(json.dumps(log[-1]), flush=True)
+        if h > best[0]: best = (h, step + 1, {k: v.detach().to("cpu", copy=True) for k, v in m.state_dict().items()})
     if time.time() - t0 > a.hours * 3600: print("time limit", flush=True); break
+if best[2] is not None:
+    print(json.dumps({"best_step": best[1], "best_held": round(best[0], 4)}), flush=True); m.load_state_dict(best[2])
 os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
 if a.btx:
     router = {n_: q.detach().cpu() for n_, q in m.named_parameters() if ".router." in n_}
