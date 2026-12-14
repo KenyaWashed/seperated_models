@@ -35,7 +35,7 @@ zero-shot tasks under the same protocol; BoolQ is still behind.**
 
 | Model | Params | ARC-C | ARC-E | WinoGrande | BoolQ | MMLU | HellaSwag | Mean |
 |---|---|---|---|---|---|---|---|---|
-| HRM-Text-1B | 1.18B | 47.3 | 69.7 | 52.9 | **86.1** | 55.9 | 41.1 | 58.8 |
+| HRM-Text-1B | 1.18B | 46.1 | 69.7 | 53.1 | **86.1** | 55.9 | 41.1 | 58.7 |
 | LFM2.5-1.2B-Base (parent) | 1.17B | 50.3* | 77.1* | 58.8* | 72.0* | 54.6* | 51.5* | 60.7* |
 | **This model** | 1.17B | **67.1** | **87.8** | **68.0** | 84.5 | **57.9** | **57.0** | **70.4** |
 
