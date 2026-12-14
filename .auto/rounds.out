@@ -24,3 +24,8 @@ seed 1 val_bpb 2.496928052759877
 METRIC val_bpb=2.5096
 METRIC secs=324
 == R6 seq256: --seq 256
+seed 0 val_bpb 2.5612654955087923
+seed 1 val_bpb 2.5076332103196677
+METRIC val_bpb=2.5344
+METRIC secs=458
+== R7 H1_400: --H1 400
