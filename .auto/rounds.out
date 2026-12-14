@@ -14,3 +14,8 @@ seed 1 val_bpb 2.3439884904826243
 METRIC val_bpb=2.3647
 METRIC secs=420
 == R4 heads2: --h 2
+seed 0 val_bpb 2.547288729179903
+seed 1 val_bpb 2.5264203657897197
+METRIC val_bpb=2.5369
+METRIC secs=239
+== R5 L6: --L 6
