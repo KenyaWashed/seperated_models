@@ -27,9 +27,9 @@ def load(name, limit=None):
     elif name == "boolq_np":  # natural perturbations of BoolQ TRAIN questions (Khashabi et al. 2020); no overlap with BoolQ validation
         for ex in load_dataset("tasksource/boolq-natural-perturbations", split="train"):
             out.append((f"{ex['passage']}\nQuestion: {ex['question'].rstrip('?')}?\nAnswer:", [" no", " yes"], int(ex["hard_label"] == "True")))
-    elif name == "arc":
+    elif name in ("arc", "arc_val"):  # arc_val: ARC validation split (never trained on, never evaluated: eval uses test)
         for cfg in ("ARC-Easy", "ARC-Challenge"):
-            for ex in load_dataset("allenai/ai2_arc", cfg, split="train"):
+            for ex in load_dataset("allenai/ai2_arc", cfg, split="train" if name == "arc" else "validation"):
                 if ex["answerKey"] not in ex["choices"]["label"]: continue
                 out.append((f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"])))
     elif name == "obqa":

@@ -14,6 +14,10 @@
  "log": [
   {
    "date": "2026-12-14",
+   "text": "CPU pilots: full fine-tuning (74.3) and extra BoolQ-style data (81.3) do not beat LoRA (79.3-82.0) for the BoolQ expert; no GPU used."
+  },
+  {
+   "date": "2026-12-14",
    "text": "A soup of three BoolQ experts adds ~1 point (85.5 vs HRM 86.1 on the third split): still 5/6."
   },
   {
@@ -143,11 +147,11 @@
  ],
  "runs": [
   {
-   "name": "CPU pilot: full fine-tune vs LoRA for the BoolQ expert",
+   "name": "Layer-wise learned merge weights on LFM2.5 (CPU)",
    "where": "Kaggle CPU",
-   "status": "running",
-   "note": "GPU only if the pilot shows a gain"
+   "status": "queued",
+   "note": "48 per-layer λ fitted on data the experts never saw"
   }
  ],
- "updated": "2026-12-14 03:00 UTC"
+ "updated": "2026-12-14 14:20 UTC"
 }

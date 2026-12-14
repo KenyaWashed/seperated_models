@@ -1471,3 +1471,15 @@ Gate estimate for routing: a routed model sends BoolQ to the reading expert, so 
 (Qwen3 84.0; LFM 83.8 / 85.0), below HRM's 86.1. Chance of a robust 6/6 from routing alone: ~0.05 (Qwen3), ~0.15 (LFM),
 below the 0.7 bar, so no GPU run. Routing becomes worth a CPU pilot once a reading expert beats 86 on its own; the
 held-out early stopping goes into the next BoolQ expert run (GPU only if the current CPU pilots pass).
+
+### CPU pilots for BoolQ (Dec 14) — both FAIL the gate, no GPU used
+e2d-pilot-boolq (LFM2.5-1.2B, reading, 200 steps x bs4): LoRA r64 79.3 vs full fine-tune Adafactor lr 1e-5 74.3 (-5.0).
+e2d-pilot-boolq-np: LoRA BoolQ 82.0 vs LoRA BoolQ + natural perturbations 81.3 (-0.7).
+Noise: the same LoRA config gave 79.3 and 82.0 in the two kernels (CPU non-determinism / thread order), i.e. about +-2
+points at 300 items; future pilots should score >= 1,000 items. CPU speed: LoRA ~42 s/step, full FT ~67 s/step (bs 4).
+Budget constraint: LFM2.5 is 1.17B, 10M under the 1.18B bar, so any method that adds parameters (routing, extra
+experts at inference) is ruled out; only static merges of the same size remain.
+Next CPU pilot: layer-wise learned task arithmetic (scripts/gpu/ada_merge.py): lam[layer, expert] (48 + 3 scalars)
+fitted on data no expert trained on (boolq_np, ARC validation, MMLU validation/dev) plus WinoGrande/HellaSwag train
+tails; no extra parameters. Estimate of lifting pooled BoolQ above HRM without losing another task: ~0.3, but it runs
+entirely on CPU (no GPU needed for fitting or evaluation).
