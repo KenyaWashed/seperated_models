@@ -2,7 +2,7 @@
 only; evaluation uses validation/test). Each example is (context, [continuations], gold index)."""
 import random, re
 
-GROUPS = {"reading": ["boolq"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"], "common": ["winogrande", "hellaswag"],
+GROUPS = {"reading": ["boolq"], "reading_np": ["boolq", "boolq_np"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"], "common": ["winogrande", "hellaswag"],
           # held-out ("_x") groups: NO evaluated benchmark (nor mmlu_aux, which contains ARC/OBQA/RACE) in training
           "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"],
           # MMLU expert: auxiliary train + MMLU's own validation/dev splits (evaluation uses the TEST split)
@@ -11,7 +11,7 @@ GROUPS = {"reading": ["boolq"], "knowledge": ["arc", "obqa", "sciq", "mmlu_aux"]
 
 def group_names(g):
     """'all' -> the in-distribution groups, 'all_x' -> the held-out groups, else one group."""
-    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k != "mmlu" and k.endswith("_x") == (sfx == "_x")), [])
+    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k != "mmlu" and not k.endswith("_np") and k.endswith("_x") == (sfx == "_x")), [])
     return GROUPS[g]
 
 
@@ -24,6 +24,9 @@ def load(name, limit=None):
     if name == "boolq":
         for ex in load_dataset("google/boolq", split="train"):
             out.append((f"{ex['passage']}\nQuestion: {ex['question']}?\nAnswer:", [" no", " yes"], int(ex["answer"])))
+    elif name == "boolq_np":  # natural perturbations of BoolQ TRAIN questions (Khashabi et al. 2020); no overlap with BoolQ validation
+        for ex in load_dataset("tasksource/boolq-natural-perturbations", split="train"):
+            out.append((f"{ex['passage']}\nQuestion: {ex['question'].rstrip('?')}?\nAnswer:", [" no", " yes"], int(ex["hard_label"] == "True")))
     elif name == "arc":
         for cfg in ("ARC-Easy", "ARC-Challenge"):
             for ex in load_dataset("allenai/ai2_arc", cfg, split="train"):

@@ -1454,3 +1454,6 @@ to GPU only if it beats the current method in the pilot, or if the estimated cha
 >= 0.7 (state the estimate and why in this log).
 First pilot: e2d-pilot-boolq, LFM2.5-1.2B, reading group, 200 steps x bs 4 on CPU: LoRA r64 (current) vs full fine-tune
 with Adafactor (lr 1e-5); BoolQ on 300 items. Gate: full-FT >= LoRA + 1 point -> GPU full-FT BoolQ expert.
+Second pilot (data): e2d-pilot-boolq-np, LoRA r64, 200 steps x bs 4 on CPU: BoolQ train only vs BoolQ train + BoolQ
+natural perturbations (tasksource/boolq-natural-perturbations TRAIN split, 9.7K questions on BoolQ train passages;
+checked: 0 passages and 0 questions shared with BoolQ validation). Gate: +1 BoolQ point -> use the data in the GPU expert.
