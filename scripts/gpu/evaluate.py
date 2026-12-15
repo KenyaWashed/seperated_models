@@ -14,6 +14,7 @@ from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
+p.add_argument("--trust_remote_code", action="store_true", help="for models that ship their own modeling code (e.g. LiquidAI/LFM3-1.7B); off by default")
 p.add_argument("--offset", type=int, default=0, help="evaluate examples [offset, offset+limit): offset 500 = the HIDDEN split (configs are chosen on 0-499)")
 p.add_argument("--mmlu_n", type=int, default=0, help="MMLU: random sample (seed 0) of N test items over all 57 subjects instead of the first --limit (which covers only ~4 subjects)")
 a = p.parse_args()
@@ -35,7 +36,7 @@ elif BTX:
 elif CK is not None and not HFM: tok = tokenizer()
 else:
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
+    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model, trust_remote_code=a.trust_remote_code)  # each HF model is scored with ITS OWN tokenizer
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
 ROUTES = []
@@ -60,7 +61,7 @@ elif CK is not None:
     fwd = lambda x, tt=None: m(x)
 else:
     from transformers import AutoModelForCausalLM
-    m = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if dev == "cuda" else torch.float32)
+    m = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if dev == "cuda" else torch.float32, trust_remote_code=a.trust_remote_code)
     CTX = min(getattr(m.config, "max_position_embeddings", 2048), 2048)
     PREFIX = bool(getattr(m.config, "prefix_lm", False))  # e.g. HRM-Text: the context is a bidirectional prefix
     fwd = lambda x, tt=None: m(x, token_type_ids=tt).logits if (PREFIX and tt is not None) else m(x).logits
