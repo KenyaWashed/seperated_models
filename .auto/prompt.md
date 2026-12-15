@@ -34,4 +34,11 @@ described in the paper (a merge rule, a composition step, a training step), not 
 - Branch: `autoresearch/e2d-1.2b` (from main).
 
 ## What's Been Tried
-(updated after each round)
+Baselines: B1 LFM2-1.2B 0.6944 +- 0.0084; B2 task arithmetic 0.7300 +- 0.0145 (keep threshold ~0.759).
+- R1 DARE 0.7200 +- 0.0203: discard. Low-rank LoRA task vectors have little redundancy; random drop adds noise.
+- R2 Model Breadcrumbs 0.7178 +- 0.0096: discard. Cutting the top-1% outliers removes useful signal.
+- R3 Consensus/TALL 0.7244 +- 0.0184: discard (within noise). Branches on different tasks share few entries.
+- R4 Model Stock 0.6944: discard. Near-orthogonal task vectors give t ~ 0, i.e. the base model.
+Lesson so far: sparsifying or reweighting entries of small LoRA task vectors does not help; what is left to test
+changes the composition itself (spectrum: Iso-C; per-entry competition: PCB; distillation into the dense model).
+Running: R5 PCB (806d63ba), R6 Iso-C (ae9e7b7c), R7 distillation (cdb0c6cd).
