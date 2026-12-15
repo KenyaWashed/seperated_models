@@ -44,7 +44,8 @@ been uploaded to Hugging Face.
 
 Ten alternative composition rules were tested in an autoresearch session (DARE, Model Breadcrumbs, Consensus/TALL,
 Model Stock, PCB, Iso-C, ensemble distillation, orthogonality-adjusted task arithmetic, KnOTS, B-space calibration);
-see `.auto/` on the branch for the log and reasons.
+see `.auto/` on the branch for the log and reasons. None beat task arithmetic by more than the seed noise; the best,
+KnOTS (arXiv 2410.19735), scored 0.7356 +- 0.0102 against 0.7300 +- 0.0145 and is queued for a full-budget check.
 
 ## Results (light benchmark, Kaggle CPU)
 

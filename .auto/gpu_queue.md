@@ -8,7 +8,10 @@ autoresearch/e2d-1.2b.
 |---|---|---|---|---|
 | 2026-12-15 | e2d12b-x | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 150 --bs 4 --lora 16 --save_adapter | branches for the benchmark (CPU queue full) | ~0.5 |
 
-## Queued (not submitted)
-| Order | Idea | Command (Kaggle 2xT4) | Why | Expectation | GPU h |
+## Queued (not submitted; nothing passed the keep rule, so nothing qualifies for auto-submission)
+Run order:
+| Order | Idea | Command (Kaggle 2xT4, branch autoresearch/e2d-1.2b) | Why | Expectation | GPU h |
 |---|---|---|---|---|---|
-| 3 (low) | R7 ensemble-to-dense distillation at real budget | candidate 07 with DISTILL_STEPS=600, DISTILL_BS=8 on cuda (teachers in fp16) | 40 CPU steps barely moved the student (light result 0.7244, within noise of B2) | +0-2 points if distillation can recover averaging loss; low confidence (~0.3) | ~1.5 |
+| 1 | Full-budget E2D-1.2B baseline | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --save_adapter; then the HRM-suite eval (scripts/gpu/evaluate.py, ARC-C/ARC-E/WG/BoolQ/MMLU/HS, items 0-499 and 500-999) of task arithmetic lam 0.5 | the light branches (150 steps) are weak; every merge rule landed within noise of TA. Real numbers for the model card and a fair stage for merge rules | reproduces the LFM2.5 result pattern (large ARC/WG/HS gains over the base) on LFM2-1.2B | ~4 |
+| 2 | KnOTS-TIES at full budget | merge the order-1 adapters with .auto/candidates/09_knots.py and run the same eval | best light score (0.7356 +- 0.0102 vs 0.7300 +- 0.0145) and lowest seed std, but within noise | 0 to +1 point; confidence ~0.35 | ~1 (eval only) |
+| 3 | Ensemble distillation at real budget | .auto/candidates/07_distill.py with DISTILL_STEPS=600, DISTILL_BS=8 on cuda (teachers fp16), after order 1 | 40 CPU steps barely moved the student | 0 to +2 points; confidence ~0.3 | ~1.5 |

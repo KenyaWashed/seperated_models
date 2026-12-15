@@ -46,4 +46,8 @@ changes the composition itself (spectrum: Iso-C; per-entry competition: PCB; dis
 - R7 ensemble distillation (40 CPU steps) 0.7244 +- 0.0150: discard; too few steps to move the student (GPU queue, low priority).
 - R8 orthogonality-adjusted TA 0.7300 +- 0.0167: discard (= B2). Raising the effective lambda from 0.5 to ~1 changes
   nothing at this branch strength: the global scale is not the bottleneck.
-Running: R9 KnOTS-TIES (926dd061), R10 B-space calibration (bc32e541).
+- R9 KnOTS-TIES 0.7356 +- 0.0102: discard (best of the session, +0.0056 < 2 std; merge 1.8x slower).
+- R10 B-space calibration 0.7289 +- 0.0195: discard (branches share few B directions).
+SESSION STOPPED after 10 rounds (user limit). No change beat task arithmetic beyond noise on light branches.
+Conclusion: with weak (150-step) rank-16 branches the merge rule is not the bottleneck; branch strength is. Next
+step is GPU queue #1 (full-budget branches), then re-test the best rule (KnOTS) at full strength.
