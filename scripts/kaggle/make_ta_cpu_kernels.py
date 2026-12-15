@@ -48,7 +48,10 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-cmp-a": [(n_, None, [m_], {"_ev": "--limit 500 --mmlu_n 500"}) for n_, m_ in
                       [("lfm25_12b_instruct", "LiquidAI/LFM2.5-1.2B-Instruct"), ("olmo2_1b", "allenai/OLMo-2-0425-1B")]],
         "e2d-cmp-b": [(n_, None, [m_], {"_ev": "--limit 500 --mmlu_n 500"}) for n_, m_ in
-                      [("qwen25_15b", "Qwen/Qwen2.5-1.5B"), ("qwen3_06b_post", "Qwen/Qwen3-0.6B")]]}
+                      [("qwen25_15b", "Qwen/Qwen2.5-1.5B"), ("qwen3_06b_post", "Qwen/Qwen3-0.6B")]],
+        # LFM2.5 dense ladder (bases) for "how large a dense LFM can composed small LFMs beat"
+        "e2d-lfm-sizes": [(n_, None, [m_], {"_ev": "--limit 500 --mmlu_n 500"}) for n_, m_ in
+                          [("lfm25_230m_base", "LiquidAI/LFM2.5-230M-Base"), ("lfm25_350m_base", "LiquidAI/LFM2.5-350M-Base")]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
