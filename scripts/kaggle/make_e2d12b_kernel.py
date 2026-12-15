@@ -1,10 +1,10 @@
 """Kaggle CPU kernels for the E2D-1.2B autoresearch session (no GPU; GPU ideas go to .auto/gpu_queue.md).
-  experts : python scripts/kaggle/make_e2d12b_kernel.py experts            -> e2d12b-x-{reading,knowledge,common}
+  experts : python scripts/kaggle/make_e2d12b_kernel.py experts            -> e2d12b-x (GPU, all three branches)
   measure : python scripts/kaggle/make_e2d12b_kernel.py measure --hash H [--mode base]
 The measure kernel embeds the CURRENT e2d/e2d12b/*.py (so an uncommitted candidate is measured exactly as written) and
 reads the three expert adapters through kernel_sources. Username comes from ~/.kaggle/kaggle.json (never committed)."""
 import argparse, base64, glob, json, os
-p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "measure"]); p.add_argument("--hash", default="")
+p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base"]); p.add_argument("--steps", type=int, default=150)
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
@@ -13,10 +13,10 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KD = os.path.join(R, ".auto", "kernels"); GROUPS = ["reading", "knowledge", "common"]
 
 
-def write(slug, code, sources):
+def write(slug, code, sources, gpu=False):
     d = os.path.join(KD, slug); os.makedirs(d, exist_ok=True); open(f"{d}/run.py", "w").write(code)
     json.dump({"id": f"{U}/{slug}", "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script",
-               "is_private": True, "enable_gpu": False, "enable_tpu": False, "enable_internet": True, "dataset_sources": [],
+               "is_private": True, "enable_gpu": gpu, "enable_tpu": False, "enable_internet": True, "dataset_sources": [],
                "competition_sources": [], "kernel_sources": [f"{U}/{s}" for s in sources], "model_sources": []},
               open(f"{d}/kernel-metadata.json", "w"), indent=1)
     print(d)
@@ -26,7 +26,15 @@ HEAD = '''import os, subprocess, json, glob, base64, sys
 def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
 sh("pip install -q -U 'transformers>=5.24' peft || true")
 '''
-if a.mode == "experts":
+if a.mode == "experts":  # one Kaggle GPU kernel (2 x T4) trains the three LoRA branches; fp16 autocast as in task_sft
+    S = lambda g, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group {g} --steps {a.steps} --bs 4 --lora 16 --save_adapter --hours 3 --out /kaggle/working/adapter_{g} > /kaggle/working/{g}.log 2>&1; tail -n 4 /kaggle/working/{g}.log"
+    write("e2d12b-x", HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
+os.chdir("/kaggle/tmp_e2d")
+p0 = subprocess.Popen({S("reading", 0) + "; " + S("common", 0)!r}, shell=True); p1 = subprocess.Popen({S("knowledge", 1)!r}, shell=True)
+p0.wait(); p1.wait()
+for g in {GROUPS!r}: print("EXPERT_DONE", g, os.path.exists(f"/kaggle/working/adapter_{{g}}/adapter_config.json"), flush=True)
+''', [], gpu=True)
+elif a.mode == "experts_cpu":
     for g in GROUPS:
         write(f"e2d12b-x-{g}", HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
@@ -48,4 +56,4 @@ arg = "" if "{a.kind}" == "base" else "--adapters " + ",".join(ad)
 sh(f"python -m e2d.e2d12b.light_eval --base {a.base} {{arg}} --out /kaggle/working/result.json 2>&1 | grep -v -i warning | tail -n 5")
 print("MEASURE_DONE", flush=True)
 '''
-    write(slug, code, [] if a.kind == "base" else [f"e2d12b-x-{g}" for g in GROUPS])
+    write(slug, code, [] if a.kind == "base" else ["e2d12b-x"])

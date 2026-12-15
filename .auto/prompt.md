@@ -22,8 +22,11 @@ described in the paper (a merge rule, a composition step, a training step), not 
 ## Off Limits
 - `e2d/e2d12b/light_eval.py` and `.auto/benchmark.md` (the benchmark is frozen).
 - Any other branch (read only). No Hugging Face uploads. No tokens in code or logs.
-- This machine runs no training or evaluation: everything runs on Kaggle CPU kernels; GPU ideas only go to
-  `.auto/gpu_queue.md`.
+- This machine runs no training or evaluation; everything runs on Kaggle.
+- GPU policy (relaxed by the user, Dec 15): branch training for the benchmark runs on a Kaggle GPU kernel. A GPU job
+  for a kept idea may be submitted without asking when its light gain is >= 1 x std over baseline 2 or the estimated
+  chance of a full-scale gain is >= 0.5; every job is logged in `.auto/gpu_queue.md` (command, reason, expectation,
+  GPU hours). Cap: 12 GPU hours per week for this session. Light evaluation stays on Kaggle CPU.
 
 ## Constraints
 - At most 10 rounds, then stop and report.
