@@ -43,7 +43,12 @@ JOBS = {"e2d-q3ta-a": [("ta0.5", 0.5, []), ("ta0.75", 0.75, [])], "e2d-q3ta-b": 
         "e2d-lfm-base": [("lfm25_12b_base", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--limit 500 --mmlu_n 500"})],
         "e2d-lfm-hid": [("lfm25_base_hidden", None, ["LiquidAI/LFM2.5-1.2B-Base"], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
         # LFM experts (generate with --src e2d-lfm --base LiquidAI/LFM2.5-1.2B-Base)
-        "e2d-lfm-hid2": [("lfm_ta05_hidden", 0.5, [], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})]}
+        "e2d-lfm-hid2": [("lfm_ta05_hidden", 0.5, [], {"_ev": "--offset 500 --limit 500 --mmlu_n 500"})],
+        # public models under ~1.5B on the same protocol (visible split); gated Llama-3.2-1B / gemma-3-1b not included
+        "e2d-cmp-a": [(n_, None, [m_], {"_ev": "--limit 500 --mmlu_n 500"}) for n_, m_ in
+                      [("lfm25_12b_instruct", "LiquidAI/LFM2.5-1.2B-Instruct"), ("olmo2_1b", "allenai/OLMo-2-0425-1B")]],
+        "e2d-cmp-b": [(n_, None, [m_], {"_ev": "--limit 500 --mmlu_n 500"}) for n_, m_ in
+                      [("qwen25_15b", "Qwen/Qwen2.5-1.5B"), ("qwen3_06b_post", "Qwen/Qwen3-0.6B")]]}
 import sys
 only = set(a.only.split(",")) if a.only else None
 for name, jobs in JOBS.items():
