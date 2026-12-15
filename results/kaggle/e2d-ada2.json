@@ -1,0 +1,19 @@
+{
+ "slug": "e2d-ada2",
+ "results": {
+  "ada_vis": {
+   "model": "/kaggle/working/ada",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.65,
+   "arc_challenge_acc_norm": 0.664,
+   "arc_easy_acc": 0.878,
+   "arc_easy_acc_norm": 0.88,
+   "winogrande_acc": 0.664,
+   "boolq_acc": 0.808,
+   "mmlu_acc": 0.584,
+   "hellaswag_acc": 0.558,
+   "hellaswag_acc_norm": 0.584
+  }
+ },
+ "tail": "norm\": 0.88, \"winogrande_acc\": 0.664}\n\rGenerating train split:   0%|          | 0/9427 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 9427/9427 [00:00<00:00, 274183.33 examples/s]\n\rGenerating validation split:   0%|          | 0/3270 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 3270/3270 [00:00<00:00, 233036.68 examples/s]\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.65, \"arc_challenge_acc_norm\": 0.664, \"arc_easy_acc\": 0.878, \"arc_easy_acc_norm\": 0.88, \"winogrande_acc\": 0.664, \"boolq_acc\": 0.808}\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.65, \"arc_challenge_acc_norm\": 0.664, \"arc_easy_acc\": 0.878, \"arc_easy_acc_norm\": 0.88, \"winogrande_acc\": 0.664, \"boolq_acc\": 0.808, \"mmlu_acc\": 0.584}\n\rGenerating train split:   0%|          | 0/39905 [00:00<?, ? examples/s]\rGenerating train split:  60%|\u2588\u2588\u2588\u2588\u2588\u2588    | 24000/39905 [00:00<00:00, 232544.26 examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 39905/39905 [00:00<00:00, 243599.70 examples/s]\n\rGenerating test split:   0%|          | 0/10003 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 10003/10003 [00:00<00:00, 219996.97 examples/s]\n\rGenerating validation split:   0%|          | 0/10042 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 10042/10042 [00:00<00:00, 234546.74 examples/s]\n{\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.65, \"arc_challenge_acc_norm\": 0.664, \"arc_easy_acc\": 0.878, \"arc_easy_acc_norm\": 0.88, \"winogrande_acc\": 0.664, \"boolq_acc\": 0.808, \"mmlu_acc\": 0.584, \"hellaswag_acc\": 0.558, \"hellaswag_acc_norm\": 0.584}\nsaved /kaggle/working/ada_vis.eval.json\nRESJSON ada_vis {\"model\": \"/kaggle/working/ada\", \"params\": 1170340608, \"arc_challenge_acc\": 0.65, \"arc_challenge_acc_norm\": 0.664, \"arc_easy_acc\": 0.878, \"arc_easy_acc_norm\": 0.88, \"winogrande_acc\": 0.664, \"boolq_acc\": 0.808, \"mmlu_acc\": 0.584, \"hellaswag_acc\": 0.558, \"hellaswag_acc_norm\": 0.584}\nLAM [[0.7330259680747986, 0.5, 0.5], [0.6951978206634521, 0.5, 0.5], [0.7562877535820007, 0.5, 0.5], [0.4122813045978546, 0.5, 0.5], [0.266763299703598, 0.5, 0.5], [0.5084469318389893, 0.5, 0.5], [0.28219836950302124, 0.5, 0.5], [0.07549460977315903, 0.5, 0.5], [0.00033045015879906714, 0.5, 0.5], [0.0, 0.5, 0.5], [0.0, 0.5, 0.5], [0.09362221509218216, 0.5, 0.5], [0.5480295419692993, 0.5, 0.5], [0.77056485414505, 0.5, 0.5], [0.6141854524612427, 0.5, 0.5], [0.45311352610588074, 0.5, 0.5], [0.35796141624450684, 0.5, 0.5]]\nADA_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 278893 bytes to __results__.html\n"
+}

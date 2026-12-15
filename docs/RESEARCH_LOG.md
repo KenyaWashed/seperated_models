@@ -1492,3 +1492,11 @@ BoolQ -2.6, HellaSwag -7.6, ARC +1.0/+1.4. Learned lam (reading / knowledge / co
 The equal-weight objective pushed the reading lam down (0.05-0.36 in early layers): the held-out mix does not reward
 BoolQ. Next CPU pilot e2d-ada2: reading soup (seeds 0-2) as the reading expert, only the reading lam learned (knowledge,
 common fixed at 0.5), objective boolq_np x3 + ARC val + MMLU val. Estimate of a +1.5 BoolQ gain without losses: ~0.3.
+
+### AdaMerging reading-only (e2d-ada2, CPU, Dec 15) — NEGATIVE; BoolQ line paused
+ada_vis: 66.4 / 87.8 / 66.4 / 80.8 / 58.4 / 58.4 vs soup_ta05 visible 66.8 / 87.6 / 67.6 / 83.6 / 57.8 / 58.8.
+Learned reading lam per layer: high in the first three layers (0.70-0.76), low in the middle (0.08-0.41). Fitting on
+BoolQ natural perturbations does not transfer to BoolQ itself (consistent with pilot 2, where adding the same data did
+not help). BoolQ attempts so far, all failing to pass HRM-Text-1B's 86.1 pooled: longer expert (Qwen3), MMLU/BoolQ
+experts, sparse/partial/Fisher merges, reading soups (+1), full fine-tune and extra data (CPU pilots), AdaMerging (two
+pilots). The BoolQ line is paused; status and options sent to the user.

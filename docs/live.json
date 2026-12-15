@@ -13,6 +13,10 @@
  },
  "log": [
   {
+   "date": "2026-12-15",
+   "text": "BoolQ-only learned merge weights: 80.8 (negative). BoolQ line paused at a robust 5/6; next direction to be chosen."
+  },
+  {
    "date": "2026-12-14",
    "text": "Learned per-layer merge weights (all experts) lowered BoolQ to 80.0 and HellaSwag to 51.2: negative. Trying a BoolQ-only variant on CPU."
   },
@@ -149,13 +153,6 @@
    "49.2"
   ]
  ],
- "runs": [
-  {
-   "name": "Learned per-layer weight for the BoolQ expert only (CPU)",
-   "where": "Kaggle CPU",
-   "status": "running",
-   "note": "all-expert version lowered BoolQ to 80.0"
-  }
- ],
- "updated": "2026-12-14 22:20 UTC"
+ "runs": [],
+ "updated": "2026-12-15 06:20 UTC"
 }
