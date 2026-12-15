@@ -44,4 +44,6 @@ changes the composition itself (spectrum: Iso-C; per-entry competition: PCB; dis
 - R5 PCB 0.6956 +- 0.0084: discard (weights collapse to ~0: base model).
 - R6 Iso-C 0.7233 +- 0.0153: discard (little spectral imbalance in a sum of rank-16 updates).
 - R7 ensemble distillation (40 CPU steps) 0.7244 +- 0.0150: discard; too few steps to move the student (GPU queue, low priority).
-Running: R8 orthogonality-adjusted TA (4c18207c), R9 KnOTS-TIES (926dd061). Ready: R10 B-space calibration.
+- R8 orthogonality-adjusted TA 0.7300 +- 0.0167: discard (= B2). Raising the effective lambda from 0.5 to ~1 changes
+  nothing at this branch strength: the global scale is not the bottleneck.
+Running: R9 KnOTS-TIES (926dd061), R10 B-space calibration (bc32e541).
