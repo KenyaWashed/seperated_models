@@ -29,3 +29,14 @@ All ideas below are data-free merges or a short distillation, testable on the li
    distribution of the three branches on unlabelled task inputs recovers what averaging lost. CPU test: 40 steps.
 8. **Merging Experts into One (MEO)** (He et al., arXiv 2310.09832). Mostly for MoE layers; kept as background for a
    later MoE-to-dense variant, not scheduled.
+
+## Added after rounds 1-7 (all discarded: sparsifying or reweighting entries of low-rank task vectors does not help)
+9. **Orthogonality-adjusted task arithmetic** (E2D-1.2B; related: arXiv 2510.03262, 2505.15875). Model Stock showed
+   near-zero cosines between branches, so TA's lam = 0.5 halves updates that do not interfere. Per matrix,
+   lam_i = 1 / (1 + sum_{j != i} max(0, cos_ij)): orthogonal branches keep their full update, overlap is shared.
+   CPU test: candidate 08 (round 8).
+10. **KnOTS** (arXiv 2410.19735): shared SVD basis of the concatenated updates, TIES on per-branch coefficients.
+    Candidate 09 (round 9).
+11. **Output-space (B) calibration** (in the spirit of Pico, arXiv 2604.16826): LoRA interference sits in shared
+    directions of B; divide each B direction by the soft number of branches using it, rescale to the TA norm.
+    Candidate 10 (round 10; may be combined with round 8 if round 8 is kept).

@@ -41,4 +41,7 @@ Baselines: B1 LFM2-1.2B 0.6944 +- 0.0084; B2 task arithmetic 0.7300 +- 0.0145 (k
 - R4 Model Stock 0.6944: discard. Near-orthogonal task vectors give t ~ 0, i.e. the base model.
 Lesson so far: sparsifying or reweighting entries of small LoRA task vectors does not help; what is left to test
 changes the composition itself (spectrum: Iso-C; per-entry competition: PCB; distillation into the dense model).
-Running: R5 PCB (806d63ba), R6 Iso-C (ae9e7b7c), R7 distillation (cdb0c6cd).
+- R5 PCB 0.6956 +- 0.0084: discard (weights collapse to ~0: base model).
+- R6 Iso-C 0.7233 +- 0.0153: discard (little spectral imbalance in a sum of rank-16 updates).
+- R7 ensemble distillation (40 CPU steps) 0.7244 +- 0.0150: discard; too few steps to move the student (GPU queue, low priority).
+Running: R8 orthogonality-adjusted TA (4c18207c), R9 KnOTS-TIES (926dd061). Ready: R10 B-space calibration.
