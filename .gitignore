@@ -15,3 +15,6 @@ data_ptb/
 data_wt2/
 data_blimp/
 scripts/kaggle/kernels/
+
+data_s*/
+.auto/kernels/
