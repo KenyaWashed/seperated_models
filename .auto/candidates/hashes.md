@@ -1,0 +1,11 @@
+# Code hash (of e2d/e2d12b/*.py) per candidate; kernel = e2d12b-m-<hash>, result = .auto/results/<hash>.json
+| Candidate | Hash |
+|---|---|
+| baseline 1 (LFM2-1.2B as released) | base |
+| baseline 2 (task arithmetic, lam 0.5) | d0939b7b |
+| 01_dare | 615b049d |
+| 02_breadcrumbs | 03619fd0 |
+| 03_consensus | 182eca21 |
+| 04_model_stock | be5ba262 |
+| 05_pcb | 806d63ba |
+| 06_isoc | ae9e7b7c |

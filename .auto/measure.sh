@@ -15,8 +15,10 @@ if [ -f "$RES" ]; then line "$RES"; exit 0; fi
 kaggle config set -n proxy -v "$HTTPS_PROXY" >/dev/null 2>&1 || true
 if [ ! -f ".auto/kernels/$SLUG/.pushed" ]; then
   python3 scripts/kaggle/make_e2d12b_kernel.py measure --hash "$H" --kind "$KIND" >/dev/null
-  (cd ".auto/kernels/$SLUG" && timeout 60 kaggle kernels push -p . 2>&1 | grep -v Warning >&2) && touch ".auto/kernels/$SLUG/.pushed"
-  echo "PENDING pushed $SLUG" >&2; exit 3
+  OUT=$(cd ".auto/kernels/$SLUG" && timeout 60 kaggle kernels push -p . 2>&1 | grep -v Warning || true)
+  if echo "$OUT" | grep -q "successfully pushed"; then touch ".auto/kernels/$SLUG/.pushed"; echo "PENDING pushed $SLUG" >&2
+  else echo "PENDING not pushed ($SLUG): $OUT" >&2; fi
+  exit 3
 fi
 U=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.kaggle/kaggle.json')))['username'])")
 ST=$(timeout 60 kaggle kernels status "$U/$SLUG" 2>&1 | grep -o '"[a-zA-Z]*"$' | tr -d '"' || true)
