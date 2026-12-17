@@ -495,13 +495,14 @@ def build_gpu_scale_moe(slug, scale_k_slug="e2d-gpu-scale-k", base_id="LiquidAI/
         "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
         "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
     }
+    tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
     code = HEAD + _unpack_repo_snippet() + f'''
 import shutil, torch
 from transformers import AutoTokenizer
 sys.path.insert(0, "/kaggle/tmp_repo")
 from e2d.e2d12b.pipeline import build
 tok = AutoTokenizer.from_pretrained({base_id!r})
-tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+tasks = {tasks!r}
 
 def get_ads(gs):
     out = []
