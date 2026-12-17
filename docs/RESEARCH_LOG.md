@@ -1008,3 +1008,19 @@ with K, and fixed interfaces move the crossover earlier.
 - s95: BTX@x40 K=8 with shared frozen emb AND head: 1.592 vs 1.588 with shared emb only. The small local gain of the
   shared frozen head (4/4 pairs, ~0.02-0.03) does NOT transfer to d=64.
 - Stage 97: BTX@x60 at K=16 (longest that fits the 12 h kernel limit) to see whether BTX catches E2D.
+
+---
+
+## Branch `new_approach` — E2D-1.2B & Scaling Probe (Dec 2026)
+
+### Light-benchmark merge screening (CPU, `e2d12b-x` 150-step LoRA r16 branches, baseline2 TA = 0.7300 +- 0.0145)
+- **R11 JNSP** (`.auto/candidates/12_jnsp.py`, `results/e2d12b/e2d-cpu-jnsp.json`): `0.7311 +- 0.0158` (2541s) — **discarded** (+0.0011 < 2*std). At K=3 with 150-step branches, task vectors already have minimal subspace overlap.
+- **R12 OrthoMerge** (`.auto/candidates/13_orthomerge.py`, `results/e2d12b/e2d-cpu-ortho.json`): `0.7322 +- 0.0135` (2923s) — **discarded** (+0.0022 < 2*std). Slightly lower variance, same regime as TA on weak branches.
+
+### Scaling Probe — Base Model Size Ladder (CPU, frozen light benchmark, 3 seeds, `results/e2d12b/e2d-cpu-base-small.json`)
+| Base model | Score (mean +- std) | BoolQ | ARC-Easy | WinoGrande |
+|---|---|---|---|---|
+| `LiquidAI/LFM2.5-230M` | `0.6389 +- 0.0259` | 0.700 | 0.610 | 0.607 |
+| `LiquidAI/LFM2.5-350M` | `0.6244 +- 0.0444` | 0.693 | 0.607 | 0.573 |
+| `LiquidAI/LFM2-350M` | `0.6211 +- 0.0212` | 0.677 | 0.703 | 0.483 |
+| `LiquidAI/LFM2-1.2B` (`base.json`) | `0.6944 +- 0.0084` | — | — | — |

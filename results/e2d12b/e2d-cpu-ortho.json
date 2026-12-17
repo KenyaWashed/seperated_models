@@ -1,0 +1,38 @@
+{
+ "slug": "kdtr1511/e2d-cpu-ortho",
+ "log_chars": 4139,
+ "result": {
+  "score": 0.7322,
+  "std": 0.0135,
+  "time_s": 2923
+ },
+ "resjson_keys": [
+  "13_orthomerge.py"
+ ],
+ "resjson": {
+  "13_orthomerge.py": {
+   "per_seed": {
+    "0": {
+     "boolq": 0.84,
+     "arc_easy": 0.88,
+     "winogrande": 0.5
+    },
+    "1": {
+     "boolq": 0.72,
+     "arc_easy": 0.86,
+     "winogrande": 0.64
+    },
+    "2": {
+     "boolq": 0.74,
+     "arc_easy": 0.85,
+     "winogrande": 0.56
+    }
+   },
+   "score": 0.7322222222222221,
+   "std": 0.013471506281091195,
+   "time_s": 2922.6005189418793,
+   "items": 729
+  }
+ },
+ "tail": " | 0/2251 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2251/2251 [00:00<00:00, 261165.07 examples/s]\n\rGenerating test split:   0%|          | 0/2376 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2376/2376 [00:00<00:00, 301095.72 examples/s]\n\rGenerating validation split:   0%|          | 0/570 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 570/570 [00:00<00:00, 156411.73 examples/s]\n\rGenerating train split:   0%|          | 0/40398 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 40398/40398 [00:00<00:00, 1217750.75 examples/s]\n\rGenerating test split:   0%|          | 0/1767 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1767/1767 [00:00<00:00, 416718.31 examples/s]\n\rGenerating validation split:   0%|          | 0/1267 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1267/1267 [00:00<00:00, 316905.19 examples/s]\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\nRESULT score=0.7322 std=0.0135 time_s=2923\nRESJSON 13_orthomerge.py {\"per_seed\": {\"0\": {\"boolq\": 0.84, \"arc_easy\": 0.88, \"winogrande\": 0.5}, \"1\": {\"boolq\": 0.72, \"arc_easy\": 0.86, \"winogrande\": 0.64}, \"2\": {\"boolq\": 0.74, \"arc_easy\": 0.85, \"winogrande\": 0.56}}, \"score\": 0.7322222222222221, \"std\": 0.013471506281091195, \"time_s\": 2922.6005189418793, \"items\": 729}\nCAND_DONE 0\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 289229 bytes to __results__.html\n"
+}
