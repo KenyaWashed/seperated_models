@@ -9,12 +9,91 @@ Usage:
   python scripts/kaggle/kapi.py push <kernel_dir>
   python scripts/kaggle/kapi.py log <slug> [--out <json_path>]
   python scripts/kaggle/kapi.py list [--n 15]
+  python scripts/kaggle/kapi.py quota
+  python scripts/kaggle/kapi.py cancel <slug>
 """
 import argparse
 import json
 import os
 import re
 import sys
+
+
+def _api_token():
+    tok = os.environ.get("KAGGLE_API_TOKEN")
+    if tok:
+        return tok.strip()
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as k:
+            val, _ = winreg.QueryValueEx(k, "KAGGLE_API_TOKEN")
+            if val:
+                return str(val).strip()
+    except Exception:
+        pass
+    raise RuntimeError("Missing KAGGLE_API_TOKEN env var")
+
+
+def _mcp_call(tool_name, arguments):
+    import requests
+
+    tok = _api_token()
+    url = "https://www.kaggle.com/mcp"
+    headers = {
+        "Authorization": f"Bearer {tok}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+
+    def _parse(resp):
+        resp.raise_for_status()
+        ct = resp.headers.get("Content-Type", "")
+        if "text/event-stream" in ct:
+            last = None
+            for line in resp.text.splitlines():
+                if line.startswith("data:"):
+                    raw = line[5:].strip()
+                    if raw:
+                        last = json.loads(raw)
+            return last
+        return resp.json()
+
+    init_payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "e2d-kapi", "version": "1.0"},
+        },
+    }
+    r1 = requests.post(url, headers=headers, json=init_payload, timeout=30)
+    _parse(r1)
+    sid = r1.headers.get("Mcp-Session-Id") or r1.headers.get("mcp-session-id")
+    if sid:
+        headers["Mcp-Session-Id"] = sid
+
+    call_payload = {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {"name": tool_name, "arguments": arguments},
+    }
+    r2 = requests.post(url, headers=headers, json=call_payload, timeout=30)
+    out = _parse(r2)
+    if isinstance(out, dict) and "error" in out:
+        raise RuntimeError(f"MCP error: {out['error']}")
+    res = out.get("result", out) if isinstance(out, dict) else out
+    if isinstance(res, dict) and "content" in res:
+        texts = [c.get("text", "") for c in res["content"] if c.get("type") == "text"]
+        if len(texts) == 1:
+            try:
+                return json.loads(texts[0])
+            except Exception:
+                return texts[0]
+        return texts
+    return res
 
 
 def _patch_kaggle_ssl():
@@ -159,6 +238,29 @@ def cmd_list(n):
         print(f"{ref} | {item.get('lastRunTime', '')} | {st}")
 
 
+def cmd_quota():
+    res = _mcp_call("get_accelerator_quota", {"request": {}})
+    print(json.dumps(res, indent=1))
+
+
+def cmd_cancel(slug):
+    u, _ = _creds()
+    owner, kslug = _slug_parts(slug, u)
+    info = _mcp_call("get_notebook_info", {"request": {"userName": owner, "kernelSlug": kslug}})
+    sid = None
+    if isinstance(info, dict):
+        sid = info.get("kernelSessionId") or (info.get("metadata") or {}).get("kernelSessionId") or info.get("currentVersionNumber")
+    if not sid:
+        st = _mcp_call("get_notebook_session_status", {"request": {"userName": owner, "kernelSlug": kslug}})
+        if isinstance(st, dict):
+            sid = st.get("kernelSessionId")
+        print(json.dumps({"slug": f"{owner}/{kslug}", "info": info, "status": st}, indent=1))
+        if not sid:
+            raise RuntimeError("Could not find kernelSessionId to cancel")
+    res = _mcp_call("cancel_notebook_session", {"request": {"kernelSessionId": int(sid)}})
+    print(json.dumps({"cancelled": f"{owner}/{kslug}", "kernelSessionId": sid, "resp": res}, indent=1))
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -171,6 +273,9 @@ def main():
     pl.add_argument("--out", default=None)
     pli = sub.add_parser("list")
     pli.add_argument("--n", type=int, default=15)
+    sub.add_parser("quota")
+    pc = sub.add_parser("cancel")
+    pc.add_argument("slug")
     a = p.parse_args()
     if a.cmd == "status":
         cmd_status(a.slug)
@@ -180,6 +285,10 @@ def main():
         cmd_log(a.slug, a.out)
     elif a.cmd == "list":
         cmd_list(a.n)
+    elif a.cmd == "quota":
+        cmd_quota()
+    elif a.cmd == "cancel":
+        cmd_cancel(a.slug)
 
 
 if __name__ == "__main__":

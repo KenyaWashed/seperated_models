@@ -299,31 +299,54 @@ print("ORD3_DONE", flush=True)
     return _write_kernel(slug, code, sources=[ord1_slug], gpu=True)
 
 
+SCALE_K_CONFIGS = {
+    "K2": ["k2_rc", "knowledge"],
+    "K3": ["reading", "knowledge", "common"],
+    "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
+    "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
+    "K8": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
+}
+
+
 def build_gpu_scale_k(slug, base_id="LiquidAI/LFM2-1.2B", steps=300, bs=4, lora=16):
-    configs = {
-        "K2": ["k2_rc", "k2_know"],
-        "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
-        "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
-        "K8": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
-    }
+    configs = SCALE_K_CONFIGS
     code = HEAD + _unpack_repo_snippet() + f'''
 configs = {configs!r}
 all_groups = sorted(set(g for gs in configs.values() for g in gs))
 cmds = [(g, f"python scripts/gpu/task_sft.py --base {base_id} --group {{g}} --steps {steps} --bs {bs} --lora {lora} --save_adapter --hours 2.0 --out /kaggle/working/ad_{{g}} > /kaggle/working/train_{{g}}.log 2>&1") for g in all_groups]
-# Split groups across GPU 0 and GPU 1
 g0 = [c for idx, c in enumerate(cmds) if idx % 2 == 0]
 g1 = [c for idx, c in enumerate(cmds) if idx % 2 == 1]
 p0 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=0 {{cmd}}" for _, cmd in g0), shell=True)
 p1 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=1 {{cmd}}" for _, cmd in g1), shell=True)
 p0.wait(); p1.wait()
+for g in all_groups:
+    print("GROUP_DONE", g, os.path.exists(f"/kaggle/working/ad_{{g}}/adapter_config.json"), flush=True)
 
 sys.path.insert(0, "/kaggle/tmp_repo")
+import math, torch
+from e2d.e2d12b.pipeline import load_branch, tau
+loaded = {{g: load_branch(f"/kaggle/working/ad_{{g}}") for g in all_groups}}
+stats = {{}}
 for kname, gs in configs.items():
-    ads = [f"/kaggle/working/ad_{{g}}" for g in gs]
-    out_p = f"/kaggle/working/scale_{{kname}}.json"
-    sh(f"CUDA_VISIBLE_DEVICES=0 python -m e2d.e2d12b.light_eval --base {base_id} --adapters " + ",".join(ads) + f" --out {{out_p}}")
-    if os.path.exists(out_p):
-        print("RESJSON", kname, json.dumps(json.load(open(out_p))), flush=True)
+    keys = sorted(loaded[gs[0]].keys())
+    # Flatten sampled linear keys for fast cosine/norm interference diagnostics
+    vecs = []
+    for g in gs:
+        parts = [tau(loaded[g], k).flatten() for k in keys[::4]]
+        vecs.append(torch.cat(parts))
+    norms = [float(v.norm().item()) for v in vecs]
+    cos_vals = []
+    for i in range(len(vecs)):
+        for j in range(i + 1, len(vecs)):
+            c = torch.nn.functional.cosine_similarity(vecs[i][None], vecs[j][None]).item()
+            cos_vals.append(abs(float(c)))
+    stats[kname] = {{
+        "K": len(gs),
+        "mean_norm": round(sum(norms) / len(norms), 4),
+        "mean_abs_cos": round(sum(cos_vals) / max(1, len(cos_vals)), 6),
+        "max_abs_cos": round(max(cos_vals, default=0.0), 6),
+    }}
+print("RESJSON interference_stats", json.dumps(stats), flush=True)
 print("SCALE_K_DONE", flush=True)
 '''
     return _write_kernel(slug, code, sources=[], gpu=True)
@@ -339,14 +362,100 @@ for mid in {models!r}:
     p0 = subprocess.Popen(cmd("reading", 0) + "; " + cmd("common", 0), shell=True)
     p1 = subprocess.Popen(cmd("knowledge", 1), shell=True)
     p0.wait(); p1.wait()
-    ads = ",".join(f"/kaggle/working/{{tag}}_ad_{{g}}" for g in {GROUPS!r})
-    out_p = f"/kaggle/working/size_{{tag}}.json"
-    sh(f"CUDA_VISIBLE_DEVICES=0 python -m e2d.e2d12b.light_eval --base {{mid}} --adapters {{ads}} --out {{out_p}}")
-    if os.path.exists(out_p):
-        print("RESJSON", tag, json.dumps(json.load(open(out_p))), flush=True)
+    for g in {GROUPS!r}:
+        print("SIZE_EXPERT_DONE", tag, g, os.path.exists(f"/kaggle/working/{{tag}}_ad_{{g}}/adapter_config.json"), flush=True)
 print("SCALE_SIZE_DONE", flush=True)
 '''
     return _write_kernel(slug, code, sources=[], gpu=True)
+
+
+def build_cpu_eval_scale_k(slug, source_slug="e2d-gpu-scale-k", k_list="K2,K3,K4", merge_mode="ta05", base_id="LiquidAI/LFM2-1.2B"):
+    ks = [x.strip() for x in k_list.split(",") if x.strip()]
+    configs = {k: SCALE_K_CONFIGS[k] for k in ks}
+    files = _bundle_files(["e2d/e2d12b/*.py", ".auto/candidates/11_wudi.py", ".auto/candidates/09_knots.py"])
+    files_b64 = {"e2d/__init__.py": base64.b64encode(b"").decode("ascii"), **files}
+    code = HEAD + f'''FILES = {files_b64!r}
+for rel, data in FILES.items():
+    p = os.path.join("/kaggle/tmp", rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(base64.b64decode(data))
+os.chdir("/kaggle/tmp")
+sys.path.insert(0, "/kaggle/tmp")
+import importlib.util, statistics, time, torch
+from transformers import AutoTokenizer
+import e2d.e2d12b.light_eval as le
+import e2d.e2d12b.pipeline as pl
+
+if {merge_mode!r} == "wudi":
+    spec = importlib.util.spec_from_file_location("wudi", "/kaggle/tmp/.auto/candidates/11_wudi.py")
+    builder = importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
+elif {merge_mode!r} == "knots":
+    spec = importlib.util.spec_from_file_location("knots", "/kaggle/tmp/.auto/candidates/09_knots.py")
+    builder = importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
+else:
+    builder = pl
+
+torch.set_num_threads(os.cpu_count() or 4)
+tok = AutoTokenizer.from_pretrained({base_id!r})
+for kname, gs in {configs!r}.items():
+    ads = []
+    for g in gs:
+        hits = glob.glob(f"/kaggle/input/**/ad_{{g}}/adapter_config.json", recursive=True)
+        ads.append(os.path.dirname(hits[0]))
+    if {merge_mode!r} == "ta_scaled":
+        builder.LAM = 1.5 / len(gs)
+    elif {merge_mode!r} == "ta05":
+        builder.LAM = 0.5
+    t0 = time.time()
+    m = builder.build({base_id!r}, ads, dtype=torch.float32)
+    per_seed, mu, sd, n = le.run(m, tok)
+    dt = time.time() - t0
+    del m
+    res = {{"kname": kname, "K": len(gs), "merge": {merge_mode!r}, "lam": getattr(builder, "LAM", None), "per_seed": per_seed, "score": mu, "std": sd, "time_s": dt, "items": n}}
+    json.dump(res, open(f"/kaggle/working/{{kname}}_{merge_mode}.json", "w"), indent=1)
+    print("RESJSON", f"{{kname}}_{merge_mode}", json.dumps(res), flush=True)
+print("CPU_EVAL_SCALE_K_DONE", flush=True)
+'''
+    return _write_kernel(slug, code, sources=[source_slug], gpu=False)
+
+
+def build_cpu_eval_scale_size(slug, source_slug="e2d-gpu-scale-size"):
+    models = ["LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M", "LiquidAI/LFM2-700M"]
+    files = _bundle_files(["e2d/e2d12b/*.py"])
+    files_b64 = {"e2d/__init__.py": base64.b64encode(b"").decode("ascii"), **files}
+    code = HEAD + f'''FILES = {files_b64!r}
+for rel, data in FILES.items():
+    p = os.path.join("/kaggle/tmp", rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(base64.b64decode(data))
+os.chdir("/kaggle/tmp")
+sys.path.insert(0, "/kaggle/tmp")
+import time, torch
+from transformers import AutoTokenizer
+import e2d.e2d12b.light_eval as le
+import e2d.e2d12b.pipeline as pl
+
+torch.set_num_threads(os.cpu_count() or 4)
+for mid in {models!r}:
+    tag = mid.split("/")[-1]
+    ads = []
+    for g in {GROUPS!r}:
+        hits = glob.glob(f"/kaggle/input/**/{{tag}}_ad_{{g}}/adapter_config.json", recursive=True)
+        ads.append(os.path.dirname(hits[0]))
+    tok = AutoTokenizer.from_pretrained(mid)
+    t0 = time.time()
+    m = pl.build(mid, ads, dtype=torch.float32)
+    per_seed, mu, sd, n = le.run(m, tok)
+    dt = time.time() - t0
+    del m
+    res = {{"base": mid, "tag": tag, "per_seed": per_seed, "score": mu, "std": sd, "time_s": dt, "items": n}}
+    json.dump(res, open(f"/kaggle/working/{{tag}}_ta05.json", "w"), indent=1)
+    print("RESJSON", f"{{tag}}_ta05", json.dumps(res), flush=True)
+print("CPU_EVAL_SCALE_SIZE_DONE", flush=True)
+'''
+    return _write_kernel(slug, code, sources=[source_slug], gpu=False)
 
 
 def build_gpu_scale_moe(slug, scale_k_slug="e2d-gpu-scale-k", base_id="LiquidAI/LFM2-1.2B", router_steps=400):
@@ -374,7 +483,7 @@ print("SCALE_MOE_DONE", flush=True)
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=[
-        "cpu_cand", "cpu_base",
+        "cpu_cand", "cpu_base", "cpu_eval_scale_k", "cpu_eval_scale_size",
         "gpu_ord1", "gpu_ord2", "gpu_ord3",
         "gpu_scale_k", "gpu_scale_size", "gpu_scale_moe",
     ])
@@ -383,11 +492,17 @@ def main():
     p.add_argument("--tier", default="small")
     p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
     p.add_argument("--source_slug", default="e2d-gpu-ord1")
+    p.add_argument("--k_list", default="K2,K3,K4")
+    p.add_argument("--merge", default="ta05")
     a = p.parse_args()
     if a.mode == "cpu_cand":
         build_cpu_cand(a.cand, a.slug, a.base)
     elif a.mode == "cpu_base":
         build_cpu_base(a.tier, a.slug)
+    elif a.mode == "cpu_eval_scale_k":
+        build_cpu_eval_scale_k(a.slug, a.source_slug, a.k_list, a.merge, a.base)
+    elif a.mode == "cpu_eval_scale_size":
+        build_cpu_eval_scale_size(a.slug, a.source_slug)
     elif a.mode == "gpu_ord1":
         build_gpu_ord1(a.slug, a.base)
     elif a.mode == "gpu_ord2":

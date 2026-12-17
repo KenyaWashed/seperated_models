@@ -1,8 +1,14 @@
 # Kaggle GPU Ledger (branch `new_approach`)
 
-Weekly GPU quota & reset time: pending user auth / exact readout from Kaggle (never guessed).
-CPU-only kernels (`enable_gpu: False`) consume 0 GPU hours and are tracked separately if needed.
+- **Verified Quota Readout** (`kapi.py quota` via Kaggle MCP at `2026-12-17T08:10Z`):
+  - `total_time_allowed`: `108000s` (`30.00h`)
+  - `time_used`: `35332.890s` (`9.81h`)
+  - **Remaining**: `72667.110s` (`20.19 GPU h`)
+  - `quota_refresh_time`: `2026-12-19T00:00:00Z`
+- CPU-only kernels (`enable_gpu: False`) consume 0 GPU hours.
 
 | Kernel | Purpose | Start (UTC) | End (UTC) | GPU h | Status | Result JSON |
 |---|---|---|---|---|---|---|
 | `kdtr1511/e2d12b-x` | Light 150-step LoRA branches (prior session) | 2026-12-15 | 2026-12-15 | ~0.5 | complete | `—` |
+| `kdtr1511/e2d-gpu-ord1` | Order 1: LFM2-1.2B r64 1500 steps + HRM eval (vis+hid) | 2026-12-17T08:14Z | — | ~4.0 est | running | — |
+| `kdtr1511/e2d-gpu-scale-k` | Scaling Probe Axis A: K={2,3,4,6,8} 300-step branches + cosine stats | 2026-12-17T08:14Z | — | ~1.5 est | running | — |
