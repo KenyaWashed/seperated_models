@@ -11,4 +11,5 @@
 |---|---|---|---|---|---|---|
 | `kdtr1511/e2d12b-x` | Light 150-step LoRA branches (prior session) | 2026-12-15 | 2026-12-15 | ~0.5 | complete | `—` |
 | `kdtr1511/e2d-gpu-ord1` | Order 1: LFM2-1.2B r64 1500 steps + HRM eval (vis+hid) | 2026-12-17T08:14Z | — | ~4.0 est | running | — |
-| `kdtr1511/e2d-gpu-scale-k` | Scaling Probe Axis A: K={2,3,4,6,8} 300-step branches + cosine stats | 2026-12-17T08:14Z | — | ~1.5 est | running | — |
+| `kdtr1511/e2d-gpu-scale-k` | Scaling Probe Axis A: K={2,3,4,6,8} 300-step branches + cosine stats | 2026-12-17T08:14Z | 2026-12-17T09:18Z | ~1.1 | complete | `results/e2d12b/e2d-gpu-scale-k.json` |
+| `kdtr1511/e2d-gpu-scale-size` | Scaling Probe Axis B: LFM2.5-{230M,350M}, LFM2-700M 300-step branches | 2026-12-17T09:19Z | — | ~1.0 est | running | — |

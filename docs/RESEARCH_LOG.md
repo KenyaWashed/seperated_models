@@ -1023,4 +1023,10 @@ with K, and fixed interfaces move the crossover earlier.
 | `LiquidAI/LFM2.5-230M` | `0.6389 +- 0.0259` | 0.700 | 0.610 | 0.607 |
 | `LiquidAI/LFM2.5-350M` | `0.6244 +- 0.0444` | 0.693 | 0.607 | 0.573 |
 | `LiquidAI/LFM2-350M` | `0.6211 +- 0.0212` | 0.677 | 0.703 | 0.483 |
+| `LiquidAI/LFM2-700M` | `0.6844 +- 0.0320` | 0.723 | 0.750 | 0.580 |
 | `LiquidAI/LFM2-1.2B` (`base.json`) | `0.6944 +- 0.0084` | — | — | — |
+| `LiquidAI/LFM2.5-1.2B-Base` | `0.7256 +- 0.0158` | 0.747 | 0.860 | 0.570 |
+
+### Scaling Probe Axis A — Branch Training & Subspace Interference vs K (`results/e2d12b/e2d-gpu-scale-k.json`)
+- All 14 disjoint task groups for K in {2, 3, 4, 6, 8} trained cleanly (300 steps, bs=4, LoRA r=16 on `LiquidAI/LFM2-1.2B`).
+- Pairwise task-vector `|cos|` jumps ~5.4x at K>=6: K2 `0.00094`, K3 `0.00061` (max `0.00102`), K4 `0.00055` (max `0.00099`), K6 `0.00148` (max `0.01144`), K8 `0.00297` (max `0.01781`). CPU light-benchmark evaluations queued (`e2d-cpu-sk-234-ta05`, `e2d-cpu-sk-68-ta05`, `e2d-cpu-sk-68-wudi`).
