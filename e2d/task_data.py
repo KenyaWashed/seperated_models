@@ -6,12 +6,20 @@ GROUPS = {"reading": ["boolq"], "reading_np": ["boolq", "boolq_np"], "knowledge"
           # held-out ("_x") groups: NO evaluated benchmark (nor mmlu_aux, which contains ARC/OBQA/RACE) in training
           "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"],
           # MMLU expert: auxiliary train + MMLU's own validation/dev splits (evaluation uses the TEST split)
-          "mmlu": ["mmlu_aux", "mmlu_val"]}
+          "mmlu": ["mmlu_aux", "mmlu_val"],
+          # Disjoint scaling-probe groups for K in {2, 3, 4, 6, 8}
+          "k2_rc": ["boolq", "winogrande", "hellaswag"], "k2_know": ["arc", "obqa", "sciq", "mmlu_aux"],
+          "k4_sci": ["arc", "obqa", "sciq"], "k4_mmlu": ["mmlu_aux"],
+          "k6_arc": ["arc"], "k6_obqa_sciq": ["obqa", "sciq"], "k6_wg": ["winogrande"], "k6_hs": ["hellaswag"],
+          "k8_arce": ["arc_easy"], "k8_arcc": ["arc_challenge"], "k8_obqa": ["obqa"], "k8_sciq": ["sciq"]}
 
 
 def group_names(g):
     """'all' -> the in-distribution groups, 'all_x' -> the held-out groups, else one group."""
-    if g.startswith("all"): sfx = g[3:]; return sum((v for k, v in GROUPS.items() if k != "mmlu" and not k.endswith("_np") and k.endswith("_x") == (sfx == "_x")), [])
+    if g.startswith("all"):
+        sfx = g[3:]
+        base_keys = ("reading", "knowledge", "common") if sfx == "" else ("reading_x", "knowledge_x", "common_x")
+        return sum((GROUPS[k] for k in base_keys), [])
     return GROUPS[g]
 
 
@@ -27,9 +35,10 @@ def load(name, limit=None):
     elif name == "boolq_np":  # natural perturbations of BoolQ TRAIN questions (Khashabi et al. 2020); no overlap with BoolQ validation
         for ex in load_dataset("tasksource/boolq-natural-perturbations", split="train"):
             out.append((f"{ex['passage']}\nQuestion: {ex['question'].rstrip('?')}?\nAnswer:", [" no", " yes"], int(ex["hard_label"] == "True")))
-    elif name in ("arc", "arc_val"):  # arc_val: ARC validation split (never trained on, never evaluated: eval uses test)
-        for cfg in ("ARC-Easy", "ARC-Challenge"):
-            for ex in load_dataset("allenai/ai2_arc", cfg, split="train" if name == "arc" else "validation"):
+    elif name in ("arc", "arc_val", "arc_easy", "arc_challenge"):  # arc_val: ARC validation split (never trained on, never evaluated: eval uses test)
+        cfgs = ("ARC-Easy",) if name == "arc_easy" else ("ARC-Challenge",) if name == "arc_challenge" else ("ARC-Easy", "ARC-Challenge")
+        for cfg in cfgs:
+            for ex in load_dataset("allenai/ai2_arc", cfg, split="validation" if name == "arc_val" else "train"):
                 if ex["answerKey"] not in ex["choices"]["label"]: continue
                 out.append((f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"])))
     elif name == "obqa":

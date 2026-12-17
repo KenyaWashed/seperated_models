@@ -9,14 +9,18 @@ import copy, torch, torch.nn as nn, torch.nn.functional as F
 class MoEMLP(nn.Module):
     def __init__(self, mlps, d, top_k=2):
         super().__init__(); self.experts = nn.ModuleList(mlps); self.top_k = top_k
-        self.router = nn.Linear(d, len(mlps), bias=False); nn.init.zeros_(self.router.weight)
+        self.router = nn.Linear(d, len(mlps), bias=False, dtype=torch.float32); nn.init.zeros_(self.router.weight)
 
     def forward(self, x):
-        w = F.softmax(self.router(x).float(), -1)
+        w = F.softmax(self.router(x.float()), -1)
         if self.top_k < len(self.experts):
             v, i = w.topk(self.top_k, -1); w = torch.zeros_like(w).scatter(-1, i, v / v.sum(-1, keepdim=True))
-        w = w.to(x.dtype)  # dense evaluation of all experts (CPU probes; fine for N <= 4)
-        return sum(w[..., j:j + 1] * e(x) for j, e in enumerate(self.experts))
+        out = None
+        for j, e in enumerate(self.experts):
+            edtype = next(e.parameters()).dtype
+            y = e(x.to(edtype)).float() * w[..., j:j + 1]
+            out = y if out is None else (out + y)
+        return out.to(x.dtype)
 
 
 def _ties(taus, k=0.2):
@@ -72,12 +76,46 @@ def build_btx(names, top_k=None, dtype=torch.float32, soup_mlp=False, ta_base=No
             else: d = sum(l_ * t for l_, t in zip(lam_mlp if (lam_mlp is not None and ('.mlp.' in k or '.feed_forward.' in k)) else ls, taus))
             new[k] = (sb[k].float() + d).to(dtype)
         b.load_state_dict(new); return b
-    mlps0 = [copy.deepcopy(l.mlp) for l in ms[0].model.layers]  # member 0's own MLPs, before averaging overwrites them
+    ffn_attr = "mlp" if hasattr(ms[0].model.layers[0], "mlp") else "feed_forward"
+    mlps0 = [copy.deepcopy(getattr(l, ffn_attr)) for l in ms[0].model.layers]  # member 0's own FFNs, before averaging overwrites them
     base = ms[0]; sds = [m.state_dict() for m in ms]
     avg = {k: sum(sd[k].float() for sd in sds).div(len(sds)).to(dtype) for k in sds[0]}
-    base.load_state_dict(avg)  # MLP weights also averaged here; replaced below unless soup_mlp
+    base.load_state_dict(avg)  # FFN weights also averaged here; replaced below unless soup_mlp
     if not soup_mlp:
         d = base.config.hidden_size
         for li, layer in enumerate(base.model.layers):
-            layer.mlp = MoEMLP([mlps0[li]] + [m.model.layers[li].mlp for m in ms[1:]], d, top_k or len(ms))
+            setattr(layer, ffn_attr, MoEMLP([mlps0[li]] + [getattr(m.model.layers[li], ffn_attr) for m in ms[1:]], d, top_k or len(ms)))
     return base
+
+
+def build_btx_from_adapters(base_id, adapter_dirs, top_k=2, dtype=torch.float32, non_ffn_lam=0.5):
+    """Build a BTX MoE model directly from LoRA adapter directories without saving K full checkpoints.
+    Non-FFN weights get task arithmetic (non_ffn_lam * sum tau_i); each layer's FFN (.mlp or .feed_forward)
+    is cloned K times, with each expert receiving its own branch's FFN task vector."""
+    from transformers import AutoModelForCausalLM
+    from e2d.e2d12b.pipeline import load_branch, tau
+    m = AutoModelForCausalLM.from_pretrained(base_id, dtype=dtype)
+    branches = [load_branch(d) for d in adapter_dirs]
+    sd = dict(m.named_parameters())
+    keys = sorted(set().union(*[b.keys() for b in branches]))
+    for k in keys:
+        if ".mlp." in k or ".feed_forward." in k:
+            continue
+        if k in sd:
+            W = sd[k].data.float()
+            taus = [tau(b, k) for b in branches if k in b]
+            sd[k].data.copy_((W + non_ffn_lam * sum(taus)).to(sd[k].dtype))
+    ffn_attr = "mlp" if hasattr(m.model.layers[0], "mlp") else "feed_forward"
+    d = m.config.hidden_size
+    k_use = min(top_k or len(branches), len(branches))
+    for li, layer in enumerate(m.model.layers):
+        base_ffn = getattr(layer, ffn_attr)
+        experts = [copy.deepcopy(base_ffn) for _ in branches]
+        prefix = f"model.layers.{li}.{ffn_attr}."
+        for bi, b in enumerate(branches):
+            for sub_name, param in experts[bi].named_parameters():
+                fk = prefix + sub_name
+                if fk in b:
+                    param.data.copy_((param.data.float() + tau(b, fk)).to(param.dtype))
+        setattr(layer, ffn_attr, MoEMLP(experts, d, top_k=k_use))
+    return m

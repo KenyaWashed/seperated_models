@@ -14,23 +14,32 @@ from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
+p.add_argument("--trust_remote_code", action="store_true", help="for models that ship their own modeling code (e.g. LiquidAI/LFM3-1.7B); off by default")
+p.add_argument("--offset", type=int, default=0, help="evaluate examples [offset, offset+limit): offset 500 = the HIDDEN split (configs are chosen on 0-499)")
+p.add_argument("--mmlu_n", type=int, default=0, help="MMLU: random sample (seed 0) of N test items over all 57 subjects instead of the first --limit (which covers only ~4 subjects)")
 a = p.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"; amp, _ = amp_ctx(dev)
 CK = torch.load(a.model, map_location="cpu") if a.model.endswith(".pt") else None
 HFM = CK is not None and CK.get("e2d_hf", False)  # an E2D merge of pretrained HF models (scripts/gpu/heal_hf.py)
 BTX = CK is not None and CK.get("e2d_btx", False)  # a BTX composition of fine-tunes of one base (scripts/gpu/task_sft.py)
-if BTX:
+BTX_AD = CK is not None and CK.get("e2d_btx_adapters", False)
+if BTX or BTX_AD:
     from transformers import AutoTokenizer
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-    from e2d.hf_btx import build_btx
-    tok = AutoTokenizer.from_pretrained(CK["members"][0])
+    from e2d.hf_btx import build_btx, build_btx_from_adapters
+    tok = AutoTokenizer.from_pretrained(CK["base"] if BTX_AD else CK["members"][0])
 elif CK is not None and not HFM: tok = tokenizer()
 else:
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model)  # each HF model is scored with ITS OWN tokenizer
+    tok = AutoTokenizer.from_pretrained(CK["members"][0] if HFM else a.model, trust_remote_code=a.trust_remote_code)  # each HF model is scored with ITS OWN tokenizer
 EOT = tok.eos_token_id if tok.eos_token_id is not None else 0
 ct = lambda s: tok(s, add_special_tokens=False)["input_ids"]  # continuations: never prepend BOS
-if BTX:
+if BTX_AD:
+    m = build_btx_from_adapters(CK["base"], CK["adapters"], top_k=CK.get("top_k", 2), dtype=torch.float32, non_ffn_lam=CK.get("non_ffn_lam", 0.5))
+    if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
+    if dev == "cuda": m = m.half()
+    CTX = 2048; fwd = lambda x, tt=None: m(x).logits
+elif BTX:
     m = build_btx(CK["members"], top_k=CK.get("top_k"), soup_mlp=CK.get("soup", False))
     if CK.get("router"): print("router", m.load_state_dict(CK["router"], strict=False).unexpected_keys)
     if dev == "cuda": m = m.half()
@@ -45,7 +54,7 @@ elif CK is not None:
     fwd = lambda x, tt=None: m(x)
 else:
     from transformers import AutoModelForCausalLM
-    m = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if dev == "cuda" else torch.float32)
+    m = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if dev == "cuda" else torch.float32, trust_remote_code=a.trust_remote_code)
     CTX = min(getattr(m.config, "max_position_embeddings", 2048), 2048)
     PREFIX = bool(getattr(m.config, "prefix_lm", False))  # e.g. HRM-Text: the context is a bidirectional prefix
     fwd = lambda x, tt=None: m(x, token_type_ids=tt).logits if (PREFIX and tt is not None) else m(x).logits
@@ -79,7 +88,7 @@ def cont_logprobs(pairs, bs=16, want_dist=False):
 def hellaswag():
     from datasets import load_dataset
     D = load_dataset("Rowan/hellaswag", split="validation")
-    if a.limit: D = D.select(range(a.limit))
+    if a.limit: D = D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D))))
     pre = lambda s: re.sub(r"\[.*?\]", "", s.strip().replace(" [title]", ". ")).replace("  ", " ")
     pairs, meta = [], []
     for ex in D:
@@ -96,7 +105,7 @@ def hellaswag():
 def lambada():
     from datasets import load_dataset
     D = load_dataset("EleutherAI/lambada_openai", "default", split="test")
-    if a.limit: D = D.select(range(a.limit))
+    if a.limit: D = D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D))))
     pairs = []
     for ex in D:
         c, w = ex["text"].rsplit(" ", 1); pairs.append((tok(c)["input_ids"], ct(" " + w)))
@@ -141,7 +150,7 @@ def mc(items, name, norm=True):
 def _ds(*args, **kw):
     from datasets import load_dataset
     D = load_dataset(*args, **kw)
-    return D.select(range(min(a.limit, len(D)))) if a.limit else D
+    return D.select(range(min(a.offset, len(D)), min(a.offset + a.limit, len(D)))) if a.limit else D
 
 
 def arc(sub):
@@ -166,7 +175,10 @@ def boolq():
 
 
 def mmlu():
-    D = _ds("cais/mmlu", "all", split="test")
+    if a.mmlu_n:
+        from datasets import load_dataset
+        D = load_dataset("cais/mmlu", "all", split="test").shuffle(seed=0); D = D.select(range(min(a.offset, len(D)), min(a.offset + a.mmlu_n, len(D))))
+    else: D = _ds("cais/mmlu", "all", split="test")
     items = [(f"{ex['question'].strip()}\n" + "".join(f"{l}. {c}\n" for l, c in zip("ABCD", ex["choices"])) + "Answer:",
               [" A", " B", " C", " D"], ex["answer"]) for ex in D]
     return mc(items, "mmlu", norm=False)

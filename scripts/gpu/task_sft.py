@@ -20,13 +20,26 @@ p.add_argument("--optim", default="adamw", choices=["adamw", "adafactor"], help=
 p.add_argument("--seed", type=int, default=0, help="data order + init seed (different seeds -> soup of same-task experts)")
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
 p.add_argument("--save_adapter", action="store_true", help="with --lora: save only the LoRA adapter (small; E2D-1.2B merges adapters)")
+p.add_argument("--save_every", type=int, default=0, help="with --lora --save_adapter: also save intermediate adapters every N steps")
+p.add_argument("--btx_adapters", default="", help="comma-separated LoRA adapter dirs for adapter-based BTX router SFT")
+p.add_argument("--btx_base", default="", help="base model ID for --btx_adapters (defaults to --base)")
+p.add_argument("--btx_lam", type=float, default=0.5, help="non-FFN task-arithmetic lambda for --btx_adapters")
 p.add_argument("--holdout", type=int, default=0, help="hold out the last N TRAIN examples per task; evaluate MC accuracy on them every --eval_every steps and save the BEST step (fights the overfit seen in x_reading2)")
 p.add_argument("--eval_every", type=int, default=250)
 p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 dev = a.device if torch.cuda.is_available() or a.device == "cpu" else "cpu"
-if a.btx:
+if a.btx_adapters:
+    from e2d.hf_btx import build_btx_from_adapters
+    adapters = a.btx_adapters.split(",")
+    base_id = a.btx_base or a.base
+    tok = AutoTokenizer.from_pretrained(base_id)
+    expert_dtype = torch.float16 if dev == "cuda" else torch.float32
+    m = build_btx_from_adapters(base_id, adapters, top_k=a.top_k, dtype=expert_dtype, non_ffn_lam=a.btx_lam)
+    for n_, q in m.named_parameters(): q.requires_grad_(".router." in n_)
+    lr = a.lr if a.lr != 1e-5 else 1e-3
+elif a.btx:
     from e2d.hf_btx import build_btx
     members = a.btx.split(","); tok = AutoTokenizer.from_pretrained(members[0])
     m = build_btx(members, top_k=a.top_k, dtype=torch.float32)
@@ -35,7 +48,10 @@ if a.btx:
 else:
     tok = AutoTokenizer.from_pretrained(a.base); m = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32); lr = a.lr
 m.config.use_cache = False; m.to(dev).train()
-if dev == "cuda": m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+if dev == "cuda":
+    m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    if a.btx or a.btx_adapters:
+        m.enable_input_require_grads()
 PM = None
 if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below already uses them
     from peft import LoraConfig, get_peft_model
@@ -109,15 +125,23 @@ for step in range(a.steps):
     if (step + 1) % 50 == 0 or step + 1 == a.steps:
         r = {"step": step + 1, "loss": round(stats["loss"] / stats["n"], 4), "train_acc": round(stats["acc"] / stats["n"], 4), "sec": int(time.time() - t0)}
         print(json.dumps(r), flush=True); log.append(r); stats = {"loss": 0.0, "acc": 0.0, "n": 0}
-    if HELD and not a.btx and ((step + 1) % a.eval_every == 0 or step + 1 == a.steps):
+    if HELD and not (a.btx or a.btx_adapters) and ((step + 1) % a.eval_every == 0 or step + 1 == a.steps):
         h, hs = held_acc(); log.append({"step": step + 1, "held": round(h, 4), "held_tasks": {k: round(v, 4) for k, v in hs.items()}})
         print(json.dumps(log[-1]), flush=True)
         if h > best[0]: best = (h, step + 1, {k: v.detach().to("cpu", copy=True) for k, v in m.state_dict().items()})
+    if PM is not None and a.save_adapter and a.save_every > 0 and (step + 1) % a.save_every == 0 and (step + 1) < a.steps:
+        ckpt_dir = f"{a.out}_step{step + 1}"
+        PM.save_pretrained(ckpt_dir); tok.save_pretrained(ckpt_dir)
+        json.dump(log, open(os.path.join(ckpt_dir, "sft_log.json"), "w"))
+        print("saved checkpoint adapter", ckpt_dir, flush=True)
     if time.time() - t0 > a.hours * 3600: print("time limit", flush=True); break
 if best[2] is not None:
     print(json.dumps({"best_step": best[1], "best_held": round(best[0], 4)}), flush=True); m.load_state_dict(best[2])
 os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
-if a.btx:
+if a.btx_adapters:
+    router = {n_: q.detach().cpu() for n_, q in m.named_parameters() if ".router." in n_}
+    torch.save({"e2d_btx_adapters": True, "base": base_id, "adapters": adapters, "top_k": a.top_k, "non_ffn_lam": a.btx_lam, "router": router, "log": log}, a.out + ".pt"); print("saved", a.out + ".pt")
+elif a.btx:
     router = {n_: q.detach().cpu() for n_, q in m.named_parameters() if ".router." in n_}
     torch.save({"e2d_btx": True, "members": members, "top_k": a.top_k, "router": router, "log": log}, a.out + ".pt"); print("saved", a.out + ".pt")
 else:

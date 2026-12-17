@@ -40,3 +40,23 @@ All ideas below are data-free merges or a short distillation, testable on the li
 11. **Output-space (B) calibration** (in the spirit of Pico, arXiv 2604.16826): LoRA interference sits in shared
     directions of B; divide each B direction by the soft number of branches using it, rescale to the TA norm.
     Candidate 10 (round 10; may be combined with round 8 if round 8 is kept).
+
+## Added in `new_approach` (2025–2026 arXiv survey: interference, null-space, overtraining, MoE upcycling)
+12. **WUDI-Merging** (Cheng et al., 2025, [arXiv:2503.08099](https://arxiv.org/abs/2503.08099)):
+    Hypothesis: linear layer task vectors approximate the input subspace, so solving the subspace least-squares objective `min_D sum_i ||(D - tau_i) tau_i^T||_F^2` removes cross-task interference without data or global rescaling.
+    Cost: 0 GPU h (CPU test on `e2d12b-x`), ~0.5 GPU h at full budget. Expected gain: +0.5 to +2.0 pts.
+13. **Joint Null-Space Projection / NSC** (2026, [arXiv:2603.26317](https://arxiv.org/abs/2603.26317)):
+    Hypothesis: projecting each LoRA task vector onto the orthogonal complement of other tasks' dominant right-singular subspaces removes cross-task collisions cleanly as K scales.
+    Cost: 0 GPU h (CPU test first). Expected gain: +0.5 to +1.5 pts (larger at K>=4).
+14. **OrthoMerge (Orthogonal-Residual Decoupling)** (Yang et al., ICML 2026, [arXiv:2602.05943](https://arxiv.org/abs/2602.05943)):
+    Hypothesis: decoupling task updates into tangent (norm-preserving) and radial components preserves the base weights' hyperspherical geometry during merging.
+    Cost: 0 GPU h (CPU test first). Expected gain: +0.5 to +1.5 pts.
+15. **Checkpoint-Selected Merging / Overtraining Interference** (2025, [arXiv:2506.14126](https://arxiv.org/abs/2506.14126)):
+    Hypothesis: long branch fine-tuning memorizes edge cases and increases merge interference (especially on BoolQ); selecting per-branch checkpoints (500/1000/1500 steps) reduces interference.
+    Cost: 0 extra GPU h (piggybacks on Order 1 `--save_every 500` + CPU/Order-2 eval). Expected gain: +0.5 to +2.0 pts on BoolQ.
+16. **OSRM — Orthogonal Subspace LoRA Training** (Zhang et al., ACL 2025/2026, [arXiv:2505.22934](https://arxiv.org/abs/2505.22934)):
+    Hypothesis: freezing mutually orthogonal `lora_A` projections across branches prior to SFT makes task vectors non-interfering by construction.
+    Cost: ~2.0 GPU h (proxy K=3/K=6 test). Expected gain: +1.0 to +2.0 pts at higher K.
+17. **BTX / LoRA-MoE Upcycling with Router-Only SFT** (Branch-Train-MiX + Router Upcycling / HARC, 2025–2026):
+    Hypothesis: keeping experts' `feed_forward` blocks as top-2 MoE experts and training only routers eliminates FFN interference as K scales from 3 to 8.
+    Cost: ~0.5–1.0 GPU h per K point. Expected gain: prevents dense merge plateau at K>=4.
