@@ -1,0 +1,8 @@
+{
+ "slug": "kdtr1511/e2d-gpu-scale-size",
+ "log_chars": 1504,
+ "result": null,
+ "resjson_keys": [],
+ "resjson": {},
+ "tail": "+ pip install -q -U 'transformers>=5.24' peft datasets safetensors accelerate || true\nERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\nbigframes 2.51.0 requires google-cloud-bigquery-storage<3.0.0,>=2.30.0, which is not installed.\nlitellm 1.109.1 requires huggingface-hub<2.0,>=0.34.0, but you have huggingface-hub 2.7.0 which is incompatible.\ncudf-cu13 26.6.0 requires pyarrow<24,>=19.0.0, but you have pyarrow 26.0.1 which is incompatible.\ngradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.\nSIZE_EXPERT_DONE LFM2.5-230M reading True\nSIZE_EXPERT_DONE LFM2.5-230M knowledge True\nSIZE_EXPERT_DONE LFM2.5-230M common True\nSIZE_EXPERT_DONE LFM2.5-350M reading True\nSIZE_EXPERT_DONE LFM2.5-350M knowledge True\nSIZE_EXPERT_DONE LFM2.5-350M common True\nSIZE_EXPERT_DONE LFM2-700M reading True\nSIZE_EXPERT_DONE LFM2-700M knowledge True\nSIZE_EXPERT_DONE LFM2-700M common True\nSCALE_SIZE_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 498468 bytes to __results__.html\n"
+}

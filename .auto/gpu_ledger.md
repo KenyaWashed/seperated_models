@@ -10,6 +10,8 @@
 | Kernel | Purpose | Start (UTC) | End (UTC) | GPU h | Status | Result JSON |
 |---|---|---|---|---|---|---|
 | `kdtr1511/e2d12b-x` | Light 150-step LoRA branches (prior session) | 2026-12-15 | 2026-12-15 | ~0.5 | complete | `—` |
-| `kdtr1511/e2d-gpu-ord1` | Order 1: LFM2-1.2B r64 1500 steps + HRM eval (vis+hid) | 2026-12-17T08:14Z | — | ~4.0 est | running | — |
+| `kdtr1511/e2d-gpu-ord1` | Order 1: LFM2-1.2B r64 1500 steps + HRM eval (vis+hid) | 2026-12-17T08:14Z | 2026-12-17T10:06Z | ~1.9 | complete | `results/e2d12b/e2d-gpu-ord1.json` |
 | `kdtr1511/e2d-gpu-scale-k` | Scaling Probe Axis A: K={2,3,4,6,8} 300-step branches + cosine stats | 2026-12-17T08:14Z | 2026-12-17T09:18Z | ~1.1 | complete | `results/e2d12b/e2d-gpu-scale-k.json` |
-| `kdtr1511/e2d-gpu-scale-size` | Scaling Probe Axis B: LFM2.5-{230M,350M}, LFM2-700M 300-step branches | 2026-12-17T09:19Z | — | ~1.0 est | running | — |
+| `kdtr1511/e2d-gpu-scale-size` | Scaling Probe Axis B: LFM2.5-{230M,350M}, LFM2-700M 300-step branches | 2026-12-17T09:19Z | 2026-12-17T10:06Z | ~0.8 | complete | `results/e2d12b/e2d-gpu-scale-size.json` |
+| `kdtr1511/e2d-gpu-ord2` | Order 2: KnOTS, WUDI, OrthoMerge, reading@500 TA on HRM suite | 2026-12-17T10:08Z | — | ~1.0 est | running | — |
+| `kdtr1511/e2d-gpu-ord3` | Order 3: CUDA ensemble distillation (600 steps) + HRM suite | 2026-12-17T10:08Z | — | ~1.5 est | running | — |

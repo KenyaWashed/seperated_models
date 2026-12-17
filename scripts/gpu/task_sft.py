@@ -21,6 +21,8 @@ p.add_argument("--seed", type=int, default=0, help="data order + init seed (diff
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
 p.add_argument("--save_adapter", action="store_true", help="with --lora: save only the LoRA adapter (small; E2D-1.2B merges adapters)")
 p.add_argument("--save_every", type=int, default=0, help="with --lora --save_adapter: also save intermediate adapters every N steps")
+p.add_argument("--fp16_base", action="store_true", help="with --lora on CUDA: load frozen base weights in fp16 to fit larger bases (e.g. 2.6B) on T4")
+p.add_argument("--orth_a_slot", default="", help="OSRM (arXiv:2505.22934): i/K orthogonal frozen lora_A subspace slot (e.g. 0/6)")
 p.add_argument("--btx_adapters", default="", help="comma-separated LoRA adapter dirs for adapter-based BTX router SFT")
 p.add_argument("--btx_base", default="", help="base model ID for --btx_adapters (defaults to --base)")
 p.add_argument("--btx_lam", type=float, default=0.5, help="non-FFN task-arithmetic lambda for --btx_adapters")
@@ -46,7 +48,9 @@ elif a.btx:
     for n_, q in m.named_parameters(): q.requires_grad_(".router." in n_)
     lr = a.lr if a.lr != 1e-5 else 1e-3
 else:
-    tok = AutoTokenizer.from_pretrained(a.base); m = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32); lr = a.lr
+    tok = AutoTokenizer.from_pretrained(a.base)
+    base_dtype = torch.float16 if (a.fp16_base and a.lora and dev == "cuda") else torch.float32
+    m = AutoModelForCausalLM.from_pretrained(a.base, dtype=base_dtype); lr = a.lr
 m.config.use_cache = False; m.to(dev).train()
 if dev == "cuda":
     m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -57,6 +61,31 @@ if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below
     from peft import LoraConfig, get_peft_model
     m.enable_input_require_grads()
     PM = get_peft_model(m, LoraConfig(r=a.lora, lora_alpha=2 * a.lora, lora_dropout=0.0, target_modules="all-linear", exclude_modules=["lm_head"]))
+    if a.orth_a_slot:
+        import zlib
+        slot_i, slot_k = map(int, a.orth_a_slot.split("/"))
+        for pname, pparam in m.named_parameters():
+            if ".lora_A." not in pname:
+                continue
+            r_dim, in_dim = pparam.shape
+            mod_seed = zlib.crc32(pname.split(".lora_A.")[0].encode("utf-8")) & 0xFFFFFFFF
+            g = torch.Generator(device="cpu").manual_seed(mod_seed)
+            rows_need = slot_k * r_dim
+            if rows_need <= in_dim:
+                q_mat, _ = torch.linalg.qr(torch.randn((in_dim, rows_need), generator=g, dtype=torch.float32), mode="reduced")
+                blk = q_mat[:, slot_i * r_dim:(slot_i + 1) * r_dim].T
+            else:
+                q_mat, _ = torch.linalg.qr(torch.randn((in_dim, in_dim), generator=g, dtype=torch.float32), mode="reduced")
+                start = (slot_i * r_dim) % in_dim
+                idx = [(start + j) % in_dim for j in range(r_dim)]
+                blk = q_mat[:, idx].T
+            with torch.no_grad():
+                pparam.copy_(blk.to(pparam.device, pparam.dtype))
+            pparam.requires_grad_(False)
+    if a.fp16_base:
+        for q_ in m.parameters():
+            if q_.requires_grad:
+                q_.data = q_.data.float()
     lr = a.lr if a.lr != 1e-5 else 1e-4
 params = [q for q in m.parameters() if q.requires_grad]
 print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() for q in m.parameters()) / 1e6:.1f}M", flush=True)

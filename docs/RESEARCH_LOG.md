@@ -1031,3 +1031,16 @@ with K, and fixed interfaces move the crossover earlier.
 ### Scaling Probe Axis A — Branch Training & Subspace Interference vs K (`results/e2d12b/e2d-gpu-scale-k.json`)
 - All 14 disjoint task groups for K in {2, 3, 4, 6, 8} trained cleanly (300 steps, bs=4, LoRA r=16 on `LiquidAI/LFM2-1.2B`).
 - Pairwise task-vector `|cos|` jumps ~5.4x at K>=6: K2 `0.00094`, K3 `0.00061` (max `0.00102`), K4 `0.00055` (max `0.00099`), K6 `0.00148` (max `0.01144`), K8 `0.00297` (max `0.01781`). CPU light-benchmark evaluations queued (`e2d-cpu-sk-234-ta05`, `e2d-cpu-sk-68-ta05`, `e2d-cpu-sk-68-wudi`).
+
+### Order 1 — Full-budget E2D-1.2B on `LiquidAI/LFM2-1.2B` (`results/e2d12b/e2d-gpu-ord1.json`)
+LoRA r64, 1500 steps x bs 8, Task Arithmetic `lam=0.5`, evaluated on HRM suite (500 items/split; MMLU 500-item stratified sample):
+| Model | Split | ARC-C (norm) | ARC-E | WG | BoolQ | MMLU | HS (norm) | Mean |
+|---|---|---|---|---|---|---|---|---|
+| `LFM2-1.2B` (base) | vis (0-499) | 53.2 | 78.8 | 58.6 | 64.2 | 57.0 | 49.8 | 60.27 |
+| `LFM2-1.2B` (base) | hid (500-999) | 56.4 | 80.0 | 57.6 | 64.6 | 53.0 | 51.6 | 60.53 |
+| **E2D-1.2B TA 0.5** | vis (0-499) | **67.2** | **87.6** | **69.0** | **82.8** | 54.4 | **57.4** | **69.73** |
+| **E2D-1.2B TA 0.5** | hid (500-999) | **67.6** | **87.6** | **64.2** | **82.8** | 52.0 | **59.8** | **69.00** |
+- Pooled (0-999): Base `60.40` -> E2D-1.2B TA `69.37` (**+8.97 pts**). Huge gains on ARC-C (+12.6), ARC-E (+8.2), WG (+8.5), BoolQ (+18.4), HS (+7.9), with slight MMLU dip (-1.8). Orders 2 (KnOTS, WUDI, OrthoMerge, checkpoint-selection) & 3 (distill) queued next.
+
+### Scaling Probe Axis B — Base Size Training (`results/e2d12b/e2d-gpu-scale-size.json`)
+- Trained 300-step LoRA r16 experts (`reading`, `knowledge`, `common`) on `LFM2.5-230M`, `LFM2.5-350M`, and `LFM2-700M` (~0.8 GPU h). CPU eval (`e2d-cpu-eval-size`) queued.

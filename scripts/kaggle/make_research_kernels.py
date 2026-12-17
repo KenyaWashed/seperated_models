@@ -213,24 +213,49 @@ ad = []
 for g in {GROUPS!r}:
     hits = glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True)
     ad.append(os.path.dirname(hits[0]))
-print("adapters", ad, flush=True)
+r500_hits = glob.glob("/kaggle/input/**/adapter_reading_step500/adapter_config.json", recursive=True)
+ad_r500 = [os.path.dirname(r500_hits[0]), ad[1], ad[2]] if r500_hits else None
+print("adapters", ad, "r500", bool(ad_r500), flush=True)
 tok = AutoTokenizer.from_pretrained({base_id!r})
 
-def eval_cand(cand_file, tag, adapters_use, gpu):
-    spec = importlib.util.spec_from_file_location("cand", f"/kaggle/tmp_repo/.auto/candidates/{{cand_file}}")
+def build_dir(cand_rel, tag, adapters_use):
+    spec = importlib.util.spec_from_file_location("cand", f"/kaggle/tmp_repo/{{cand_rel}}")
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     out_dir = f"/kaggle/working/model_{{tag}}"
     m = mod.build({base_id!r}, adapters_use, dtype=torch.float16)
     m.save_pretrained(out_dir); tok.save_pretrained(out_dir)
     del m; torch.cuda.empty_cache()
+    return out_dir
+
+def eval_cmd(out_dir, tag, gpu):
     tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+    cmds = []
     for off, split_name in [(0, "vis"), (500, "hid")]:
         out_p = f"/kaggle/working/{{tag}}_{{split_name}}.eval.json"
-        sh(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/evaluate.py {{out_dir}} --tasks {{tasks}} --limit 500 --offset {{off}} --mmlu_n 500 --out {{out_p}}")
-    shutil.rmtree(out_dir, ignore_errors=True)
+        cmds.append(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/evaluate.py {{out_dir}} --tasks {{tasks}} --limit 500 --offset {{off}} --mmlu_n 500 --out {{out_p}}")
+    return " ; ".join(cmds)
 
-eval_cand("09_knots.py", "knots", ad, 0)
-eval_cand("11_wudi.py", "wudi", ad, 0)
+# Pair 1: KnOTS (GPU0) + WUDI (GPU1)
+d_knots = build_dir(".auto/candidates/09_knots.py", "knots", ad)
+d_wudi = build_dir(".auto/candidates/11_wudi.py", "wudi", ad)
+p0 = subprocess.Popen(eval_cmd(d_knots, "knots", 0), shell=True)
+p1 = subprocess.Popen(eval_cmd(d_wudi, "wudi", 1), shell=True)
+p0.wait(); p1.wait()
+shutil.rmtree(d_knots, ignore_errors=True); shutil.rmtree(d_wudi, ignore_errors=True)
+
+# Pair 2: OrthoMerge (GPU0) + reading@500 TA (GPU1, overtraining-interference test)
+d_ortho = build_dir(".auto/candidates/13_orthomerge.py", "ortho", ad)
+p0 = subprocess.Popen(eval_cmd(d_ortho, "ortho", 0), shell=True)
+p1 = None
+d_r500 = None
+if ad_r500:
+    d_r500 = build_dir("e2d/e2d12b/pipeline.py", "ta05_r500", ad_r500)
+    p1 = subprocess.Popen(eval_cmd(d_r500, "ta05_r500", 1), shell=True)
+p0.wait()
+if p1: p1.wait()
+shutil.rmtree(d_ortho, ignore_errors=True)
+if d_r500: shutil.rmtree(d_r500, ignore_errors=True)
+
 for f in sorted(glob.glob("/kaggle/working/*.eval.json")):
     print("RESJSON", os.path.basename(f), json.dumps(json.load(open(f))), flush=True)
 print("ORD2_DONE", flush=True)
@@ -257,7 +282,7 @@ dist = importlib.util.module_from_spec(spec); spec.loader.exec_module(dist)
 tok = AutoTokenizer.from_pretrained({base_id!r})
 xs = dist._contexts()
 branches = [load_branch(d) for d in ad]
-m = build({base_id!r}, ad, dtype=torch.float16).to("cuda:0")
+m = build({base_id!r}, ad, dtype=torch.float32).to("cuda:0")
 teachers = []
 with torch.no_grad():
     for idx, b in enumerate(branches):
@@ -267,9 +292,14 @@ with torch.no_grad():
         for k in b: sd[k].data.add_(tau(b, k).to(sd[k].dtype).to(dev))
         teachers.append(t.eval())
 
+m.config.use_cache = False
+m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={{"use_reentrant": False}})
+m.enable_input_require_grads()
 m.train()
 pm = get_peft_model(m, LoraConfig(r=16, lora_alpha=32, target_modules="all-linear", exclude_modules=["lm_head"]))
-opt = torch.optim.AdamW([q for q in pm.parameters() if q.requires_grad], lr=1e-4)
+params = [q for q in pm.parameters() if q.requires_grad]
+opt = torch.optim.AdamW(params, lr=1e-4)
+scaler = torch.amp.GradScaler("cuda")
 STEPS, BS, CTX = 600, 8, 256
 for step in range(STEPS):
     loss_v = 0.0
@@ -278,10 +308,11 @@ for step in range(STEPS):
         ids = torch.tensor([tok(x)["input_ids"][-CTX:]])
         with torch.no_grad():
             p_ens = sum(F.softmax(t(input_ids=ids.to(next(t.parameters()).device)).logits.float(), -1).to("cuda:0") for t in teachers) / len(teachers)
-        logq = F.log_softmax(pm(input_ids=ids.to("cuda:0")).logits.float(), -1)
-        loss = (p_ens * (p_ens.clamp_min(1e-12).log() - logq)).sum(-1).mean() / BS
-        loss.backward(); loss_v += loss.item()
-    opt.step(); opt.zero_grad(set_to_none=True)
+        with torch.autocast("cuda", dtype=torch.float16):
+            logq = F.log_softmax(pm(input_ids=ids.to("cuda:0")).logits.float(), -1)
+            loss = (p_ens * (p_ens.clamp_min(1e-12).log() - logq)).sum(-1).mean() / BS
+        scaler.scale(loss).backward(); loss_v += loss.item()
+    scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
     if (step + 1) % 100 == 0: print("distill step", step + 1, "kl", round(loss_v, 4), flush=True)
 del teachers; torch.cuda.empty_cache()
 m = pm.merge_and_unload().eval()
@@ -460,24 +491,142 @@ print("CPU_EVAL_SCALE_SIZE_DONE", flush=True)
 
 def build_gpu_scale_moe(slug, scale_k_slug="e2d-gpu-scale-k", base_id="LiquidAI/LFM2-1.2B", router_steps=400):
     configs = {
-        "K4_moe": ["reading", "k4_sci", "k4_mmlu", "common"],
-        "K6_moe": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
+        "K3": ["reading", "knowledge", "common"],
+        "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
+        "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
     }
     code = HEAD + _unpack_repo_snippet() + f'''
-for tag, gs in {configs!r}.items():
-    ads = []
+import shutil, torch
+from transformers import AutoTokenizer
+sys.path.insert(0, "/kaggle/tmp_repo")
+from e2d.e2d12b.pipeline import build
+tok = AutoTokenizer.from_pretrained({base_id!r})
+tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+
+def get_ads(gs):
+    out = []
     for g in gs:
         hits = glob.glob(f"/kaggle/input/**/ad_{{g}}/adapter_config.json", recursive=True)
-        ads.append(os.path.dirname(hits[0]))
+        out.append(os.path.dirname(hits[0]))
+    return out
+
+# Run dense TA evals + BTX router training + BTX evals across GPU0 & GPU1
+def run_one(tag, gs, gpu):
+    ads = get_ads(gs)
+    # 1) Dense TA lam=0.5 baseline on the exact same HRM visible split
+    mdir = f"/kaggle/working/dense_{{tag}}"
+    m = build({base_id!r}, ads, dtype=torch.float16)
+    m.save_pretrained(mdir); tok.save_pretrained(mdir)
+    del m; torch.cuda.empty_cache()
+    sh(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/evaluate.py {{mdir}} --tasks {{tasks}} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_dense_vis.eval.json")
+    shutil.rmtree(mdir, ignore_errors=True)
+    # 2) BTX-MoE top_k=2 router SFT (experts frozen in fp16)
     pt_out = f"/kaggle/working/btx_{{tag}}"
-    sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --base {base_id} --btx_adapters " + ",".join(ads) + f" --btx_base {base_id} --group all --top_k 2 --steps {router_steps} --bs 4 --out {{pt_out}}")
-    eval_out = f"/kaggle/working/{{tag}}_vis.eval.json"
-    sh(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/evaluate.py {{pt_out}}.pt --tasks arc_easy,boolq,winogrande --limit 300 --out {{eval_out}}")
-    if os.path.exists(eval_out):
-        print("RESJSON", tag, json.dumps(json.load(open(eval_out))), flush=True)
+    sh(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/task_sft.py --base {base_id} --btx_adapters " + ",".join(ads) + f" --btx_base {base_id} --group all --top_k 2 --steps {router_steps} --bs 4 --out {{pt_out}} > /kaggle/working/btx_{{tag}}.log 2>&1; tail -n 5 /kaggle/working/btx_{{tag}}.log")
+    # Patch adapter paths in pt to relative-safe or eval right now while input exists
+    sh(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/evaluate.py {{pt_out}}.pt --tasks {{tasks}} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_moe_vis.eval.json")
+
+p0 = subprocess.Popen(["python", "-c", f"""
+import os, glob, shutil, subprocess, sys, torch
+from transformers import AutoTokenizer
+sys.path.insert(0, '/kaggle/tmp_repo')
+from e2d.e2d12b.pipeline import build
+tok = AutoTokenizer.from_pretrained({base_id!r})
+def sh(c): print('+', c, flush=True); subprocess.run(c, shell=True, check=False)
+for tag, gs in [('K3', {configs['K3']!r}), ('K6', {configs['K6']!r})]:
+    ads = [os.path.dirname(glob.glob(f'/kaggle/input/**/ad_{{g}}/adapter_config.json', recursive=True)[0]) for g in gs]
+    mdir = f'/kaggle/working/dense_{{tag}}'
+    m = build({base_id!r}, ads, dtype=torch.float16); m.save_pretrained(mdir); tok.save_pretrained(mdir); del m; torch.cuda.empty_cache()
+    sh(f'CUDA_VISIBLE_DEVICES=0 python scripts/gpu/evaluate.py {{mdir}} --tasks {tasks} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_dense_vis.eval.json')
+    shutil.rmtree(mdir, ignore_errors=True)
+    pt = f'/kaggle/working/btx_{{tag}}'
+    sh(f'CUDA_VISIBLE_DEVICES=0 python scripts/gpu/task_sft.py --base {base_id} --btx_adapters ' + ','.join(ads) + f' --btx_base {base_id} --group all --top_k 2 --steps {router_steps} --bs 4 --out {{pt}} > /kaggle/working/btx_{{tag}}.log 2>&1; tail -n 5 /kaggle/working/btx_{{tag}}.log')
+    sh(f'CUDA_VISIBLE_DEVICES=0 python scripts/gpu/evaluate.py {{pt}}.pt --tasks {tasks} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_moe_vis.eval.json')
+"""])
+p1 = subprocess.Popen(["python", "-c", f"""
+import os, glob, shutil, subprocess, sys, torch
+from transformers import AutoTokenizer
+sys.path.insert(0, '/kaggle/tmp_repo')
+from e2d.e2d12b.pipeline import build
+tok = AutoTokenizer.from_pretrained({base_id!r})
+def sh(c): print('+', c, flush=True); subprocess.run(c, shell=True, check=False)
+tag, gs = 'K4', {configs['K4']!r}
+ads = [os.path.dirname(glob.glob(f'/kaggle/input/**/ad_{{g}}/adapter_config.json', recursive=True)[0]) for g in gs]
+mdir = f'/kaggle/working/dense_{{tag}}'
+m = build({base_id!r}, ads, dtype=torch.float16); m.save_pretrained(mdir); tok.save_pretrained(mdir); del m; torch.cuda.empty_cache()
+sh(f'CUDA_VISIBLE_DEVICES=1 python scripts/gpu/evaluate.py {{mdir}} --tasks {tasks} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_dense_vis.eval.json')
+shutil.rmtree(mdir, ignore_errors=True)
+pt = f'/kaggle/working/btx_{{tag}}'
+sh(f'CUDA_VISIBLE_DEVICES=1 python scripts/gpu/task_sft.py --base {base_id} --btx_adapters ' + ','.join(ads) + f' --btx_base {base_id} --group all --top_k 2 --steps {router_steps} --bs 4 --out {{pt}} > /kaggle/working/btx_{{tag}}.log 2>&1; tail -n 5 /kaggle/working/btx_{{tag}}.log')
+sh(f'CUDA_VISIBLE_DEVICES=1 python scripts/gpu/evaluate.py {{pt}}.pt --tasks {tasks} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_moe_vis.eval.json')
+"""])
+p0.wait(); p1.wait()
+for f in sorted(glob.glob("/kaggle/working/*.eval.json")):
+    print("RESJSON", os.path.basename(f), json.dumps(json.load(open(f))), flush=True)
 print("SCALE_MOE_DONE", flush=True)
 '''
     return _write_kernel(slug, code, sources=[scale_k_slug], gpu=True)
+
+
+def build_gpu_scale_26b(slug, steps=300, bs=4, lora=16):
+    models = ["LiquidAI/LFM2.5-1.2B-Base", "LiquidAI/LFM2.5-2.6B"]
+    code = HEAD + _unpack_repo_snippet() + f'''
+import shutil, torch
+from transformers import AutoTokenizer
+sys.path.insert(0, "/kaggle/tmp_repo")
+from e2d.e2d12b.pipeline import build
+tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+
+for mid in {models!r}:
+    tag = mid.split("/")[-1]
+    def cmd(g, gpu):
+        return (f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/task_sft.py --base {{mid}} --group {{g}} "
+                f"--steps {steps} --bs {bs} --lora {lora} --fp16_base --save_adapter --hours 2.0 "
+                f"--out /kaggle/working/{{tag}}_ad_{{g}} > /kaggle/working/{{tag}}_{{g}}.log 2>&1; tail -n 4 /kaggle/working/{{tag}}_{{g}}.log")
+    p0 = subprocess.Popen(cmd("reading", 0) + "; " + cmd("common", 0), shell=True)
+    p1 = subprocess.Popen(cmd("knowledge", 1), shell=True)
+    p0.wait(); p1.wait()
+    ads = [f"/kaggle/working/{{tag}}_ad_{{g}}" for g in {GROUPS!r}]
+    mdir = f"/kaggle/working/merged_{{tag}}"
+    tok = AutoTokenizer.from_pretrained(mid)
+    m = build(mid, ads, dtype=torch.float16)
+    m.save_pretrained(mdir); tok.save_pretrained(mdir)
+    del m; torch.cuda.empty_cache()
+    e0 = subprocess.Popen(f"CUDA_VISIBLE_DEVICES=0 python scripts/gpu/evaluate.py {{mid}} --tasks {{tasks}} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_base_vis.eval.json", shell=True)
+    e1 = subprocess.Popen(f"CUDA_VISIBLE_DEVICES=1 python scripts/gpu/evaluate.py {{mdir}} --tasks {{tasks}} --limit 500 --offset 0 --mmlu_n 500 --out /kaggle/working/{{tag}}_ta05_vis.eval.json", shell=True)
+    e0.wait(); e1.wait()
+    shutil.rmtree(mdir, ignore_errors=True)
+for f in sorted(glob.glob("/kaggle/working/*.eval.json")):
+    print("RESJSON", os.path.basename(f), json.dumps(json.load(open(f))), flush=True)
+print("SCALE_26B_DONE", flush=True)
+'''
+    return _write_kernel(slug, code, sources=[], gpu=True)
+
+
+def build_gpu_osrm_k6(slug, base_id="LiquidAI/LFM2-1.2B", steps=300, bs=4, lora=16):
+    gs = SCALE_K_CONFIGS["K6"]
+    code = HEAD + _unpack_repo_snippet() + f'''
+gs = {gs!r}
+cmds = [(g, f"python scripts/gpu/task_sft.py --base {base_id} --group {{g}} --steps {steps} --bs {bs} --lora {lora} --orth_a_slot {{idx}}/6 --save_adapter --hours 1.5 --out /kaggle/working/ad_{{g}} > /kaggle/working/train_{{g}}.log 2>&1") for idx, g in enumerate(gs)]
+g0 = [c for idx, c in enumerate(cmds) if idx % 2 == 0]
+g1 = [c for idx, c in enumerate(cmds) if idx % 2 == 1]
+p0 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=0 {{cmd}}" for _, cmd in g0), shell=True)
+p1 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=1 {{cmd}}" for _, cmd in g1), shell=True)
+p0.wait(); p1.wait()
+for g in gs:
+    print("OSRM_DONE", g, os.path.exists(f"/kaggle/working/ad_{{g}}/adapter_config.json"), flush=True)
+sys.path.insert(0, "/kaggle/tmp_repo")
+import torch
+from e2d.e2d12b.pipeline import load_branch, tau
+loaded = {{g: load_branch(f"/kaggle/working/ad_{{g}}") for g in gs}}
+keys = sorted(loaded[gs[0]].keys())
+vecs = [torch.cat([tau(loaded[g], k).flatten() for k in keys[::4]]) for g in gs]
+norms = [float(v.norm().item()) for v in vecs]
+cos_vals = [abs(float(torch.nn.functional.cosine_similarity(vecs[i][None], vecs[j][None]).item())) for i in range(len(vecs)) for j in range(i + 1, len(vecs))]
+print("RESJSON osrm_k6_stats", json.dumps({{"K": 6, "mean_norm": round(sum(norms)/len(norms), 4), "mean_abs_cos": round(sum(cos_vals)/len(cos_vals), 6), "max_abs_cos": round(max(cos_vals), 6)}}), flush=True)
+print("OSRM_K6_DONE", flush=True)
+'''
+    return _write_kernel(slug, code, sources=[], gpu=True)
 
 
 def main():
@@ -485,7 +634,7 @@ def main():
     p.add_argument("mode", choices=[
         "cpu_cand", "cpu_base", "cpu_eval_scale_k", "cpu_eval_scale_size",
         "gpu_ord1", "gpu_ord2", "gpu_ord3",
-        "gpu_scale_k", "gpu_scale_size", "gpu_scale_moe",
+        "gpu_scale_k", "gpu_scale_size", "gpu_scale_moe", "gpu_scale_26b", "gpu_osrm_k6",
     ])
     p.add_argument("--slug", required=True)
     p.add_argument("--cand", default="11_wudi.py")
@@ -515,6 +664,10 @@ def main():
         build_gpu_scale_size(a.slug)
     elif a.mode == "gpu_scale_moe":
         build_gpu_scale_moe(a.slug, a.source_slug, a.base)
+    elif a.mode == "gpu_scale_26b":
+        build_gpu_scale_26b(a.slug)
+    elif a.mode == "gpu_osrm_k6":
+        build_gpu_osrm_k6(a.slug, a.base)
 
 
 if __name__ == "__main__":
