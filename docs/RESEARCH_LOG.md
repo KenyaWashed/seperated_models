@@ -1016,6 +1016,7 @@ with K, and fixed interfaces move the crossover earlier.
 ### Light-benchmark merge screening (CPU, `e2d12b-x` 150-step LoRA r16 branches, baseline2 TA = 0.7300 +- 0.0145)
 - **R11 JNSP** (`.auto/candidates/12_jnsp.py`, `results/e2d12b/e2d-cpu-jnsp.json`): `0.7311 +- 0.0158` (2541s) — **discarded** (+0.0011 < 2*std). At K=3 with 150-step branches, task vectors already have minimal subspace overlap.
 - **R12 OrthoMerge** (`.auto/candidates/13_orthomerge.py`, `results/e2d12b/e2d-cpu-ortho.json`): `0.7322 +- 0.0135` (2923s) — **discarded** (+0.0022 < 2*std). Slightly lower variance, same regime as TA on weak branches.
+- **R13 WUDI-Merging** (`.auto/candidates/11_wudi.py`, `results/e2d12b/e2d-cpu-wudi.json`): `0.7300 +- 0.0167` (2650s) — **discarded** (+0.0000 < 2*std). At K=3 with `|cos| ~ 0.0006`, subspace interference is negligible so WUDI reduces to `lam=1` sum (matching R8); queued for K=6/8 test (`e2d-cpu-sk-68-wudi`).
 
 ### Scaling Probe — Base Model Size Ladder (CPU, frozen light benchmark, 3 seeds, `results/e2d12b/e2d-cpu-base-small.json`)
 | Base model | Score (mean +- std) | BoolQ | ARC-Easy | WinoGrande |

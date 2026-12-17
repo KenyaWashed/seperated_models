@@ -1,0 +1,38 @@
+{
+ "slug": "kdtr1511/e2d-cpu-wudi",
+ "log_chars": 3935,
+ "result": {
+  "score": 0.73,
+  "std": 0.0167,
+  "time_s": 2650
+ },
+ "resjson_keys": [
+  "11_wudi.py"
+ ],
+ "resjson": {
+  "11_wudi.py": {
+   "per_seed": {
+    "0": {
+     "boolq": 0.84,
+     "arc_easy": 0.89,
+     "winogrande": 0.51
+    },
+    "1": {
+     "boolq": 0.72,
+     "arc_easy": 0.82,
+     "winogrande": 0.6
+    },
+    "2": {
+     "boolq": 0.74,
+     "arc_easy": 0.86,
+     "winogrande": 0.59
+    }
+   },
+   "score": 0.73,
+   "std": 0.01666666666666672,
+   "time_s": 2649.6184272766113,
+   "items": 729
+  }
+ },
+ "tail": "split:   0%|          | 0/2251 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2251/2251 [00:00<00:00, 203250.20 examples/s]\n\rGenerating test split:   0%|          | 0/2376 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2376/2376 [00:00<00:00, 367424.93 examples/s]\n\rGenerating validation split:   0%|          | 0/570 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 570/570 [00:00<00:00, 159457.97 examples/s]\n\rGenerating train split:   0%|          | 0/40398 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 40398/40398 [00:00<00:00, 1236329.95 examples/s]\n\rGenerating test split:   0%|          | 0/1767 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1767/1767 [00:00<00:00, 451690.34 examples/s]\n\rGenerating validation split:   0%|          | 0/1267 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1267/1267 [00:00<00:00, 370791.46 examples/s]\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\nRESULT score=0.7300 std=0.0167 time_s=2650\nRESJSON 11_wudi.py {\"per_seed\": {\"0\": {\"boolq\": 0.84, \"arc_easy\": 0.89, \"winogrande\": 0.51}, \"1\": {\"boolq\": 0.72, \"arc_easy\": 0.82, \"winogrande\": 0.6}, \"2\": {\"boolq\": 0.74, \"arc_easy\": 0.86, \"winogrande\": 0.59}}, \"score\": 0.73, \"std\": 0.01666666666666672, \"time_s\": 2649.6184272766113, \"items\": 729}\nCAND_DONE 0\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 290783 bytes to __results__.html\n"
+}
