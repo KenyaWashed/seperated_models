@@ -83,6 +83,25 @@ def main():
         wudi_pts.sort()
         a, b, r2 = _fit_log_linear([x for x, _ in wudi_pts], [y for _, y in wudi_pts])
         print(f"  Fit WUDI (score vs log K): {a:.4f} + {b:.4f} * ln(K), R^2={r2:.4f}")
+    if len(knots_pts) >= 3:
+        knots_pts.sort()
+        a, b, r2 = _fit_log_linear([x for x, _ in knots_pts], [y for _, y in knots_pts])
+        print(f"  Fit KnOTS (score vs log K): {a:.4f} + {b:.4f} * ln(K), R^2={r2:.4f}")
+
+    print("\n=== 1B. PAIRWISE COSINE INTERFERENCE & OSRM K=6 ===")
+    sk_stats = _load("e2d-gpu-scale-k.json")
+    if sk_stats and "interference_stats" in sk_stats.get("resjson", {}):
+        for kn, st in sk_stats["resjson"]["interference_stats"].items():
+            print(f"  std  {kn:4s} K={st['K']:2d}: mean_norm={st['mean_norm']:.4f} mean_abs_cos={st['mean_abs_cos']:.6f} max_abs_cos={st['max_abs_cos']:.6f}")
+    osrm_stats = _load("e2d-gpu-osrm-k6.json")
+    if osrm_stats and "osrm_k6_stats" in osrm_stats.get("resjson", {}):
+        st = osrm_stats["resjson"]["osrm_k6_stats"]
+        print(f"  osrm K6   K={st['K']:2d}: mean_norm={st['mean_norm']:.4f} mean_abs_cos={st['mean_abs_cos']:.6f} max_abs_cos={st['max_abs_cos']:.6f}")
+    for fn in ["e2d-cpu-osrm-ta05.json", "e2d-cpu-osrm-wudi.json", "e2d-cpu-osrm-knots.json"]:
+        d = _load(fn)
+        if d:
+            for k, v in d.get("resjson", {}).items():
+                print(f"  osrm {k:14s} K={v['K']:2d} merge={v.get('merge',''):6s} score={v['score']:.4f} +- {v['std']:.4f}")
 
     print("\n=== 2. BASE SIZE LADDER (300-step proxy, light benchmark) ===")
     base_scores = {}
@@ -128,11 +147,24 @@ def main():
         d = _load(fn)
         if d:
             print(f"  [{fn}]")
-            for k, v in sorted(d.get("resjson", {}).items()):
+            rj = d.get("resjson", {})
+            for k, v in sorted(rj.items()):
                 print(f"    {k:28s} mean={100*_hrm_mean(v):.2f} | "
                       f"AC={100*v['arc_challenge_acc_norm']:.1f} AE={100*v['arc_easy_acc']:.1f} "
                       f"WG={100*v['winogrande_acc']:.1f} BQ={100*v['boolq_acc']:.1f} "
                       f"MM={100*v['mmlu_acc']:.1f} HS={100*v['hellaswag_acc_norm']:.1f}")
+            for k in sorted(rj.keys()):
+                if k.endswith("_vis.eval.json"):
+                    pref = k[:-len("_vis.eval.json")]
+                    kh = pref + "_hid.eval.json"
+                    if kh in rj:
+                        m_vis, m_hid = 100 * _hrm_mean(rj[k]), 100 * _hrm_mean(rj[kh])
+                        ks3 = pref + "_split3.eval.json"
+                        msg = f"    POOLED vis+hid ({pref:14s}): {0.5*(m_vis+m_hid):.2f} (vis={m_vis:.2f}, hid={m_hid:.2f})"
+                        if ks3 in rj:
+                            m_s3 = 100 * _hrm_mean(rj[ks3])
+                            msg += f" | 0-1999={0.25*m_vis + 0.25*m_hid + 0.5*m_s3:.2f} (split3={m_s3:.2f})"
+                        print(msg)
 
 
 if __name__ == "__main__":

@@ -1164,9 +1164,4 @@ Findings:
 ### OSRM K=6 Orthogonal Frozen `lora_A` Training — `results/e2d12b/e2d-gpu-osrm-k6.json`
 `LiquidAI/LFM2-1.2B`, K=6 disjoint experts, LoRA r16, 300 steps/branch, `--orth_a_slot idx/6` (`arXiv:2505.22934`):
 - All 6 branches converged and yielded exact zero task-vector interference: `mean_norm = 2.2442`, `mean_abs_cos = 0.0`, `max_abs_cos = 0.0` (vs standard LoRA K=6 `mean_abs_cos = 0.001475`, `max_abs_cos = 0.01144`).
-- Consumed `0.47 GPU h` (`1689.4s`), leaving `0.42 GPU h` (`1511.2s / 108000s` total) — below the threshold for another GPU run, so GPU execution concludes cleanly. CPU evals queued (`e2d-cpu-osrm-{ta05,wudi,knots}`).
-
-### OSRM K=6 Orthogonal Frozen `lora_A` Training & Geometry — `results/e2d12b/e2d-gpu-osrm-k6.json`
-`LiquidAI/LFM2-1.2B`, K=6 disjoint experts, 300 steps/branch, LoRA r16 with partitioned QR-orthogonal frozen `lora_A` (`--orth_a_slot idx/6`):
-- `mean_norm = 2.2442`, `mean_abs_cos = 0.0`, `max_abs_cos = 0.0` (exact pairwise orthogonality vs standard K=6 `mean_abs_cos = 0.001475`, `max_abs_cos = 0.01144`).
-- 3 CPU evaluation kernels (`e2d-cpu-osrm-ta05`, `e2d-cpu-osrm-wudi`, `e2d-cpu-osrm-knots`) launched at 0 GPU hours to measure light-benchmark impact.
+- Consumed `0.47 GPU h` (`1689.4s`), leaving `0.42 GPU h` (`1511.2s / 108000s` total) — below the threshold for another GPU run, so GPU execution concludes cleanly. CPU evals: `e2d-cpu-osrm-ta05` and `e2d-cpu-osrm-wudi` running (`e2d-cpu-osrm-knots` queued for next free CPU slot).
