@@ -1160,3 +1160,13 @@ Findings:
 - **K=6 scaling confirmed at full budget on `LFM2-1.2B`**: both TA `0.5` (`69.37 -> 70.42`, `+1.05`) and KnOTS (`69.43 -> 70.77`, `+1.34`) gain over K=3 Order 1–2 on the full 1000-item HRM suite.
 - **`KnOTS K=6 (LFM2-1.2B)` sets the new overall 0-999 benchmark peak at `70.77`** (`+10.37` over Base `60.40`, `vis=70.77`, `hid=70.77` with zero vis/hid generalization drop, ARC-C `70.0`, ARC-E `89.2`).
 - **Regime inversion confirmed across both 1.2B bases**: WUDI `1.0` improves BoolQ (`84.1` avg) but destroys MMLU (`27.1%`) on full-budget r64 branches, proving subspace-aligned KnOTS is essential for strong multi-task experts.
+
+### OSRM K=6 Orthogonal Frozen `lora_A` Training — `results/e2d12b/e2d-gpu-osrm-k6.json`
+`LiquidAI/LFM2-1.2B`, K=6 disjoint experts, LoRA r16, 300 steps/branch, `--orth_a_slot idx/6` (`arXiv:2505.22934`):
+- All 6 branches converged and yielded exact zero task-vector interference: `mean_norm = 2.2442`, `mean_abs_cos = 0.0`, `max_abs_cos = 0.0` (vs standard LoRA K=6 `mean_abs_cos = 0.001475`, `max_abs_cos = 0.01144`).
+- Consumed `0.47 GPU h` (`1689.4s`), leaving `0.42 GPU h` (`1511.2s / 108000s` total) — below the threshold for another GPU run, so GPU execution concludes cleanly. CPU evals queued (`e2d-cpu-osrm-{ta05,wudi,knots}`).
+
+### OSRM K=6 Orthogonal Frozen `lora_A` Training & Geometry — `results/e2d12b/e2d-gpu-osrm-k6.json`
+`LiquidAI/LFM2-1.2B`, K=6 disjoint experts, 300 steps/branch, LoRA r16 with partitioned QR-orthogonal frozen `lora_A` (`--orth_a_slot idx/6`):
+- `mean_norm = 2.2442`, `mean_abs_cos = 0.0`, `max_abs_cos = 0.0` (exact pairwise orthogonality vs standard K=6 `mean_abs_cos = 0.001475`, `max_abs_cos = 0.01144`).
+- 3 CPU evaluation kernels (`e2d-cpu-osrm-ta05`, `e2d-cpu-osrm-wudi`, `e2d-cpu-osrm-knots`) launched at 0 GPU hours to measure light-benchmark impact.

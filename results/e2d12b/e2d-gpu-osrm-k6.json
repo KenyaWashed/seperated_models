@@ -1,0 +1,17 @@
+{
+ "slug": "kdtr1511/e2d-gpu-osrm-k6",
+ "log_chars": 1622,
+ "result": null,
+ "resjson_keys": [
+  "osrm_k6_stats"
+ ],
+ "resjson": {
+  "osrm_k6_stats": {
+   "K": 6,
+   "mean_norm": 2.2442,
+   "mean_abs_cos": 0.0,
+   "max_abs_cos": 0.0
+  }
+ },
+ "tail": "+ pip install -q -U 'transformers>=5.24' peft datasets safetensors accelerate || true\nERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\nbigframes 2.51.0 requires google-cloud-bigquery-storage<3.0.0,>=2.30.0, which is not installed.\nlitellm 1.109.1 requires huggingface-hub<2.0,>=0.34.0, but you have huggingface-hub 2.8.0 which is incompatible.\ncudf-cu13 26.6.0 requires pyarrow<24,>=19.0.0, but you have pyarrow 26.0.1 which is incompatible.\ngradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n\rLoading weights:   0%|          | 0/148 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:00<00:00, 2861.38it/s]\nOSRM_DONE reading True\nOSRM_DONE k6_arc True\nOSRM_DONE k6_obqa_sciq True\nOSRM_DONE k4_mmlu True\nOSRM_DONE k6_wg True\nOSRM_DONE k6_hs True\nRESJSON osrm_k6_stats {\"K\": 6, \"mean_norm\": 2.2442, \"mean_abs_cos\": 0.0, \"max_abs_cos\": 0.0}\nOSRM_K6_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 509959 bytes to __results__.html\n"
+}

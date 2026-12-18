@@ -1,9 +1,9 @@
 # Kaggle GPU Ledger (branch `new_approach`)
 
-- **Verified Quota Readout** (`kapi.py quota` via Kaggle MCP at `2026-12-17T08:10Z`):
+- **Verified Quota Readout** (`kapi.py quota` via Kaggle MCP at `2026-12-18T14:16Z` — **FINAL**):
   - `total_time_allowed`: `108000s` (`30.00h`)
-  - `time_used`: `35332.890s` (`9.81h`)
-  - **Remaining**: `72667.110s` (`20.19 GPU h`)
+  - `time_used`: `106488.800s` (`29.58h`)
+  - **Remaining**: `1511.200s` (`0.42 GPU h`, < 0.70h threshold; stop GPU submissions cleanly)
   - `quota_refresh_time`: `2026-12-19T00:00:00Z`
 - CPU-only kernels (`enable_gpu: False`) consume 0 GPU hours.
 
@@ -20,4 +20,4 @@
 | `kdtr1511/e2d-gpu-confirm-lfm25-k6` | Full-budget K=6 on LFM2.5-1.2B-Base (TA, KnOTS, WUDI) vs HRM | 2026-12-18T03:12Z | 2026-12-18T09:50Z | ~6.6 | complete | `results/e2d12b/e2d-gpu-confirm-lfm25-k6.json` |
 | `kdtr1511/e2d-gpu-confirm-k6` | Full-budget K=6 on LFM2-1.2B (TA, KnOTS, WUDI 0.65/1.0) | 2026-12-18T04:06Z | 2026-12-18T10:45Z | ~6.7 | complete | `results/e2d12b/e2d-gpu-confirm-k6.json` |
 | `kdtr1511/e2d-gpu-osrm-k6` | OSRM orthogonal frozen lora_A on K=6 (300 steps, LFM2-1.2B) | 2026-12-18T09:51Z | 2026-12-18T10:28Z | ~0.6 | error (k6_arc failed; 5/6 branches ok) | — |
-| `kdtr1511/e2d-gpu-osrm-k6` (v2) | OSRM orthogonal frozen lora_A on K=6 + HF warmup (300 steps, LFM2-1.2B) | 2026-12-18T10:46Z | — | ~0.6 est | running | — |
+| `kdtr1511/e2d-gpu-osrm-k6` (v2) | OSRM orthogonal frozen lora_A on K=6 + HF warmup (300 steps, LFM2-1.2B) | 2026-12-18T10:46Z | 2026-12-18T11:14Z | 0.47 | complete | `results/e2d12b/e2d-gpu-osrm-k6.json` |
