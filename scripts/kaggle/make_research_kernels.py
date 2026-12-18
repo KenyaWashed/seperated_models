@@ -336,6 +336,7 @@ SCALE_K_CONFIGS = {
     "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
     "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
     "K8": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
+    "K12": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs", "reading_x", "qasc", "csqa", "siqa"],
 }
 
 
@@ -737,13 +738,56 @@ print("SCALE_K12_DONE", flush=True)
     return _write_kernel(slug, code, sources=[], gpu=True)
 
 
+def build_gpu_confirm_26b(slug, base_id="LiquidAI/LFM2.5-2.6B", steps=1000, bs=8, lora=32):
+    tasks = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+    code = HEAD + _unpack_repo_snippet() + f'''
+import importlib.util, shutil, threading, torch
+from transformers import AutoTokenizer
+sys.path.insert(0, "/kaggle/tmp_repo")
+S = lambda g, gpu: (
+    f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/task_sft.py --base {base_id} "
+    f"--group {{g}} --steps {steps} --bs {bs} --lora {lora} --fp16_base --save_adapter "
+    f"--hours 4.0 --out /kaggle/working/ad_{{g}} > /kaggle/working/{{g}}.log 2>&1; tail -n 4 /kaggle/working/{{g}}.log"
+)
+p0 = subprocess.Popen(S("reading", 0) + "; " + S("common", 0), shell=True)
+p1 = subprocess.Popen(S("knowledge", 1), shell=True)
+p0.wait(); p1.wait()
+ads = [f"/kaggle/working/ad_{{g}}" for g in {GROUPS!r}]
+tok = AutoTokenizer.from_pretrained({base_id!r})
+tasks = {tasks!r}
+build_lock = threading.Lock()
+
+def run_cand(cand_rel, tag, lam_ov, gpu):
+    spec = importlib.util.spec_from_file_location("m", f"/kaggle/tmp_repo/{{cand_rel}}")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    if lam_ov is not None:
+        mod.LAM = lam_ov
+    mdir = f"/kaggle/working/m_{{tag}}"
+    with build_lock:
+        m = mod.build({base_id!r}, ads, dtype=torch.float16)
+        m.save_pretrained(mdir); tok.save_pretrained(mdir)
+        del m
+    for off, sp in [(0, "vis"), (500, "hid")]:
+        sh(f"CUDA_VISIBLE_DEVICES={{gpu}} python scripts/gpu/evaluate.py {{mdir}} --tasks {{tasks}} --limit 500 --offset {{off}} --mmlu_n 500 --out /kaggle/working/{{tag}}_{{sp}}.eval.json")
+    shutil.rmtree(mdir, ignore_errors=True)
+
+t0 = threading.Thread(target=lambda: (run_cand("e2d/e2d12b/pipeline.py", "ta05_26b", 0.5, 0), run_cand(".auto/candidates/11_wudi.py", "wudi065_26b", 0.65, 0)))
+t1 = threading.Thread(target=lambda: run_cand(".auto/candidates/09_knots.py", "knots_26b", None, 1))
+t0.start(); t1.start(); t0.join(); t1.join()
+for f in sorted(glob.glob("/kaggle/working/*.eval.json")):
+    print("RESJSON", os.path.basename(f), json.dumps(json.load(open(f))), flush=True)
+print("CONFIRM_26B_DONE", flush=True)
+'''
+    return _write_kernel(slug, code, sources=[], gpu=True)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=[
         "cpu_cand", "cpu_base", "cpu_eval_scale_k", "cpu_eval_scale_size",
         "gpu_ord1", "gpu_ord2", "gpu_ord3",
         "gpu_scale_k", "gpu_scale_size", "gpu_scale_moe", "gpu_scale_26b", "gpu_osrm_k6",
-        "gpu_confirm_k6", "gpu_confirm_700m", "gpu_scale_k12",
+        "gpu_confirm_k6", "gpu_confirm_700m", "gpu_scale_k12", "gpu_confirm_26b",
     ])
     p.add_argument("--slug", required=True)
     p.add_argument("--cand", default="11_wudi.py")
@@ -783,6 +827,8 @@ def main():
         build_gpu_confirm_700m(a.slug, a.base)
     elif a.mode == "gpu_scale_k12":
         build_gpu_scale_k12(a.slug, a.base)
+    elif a.mode == "gpu_confirm_26b":
+        build_gpu_confirm_26b(a.slug, a.base)
 
 
 if __name__ == "__main__":
