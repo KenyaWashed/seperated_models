@@ -1073,8 +1073,10 @@ Findings:
 | 4 | (same K=4 branches) | **WUDI 1.0** | **`0.7722 +- 0.0184`** | 0.783 | 0.880 | 0.653 |
 | 6 | `reading, k6_arc, k6_obqa_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7667 +- 0.0186` | 0.767 | 0.877 | 0.657 |
 | 6 | (same K=6 branches) | **WUDI 1.0** | **`0.7800 +- 0.0176`** | 0.777 | 0.890 | 0.673 |
+| 6 | (same K=6 branches) | TA `lam=0.25` (1.5/K) | `0.7556 +- 0.0051` | 0.750 | 0.890 | 0.627 |
 | 8 | `reading, k8_arce, k8_arcc, k8_obqa, k8_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7767 +- 0.0133` | 0.777 | 0.883 | 0.670 |
 | 8 | (same K=8 branches) | WUDI 1.0 | `0.7767 +- 0.0153` | 0.773 | 0.883 | 0.673 |
+| 8 | (same K=8 branches) | TA `lam=0.1875` (1.5/K) | `0.7489 +- 0.0150` | 0.753 | 0.887 | 0.607 |
 Findings:
 - Splitting tasks finer scales monotonically from K=2 (`0.7333`) to K=6/8 (`0.7767` TA, `0.7800` WUDI), gaining `+0.041` over K=3 (`0.7389 -> 0.7800`).
 - At K=6 (where `|cos|` jumps 5.4x), **WUDI beats TA by +0.0133 (`0.7800` vs `0.7667`)**, setting the highest light-benchmark score of the project (`+0.0856` over base, `+0.0500` > 2*std over light baseline 2).
@@ -1099,3 +1101,18 @@ Findings:
 | `LiquidAI/LFM2-700M` | `0.6844 +- 0.0320` | `0.7322 +- 0.0301` | **+0.0478** | 0.757 / 0.820 / 0.620 |
 | `LiquidAI/LFM2-1.2B` (`K3_ta05`) | `0.6944 +- 0.0084` | `0.7389 +- 0.0069` | **+0.0445** | 0.757 / 0.887 / 0.573 |
 - Lower capacity threshold found: at 230M, E2D produces zero net gain (`+0.0011`, ARC-E gain cancelled by BoolQ/WG); E2D turns effective at >= 350M (`+5.67` pts) and 700M already matches 1.2B's proxy score (`0.7322` vs `0.7389`).
+
+### Scaling Probe Axis C — Dense Merge vs BTX-MoE Upcycling (`results/e2d12b/e2d-gpu-scale-moe.json`)
+`LFM2-1.2B` 300-step LoRA r16 branches from `e2d-gpu-scale-k`, evaluated on HRM visible split (0-499):
+| K | Composition | Total Params | ARC-C (norm) | ARC-E | WG | BoolQ | MMLU | HS (norm) | Mean |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | **Dense TA 0.5** | **1.17B** | 59.6 | **84.8** | **64.4** | **76.2** | **55.6** | 55.0 | **65.93** |
+| 3 | BTX-MoE top-2 (400r) | 2.78B | **60.8** | 84.2 | 64.2 | 74.6 | 55.4 | **55.4** | 65.77 |
+| 4 | **Dense TA 0.5** | **1.17B** | **60.0** | **85.0** | **63.6** | **76.4** | **58.8** | **55.2** | **66.50** |
+| 4 | BTX-MoE top-2 (400r) | 3.59B | 59.0 | 84.4 | 63.2 | 75.6 | 56.6 | 55.0 | 65.63 |
+| 6 | **Dense TA 0.5** | **1.17B** | **61.8** | **85.4** | **64.6** | **77.6** | 56.2 | **59.2** | **67.47** |
+| 6 | BTX-MoE top-2 (400r) | 5.20B | 59.4 | 84.8 | 63.8 | 76.2 | **58.4** | 56.4 | 66.50 |
+Findings:
+- **Dense E2D beats BTX-MoE at every K in {3, 4, 6}** (`+0.17`, `+0.87`, `+0.97` pts) using **2.4x–4.4x fewer parameters** (1.17B vs 2.78–5.20B).
+- Dense TA's K-scaling gain replicates independently on the 6-task HRM suite: `65.93 (K=3) -> 66.50 (K=4) -> 67.47 (K=6)` (+1.53 pts).
+- Proportional `1.5/K` damping (`lam=0.25` at K=6, `0.1875` at K=8) hurts (`-1.1` and `-2.8` pts vs `lam=0.5`), confirming that non-overlapping task branches should not be divided by K.

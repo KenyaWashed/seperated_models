@@ -1,0 +1,94 @@
+{
+ "slug": "kdtr1511/e2d-gpu-scale-moe",
+ "log_chars": 24241,
+ "result": null,
+ "resjson_keys": [
+  "K3_dense_vis.eval.json",
+  "K3_moe_vis.eval.json",
+  "K4_dense_vis.eval.json",
+  "K4_moe_vis.eval.json",
+  "K6_dense_vis.eval.json",
+  "K6_moe_vis.eval.json"
+ ],
+ "resjson": {
+  "K3_dense_vis.eval.json": {
+   "model": "/kaggle/working/dense_K3",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.546,
+   "arc_challenge_acc_norm": 0.596,
+   "arc_easy_acc": 0.848,
+   "arc_easy_acc_norm": 0.86,
+   "winogrande_acc": 0.644,
+   "boolq_acc": 0.762,
+   "mmlu_acc": 0.556,
+   "hellaswag_acc": 0.454,
+   "hellaswag_acc_norm": 0.55
+  },
+  "K3_moe_vis.eval.json": {
+   "model": "/kaggle/working/btx_K3.pt",
+   "params": 2781051648,
+   "arc_challenge_acc": 0.556,
+   "arc_challenge_acc_norm": 0.608,
+   "arc_easy_acc": 0.842,
+   "arc_easy_acc_norm": 0.864,
+   "winogrande_acc": 0.642,
+   "boolq_acc": 0.746,
+   "mmlu_acc": 0.554,
+   "hellaswag_acc": 0.472,
+   "hellaswag_acc_norm": 0.554
+  },
+  "K4_dense_vis.eval.json": {
+   "model": "/kaggle/working/dense_K4",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.554,
+   "arc_challenge_acc_norm": 0.6,
+   "arc_easy_acc": 0.85,
+   "arc_easy_acc_norm": 0.86,
+   "winogrande_acc": 0.636,
+   "boolq_acc": 0.764,
+   "mmlu_acc": 0.588,
+   "hellaswag_acc": 0.46,
+   "hellaswag_acc_norm": 0.552
+  },
+  "K4_moe_vis.eval.json": {
+   "model": "/kaggle/working/btx_K4.pt",
+   "params": 3586390784,
+   "arc_challenge_acc": 0.554,
+   "arc_challenge_acc_norm": 0.59,
+   "arc_easy_acc": 0.844,
+   "arc_easy_acc_norm": 0.87,
+   "winogrande_acc": 0.632,
+   "boolq_acc": 0.756,
+   "mmlu_acc": 0.566,
+   "hellaswag_acc": 0.468,
+   "hellaswag_acc_norm": 0.55
+  },
+  "K6_dense_vis.eval.json": {
+   "model": "/kaggle/working/dense_K6",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.574,
+   "arc_challenge_acc_norm": 0.618,
+   "arc_easy_acc": 0.854,
+   "arc_easy_acc_norm": 0.874,
+   "winogrande_acc": 0.646,
+   "boolq_acc": 0.776,
+   "mmlu_acc": 0.562,
+   "hellaswag_acc": 0.484,
+   "hellaswag_acc_norm": 0.592
+  },
+  "K6_moe_vis.eval.json": {
+   "model": "/kaggle/working/btx_K6.pt",
+   "params": 5197069056,
+   "arc_challenge_acc": 0.558,
+   "arc_challenge_acc_norm": 0.594,
+   "arc_easy_acc": 0.848,
+   "arc_easy_acc_norm": 0.864,
+   "winogrande_acc": 0.638,
+   "boolq_acc": 0.762,
+   "mmlu_acc": 0.584,
+   "hellaswag_acc": 0.508,
+   "hellaswag_acc_norm": 0.564
+  }
+ },
+ "tail": "tx_K3.pt\", \"params\": 2781051648, \"arc_challenge_acc\": 0.556, \"arc_challenge_acc_norm\": 0.608, \"arc_easy_acc\": 0.842, \"arc_easy_acc_norm\": 0.864, \"winogrande_acc\": 0.642, \"boolq_acc\": 0.746, \"mmlu_acc\": 0.554, \"hellaswag_acc\": 0.472, \"hellaswag_acc_norm\": 0.554}\nRESJSON K4_dense_vis.eval.json {\"model\": \"/kaggle/working/dense_K4\", \"params\": 1170340608, \"arc_challenge_acc\": 0.554, \"arc_challenge_acc_norm\": 0.6, \"arc_easy_acc\": 0.85, \"arc_easy_acc_norm\": 0.86, \"winogrande_acc\": 0.636, \"boolq_acc\": 0.764, \"mmlu_acc\": 0.588, \"hellaswag_acc\": 0.46, \"hellaswag_acc_norm\": 0.552}\nRESJSON K4_moe_vis.eval.json {\"model\": \"/kaggle/working/btx_K4.pt\", \"params\": 3586390784, \"arc_challenge_acc\": 0.554, \"arc_challenge_acc_norm\": 0.59, \"arc_easy_acc\": 0.844, \"arc_easy_acc_norm\": 0.87, \"winogrande_acc\": 0.632, \"boolq_acc\": 0.756, \"mmlu_acc\": 0.566, \"hellaswag_acc\": 0.468, \"hellaswag_acc_norm\": 0.55}\nRESJSON K6_dense_vis.eval.json {\"model\": \"/kaggle/working/dense_K6\", \"params\": 1170340608, \"arc_challenge_acc\": 0.574, \"arc_challenge_acc_norm\": 0.618, \"arc_easy_acc\": 0.854, \"arc_easy_acc_norm\": 0.874, \"winogrande_acc\": 0.646, \"boolq_acc\": 0.776, \"mmlu_acc\": 0.562, \"hellaswag_acc\": 0.484, \"hellaswag_acc_norm\": 0.592}\nRESJSON K6_moe_vis.eval.json {\"model\": \"/kaggle/working/btx_K6.pt\", \"params\": 5197069056, \"arc_challenge_acc\": 0.558, \"arc_challenge_acc_norm\": 0.594, \"arc_easy_acc\": 0.848, \"arc_easy_acc_norm\": 0.864, \"winogrande_acc\": 0.638, \"boolq_acc\": 0.762, \"mmlu_acc\": 0.584, \"hellaswag_acc\": 0.508, \"hellaswag_acc_norm\": 0.564}\nSCALE_MOE_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 508078 bytes to __results__.html\n"
+}

@@ -15,6 +15,7 @@
 | `kdtr1511/e2d-gpu-scale-size` | Scaling Probe Axis B: LFM2.5-{230M,350M}, LFM2-700M 300-step branches | 2026-12-17T09:19Z | 2026-12-17T10:06Z | ~0.8 | complete | `results/e2d12b/e2d-gpu-scale-size.json` |
 | `kdtr1511/e2d-gpu-ord2` | Order 2: KnOTS, WUDI, OrthoMerge, reading@500 TA on HRM suite | 2026-12-17T10:08Z | 2026-12-18T02:15Z | ~0.8 | complete | `results/e2d12b/e2d-gpu-ord2.json` |
 | `kdtr1511/e2d-gpu-ord3` | Order 3: CUDA ensemble distillation (600 steps) + HRM suite | 2026-12-17T10:08Z | 2026-12-18T02:15Z | ~0.8 | complete | `results/e2d12b/e2d-gpu-ord3.json` |
-| `kdtr1511/e2d-gpu-scale-moe` | Scaling Probe Axis C: Dense TA vs BTX-MoE top-2 at K={3,4,6} | 2026-12-18T02:45Z | — | ~1.5 est | running | — |
+| `kdtr1511/e2d-gpu-scale-moe` | Scaling Probe Axis C: Dense TA vs BTX-MoE top-2 at K={3,4,6} | 2026-12-18T02:45Z | 2026-12-18T04:05Z | ~1.3 | complete | `results/e2d12b/e2d-gpu-scale-moe.json` |
 | `kdtr1511/e2d-gpu-scale-26b` | Scaling Probe Axis B upper: LFM2.5-1.2B-Base & LFM2.5-2.6B (300 steps) | 2026-12-18T02:18Z | 2026-12-18T03:11Z | ~0.9 | complete | `results/e2d12b/e2d-gpu-scale-26b.json` |
 | `kdtr1511/e2d-gpu-confirm-lfm25-k6` | Full-budget K=6 on LFM2.5-1.2B-Base (TA, KnOTS, WUDI) vs HRM | 2026-12-18T03:12Z | — | ~3.5 est | running | — |
+| `kdtr1511/e2d-gpu-confirm-k6` | Full-budget K=6 on LFM2-1.2B (TA, KnOTS, WUDI 0.65/1.0) | 2026-12-18T04:06Z | — | ~3.2 est | running | — |
