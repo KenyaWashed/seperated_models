@@ -1077,3 +1077,13 @@ Findings:
 - Splitting tasks finer scales monotonically from K=2 (`0.7333`) to K=6/8 (`0.7767` TA, `0.7800` WUDI), gaining `+0.041` over K=3 (`0.7389 -> 0.7800`).
 - At K=6 (where `|cos|` jumps 5.4x), **WUDI beats TA by +0.0133 (`0.7800` vs `0.7667`)**, setting the highest light-benchmark score of the project (`+0.0856` over base, `+0.0500` > 2*std over light baseline 2).
 - Past K=6 (K=8, splitting `arc` into Easy/Challenge and separating `obqa`/`sciq`), gains saturate/plateau (`0.7800 -> 0.7767`) as `max|cos|` reaches `0.0178`.
+
+### Scaling Probe Axis B (Upper Ladder) — `LFM2.5-1.2B-Base` vs `LFM2.5-2.6B` (`results/e2d12b/e2d-gpu-scale-26b.json`)
+300-step LoRA r16 branches (`reading`, `knowledge`, `common`), TA `lam=0.5`, HRM visible split (0-499):
+| Model | Variant | ARC-C (norm) | ARC-E | WG | BoolQ | MMLU | HS (norm) | Mean |
+|---|---|---|---|---|---|---|---|---|
+| `LFM2.5-1.2B-Base` (1.17B) | Base | 49.2 | 77.4 | 57.6 | 72.4 | 56.6 | 52.6 | 60.97 |
+| `LFM2.5-1.2B-Base` (1.17B) | Proxy E2D TA 0.5 | 61.4 | 85.2 | 64.2 | 79.2 | 59.2 | 57.8 | **67.83** (+6.87) |
+| `LFM2.5-2.6B` (2.70B) | Base | 38.8 | 58.8 | 61.4 | 64.8 | 31.2 | 55.4 | 51.73 |
+| `LFM2.5-2.6B` (2.70B) | Proxy E2D TA 0.5 | **61.4** | 84.2 | **69.0** | **85.2** | **65.4** | **62.8** | **71.33** (+19.60) |
+- Scaling from 1.17B -> 2.70B at identical 300-step proxy budget yields `+3.50` mean pts (`67.83 -> 71.33`), led by MMLU (`+6.2`), BoolQ (`+6.0`), HS (`+5.0`), and WG (`+4.8`), with zero merge breakdown.

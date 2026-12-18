@@ -1,0 +1,66 @@
+{
+ "slug": "kdtr1511/e2d-gpu-scale-26b",
+ "log_chars": 15390,
+ "result": null,
+ "resjson_keys": [
+  "LFM2.5-1.2B-Base_base_vis.eval.json",
+  "LFM2.5-1.2B-Base_ta05_vis.eval.json",
+  "LFM2.5-2.6B_base_vis.eval.json",
+  "LFM2.5-2.6B_ta05_vis.eval.json"
+ ],
+ "resjson": {
+  "LFM2.5-1.2B-Base_base_vis.eval.json": {
+   "model": "LiquidAI/LFM2.5-1.2B-Base",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.468,
+   "arc_challenge_acc_norm": 0.492,
+   "arc_easy_acc": 0.774,
+   "arc_easy_acc_norm": 0.786,
+   "winogrande_acc": 0.576,
+   "boolq_acc": 0.724,
+   "mmlu_acc": 0.566,
+   "hellaswag_acc": 0.44,
+   "hellaswag_acc_norm": 0.526
+  },
+  "LFM2.5-1.2B-Base_ta05_vis.eval.json": {
+   "model": "/kaggle/working/merged_LFM2.5-1.2B-Base",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.56,
+   "arc_challenge_acc_norm": 0.614,
+   "arc_easy_acc": 0.852,
+   "arc_easy_acc_norm": 0.848,
+   "winogrande_acc": 0.642,
+   "boolq_acc": 0.792,
+   "mmlu_acc": 0.592,
+   "hellaswag_acc": 0.476,
+   "hellaswag_acc_norm": 0.578
+  },
+  "LFM2.5-2.6B_base_vis.eval.json": {
+   "model": "LiquidAI/LFM2.5-2.6B",
+   "params": 2697198592,
+   "arc_challenge_acc": 0.362,
+   "arc_challenge_acc_norm": 0.388,
+   "arc_easy_acc": 0.588,
+   "arc_easy_acc_norm": 0.536,
+   "winogrande_acc": 0.614,
+   "boolq_acc": 0.648,
+   "mmlu_acc": 0.312,
+   "hellaswag_acc": 0.454,
+   "hellaswag_acc_norm": 0.554
+  },
+  "LFM2.5-2.6B_ta05_vis.eval.json": {
+   "model": "/kaggle/working/merged_LFM2.5-2.6B",
+   "params": 2697198592,
+   "arc_challenge_acc": 0.556,
+   "arc_challenge_acc_norm": 0.614,
+   "arc_easy_acc": 0.842,
+   "arc_easy_acc_norm": 0.85,
+   "winogrande_acc": 0.69,
+   "boolq_acc": 0.852,
+   "mmlu_acc": 0.654,
+   "hellaswag_acc": 0.496,
+   "hellaswag_acc_norm": 0.628
+  }
+ },
+ "tail": "_easy_acc_norm\": 0.85, \"winogrande_acc\": 0.69, \"boolq_acc\": 0.852, \"mmlu_acc\": 0.654, \"hellaswag_acc\": 0.496, \"hellaswag_acc_norm\": 0.628}\nsaved /kaggle/working/LFM2.5-2.6B_ta05_vis.eval.json\nRESJSON LFM2.5-1.2B-Base_base_vis.eval.json {\"model\": \"LiquidAI/LFM2.5-1.2B-Base\", \"params\": 1170340608, \"arc_challenge_acc\": 0.468, \"arc_challenge_acc_norm\": 0.492, \"arc_easy_acc\": 0.774, \"arc_easy_acc_norm\": 0.786, \"winogrande_acc\": 0.576, \"boolq_acc\": 0.724, \"mmlu_acc\": 0.566, \"hellaswag_acc\": 0.44, \"hellaswag_acc_norm\": 0.526}\nRESJSON LFM2.5-1.2B-Base_ta05_vis.eval.json {\"model\": \"/kaggle/working/merged_LFM2.5-1.2B-Base\", \"params\": 1170340608, \"arc_challenge_acc\": 0.56, \"arc_challenge_acc_norm\": 0.614, \"arc_easy_acc\": 0.852, \"arc_easy_acc_norm\": 0.848, \"winogrande_acc\": 0.642, \"boolq_acc\": 0.792, \"mmlu_acc\": 0.592, \"hellaswag_acc\": 0.476, \"hellaswag_acc_norm\": 0.578}\nRESJSON LFM2.5-2.6B_base_vis.eval.json {\"model\": \"LiquidAI/LFM2.5-2.6B\", \"params\": 2697198592, \"arc_challenge_acc\": 0.362, \"arc_challenge_acc_norm\": 0.388, \"arc_easy_acc\": 0.588, \"arc_easy_acc_norm\": 0.536, \"winogrande_acc\": 0.614, \"boolq_acc\": 0.648, \"mmlu_acc\": 0.312, \"hellaswag_acc\": 0.454, \"hellaswag_acc_norm\": 0.554}\nRESJSON LFM2.5-2.6B_ta05_vis.eval.json {\"model\": \"/kaggle/working/merged_LFM2.5-2.6B\", \"params\": 2697198592, \"arc_challenge_acc\": 0.556, \"arc_challenge_acc_norm\": 0.614, \"arc_easy_acc\": 0.842, \"arc_easy_acc_norm\": 0.85, \"winogrande_acc\": 0.69, \"boolq_acc\": 0.852, \"mmlu_acc\": 0.654, \"hellaswag_acc\": 0.496, \"hellaswag_acc_norm\": 0.628}\nSCALE_26B_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 506035 bytes to __results__.html\n"
+}
