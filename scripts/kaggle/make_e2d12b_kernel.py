@@ -78,6 +78,8 @@ for g in {GROUPS!r}:
 print("adapters", ad, flush=True)
 arg = "" if "{a.kind}" == "base" else "--adapters " + ",".join(ad)
 sh(f"python -m e2d.e2d12b.light_eval --base {a.base} {{arg}} --out /kaggle/working/result.json 2>&1 | grep -v -i warning | tail -n 5")
+try: print("RESJSON light", open("/kaggle/working/result.json").read().replace("\\n", " "), flush=True)
+except Exception as e: print("RESJSON missing", e, flush=True)
 print("MEASURE_DONE", flush=True)
 '''
     write(slug, code, [] if a.kind == "base" else [a.src])
