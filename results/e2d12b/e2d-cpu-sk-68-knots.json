@@ -1,0 +1,66 @@
+{
+ "slug": "kdtr1511/e2d-cpu-sk-68-knots",
+ "log_chars": 4976,
+ "result": null,
+ "resjson_keys": [
+  "K6_knots",
+  "K8_knots"
+ ],
+ "resjson": {
+  "K6_knots": {
+   "kname": "K6",
+   "K": 6,
+   "merge": "knots",
+   "lam": 1.0,
+   "per_seed": {
+    "0": {
+     "boolq": 0.8,
+     "arc_easy": 0.89,
+     "winogrande": 0.6
+    },
+    "1": {
+     "boolq": 0.75,
+     "arc_easy": 0.82,
+     "winogrande": 0.69
+    },
+    "2": {
+     "boolq": 0.77,
+     "arc_easy": 0.92,
+     "winogrande": 0.65
+    }
+   },
+   "score": 0.7655555555555555,
+   "std": 0.01347150628109124,
+   "time_s": 9176.367673873901,
+   "items": 729
+  },
+  "K8_knots": {
+   "kname": "K8",
+   "K": 8,
+   "merge": "knots",
+   "lam": 1.0,
+   "per_seed": {
+    "0": {
+     "boolq": 0.8,
+     "arc_easy": 0.91,
+     "winogrande": 0.61
+    },
+    "1": {
+     "boolq": 0.77,
+     "arc_easy": 0.84,
+     "winogrande": 0.69
+    },
+    "2": {
+     "boolq": 0.78,
+     "arc_easy": 0.91,
+     "winogrande": 0.65
+    }
+   },
+   "score": 0.7733333333333333,
+   "std": 0.006666666666666654,
+   "time_s": 11580.181003570557,
+   "items": 729
+  }
+ },
+ "tail": "e\": 0.69}, \"2\": {\"boolq\": 0.77, \"arc_easy\": 0.92, \"winogrande\": 0.65}}, \"score\": 0.7655555555555555, \"std\": 0.01347150628109124, \"time_s\": 9176.367673873901, \"items\": 729}\n\rLoading weights:   0%|          | 0/148 [00:00<?, ?it/s]\rLoading weights:   1%|          | 1/148 [00:01<03:43,  1.52s/it]\rLoading weights:  31%|\u2588\u2588\u2588       | 46/148 [00:01<00:02, 35.46it/s]\rLoading weights:  39%|\u2588\u2588\u2588\u2589      | 58/148 [00:01<00:02, 41.50it/s]\rLoading weights:  46%|\u2588\u2588\u2588\u2588\u258c     | 68/148 [00:02<00:02, 33.16it/s]\rLoading weights:  51%|\u2588\u2588\u2588\u2588\u2588     | 75/148 [00:02<00:02, 33.82it/s]\rLoading weights:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 87/148 [00:02<00:01, 38.44it/s]\rLoading weights:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 93/148 [00:03<00:01, 33.69it/s]\rLoading weights:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 98/148 [00:03<00:01, 34.29it/s]\rLoading weights:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 108/148 [00:03<00:00, 41.57it/s]\rLoading weights:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 115/148 [00:03<00:00, 46.38it/s]\rLoading weights:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 125/148 [00:03<00:00, 52.76it/s]\rLoading weights:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 132/148 [00:03<00:00, 47.32it/s]\rLoading weights:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 142/148 [00:03<00:00, 54.95it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:03<00:00, 37.24it/s]\nRESJSON K8_knots {\"kname\": \"K8\", \"K\": 8, \"merge\": \"knots\", \"lam\": 1.0, \"per_seed\": {\"0\": {\"boolq\": 0.8, \"arc_easy\": 0.91, \"winogrande\": 0.61}, \"1\": {\"boolq\": 0.77, \"arc_easy\": 0.84, \"winogrande\": 0.69}, \"2\": {\"boolq\": 0.78, \"arc_easy\": 0.91, \"winogrande\": 0.65}}, \"score\": 0.7733333333333333, \"std\": 0.006666666666666654, \"time_s\": 11580.181003570557, \"items\": 729}\nCPU_EVAL_SCALE_K_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 305431 bytes to __results__.html\n"
+}

@@ -1125,3 +1125,11 @@ Findings:
 | 3 | `0.7389 +- 0.0069` | `0.7533 +- 0.0176` | `0.7678 +- 0.0139` |
 | 4 | `0.7556 +- 0.0084` | `0.7589 +- 0.0214` | `0.7722 +- 0.0184` |
 - KnOTS improves over TA `0.5` at every small K (`+1.22` at K=2, `+1.44` at K=3, `+0.33` at K=4), while WUDI leads for `K>=3`.
+
+### Scaling Probe Axis A (KnOTS K={6,8}) — `results/e2d12b/e2d-cpu-sk-68-knots.json`
+`LFM2-1.2B` 300-step LoRA r16 branches, KnOTS (`09_knots.py`), frozen light benchmark (3 seeds):
+| K | TA `lam=0.5` | KnOTS | WUDI `lam=1.0` |
+|---|---|---|---|
+| 6 | `0.7667 +- 0.0186` | `0.7656 +- 0.0135` | `0.7800 +- 0.0176` |
+| 8 | `0.7767 +- 0.0133` | `0.7733 +- 0.0067` | `0.7767 +- 0.0153` |
+- KnOTS plateaus around TA 0.5 at K=6..8 (`0.7656`, `0.7733`) with lower variance at K=8 (`0.0067`), while WUDI peaks at K=6 (`0.7800`).
