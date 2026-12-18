@@ -51,3 +51,13 @@ changes the composition itself (spectrum: Iso-C; per-entry competition: PCB; dis
 SESSION STOPPED after 10 rounds (user limit). No change beat task arithmetic beyond noise on light branches.
 Conclusion: with weak (150-step) rank-16 branches the merge rule is not the bottleneck; branch strength is. Next
 step is GPU queue #1 (full-budget branches), then re-test the best rule (KnOTS) at full strength.
+
+## Session 2 (Dec 18; plan = reports/Tổng hợp phương pháp E2D.md; max 10 rounds R11-R20)
+Diagnostics (not rounds): oracle_reading (only the reading branch, lam 1) 0.7267 +- 0.0219 overall; oracle_knowledge
+and oracle_common pending. Per-task numbers come from the RESJSON line the light kernels now print.
+- R11 E2D-Gram (RegMean on train-split activations, Gram shrunk 0.9 to its diagonal, anchored to TA) 0.7400 +- 0.0067:
+  discard (+0.010 < 0.029 bar), but the best light score so far and the lowest seed std.
+- R12 LoRI-D branches (frozen A) + TA: branches trained (e2d12b-x-lori); measure waits for a CPU slot.
+- R13 layer-wise learned coefficients (AdaMerging supervised, 48 scalars on train-split items) df77bcc7: waits for a CPU slot.
+Full budget: e2d12b-xfull reading/common done, knowledge crashed (transient); retrain e2d12b-xfull-k waits for the
+Kaggle weekly GPU quota, then push e2d12b-f-ta05full with --src e2d12b-xfull,e2d12b-xfull-k.
