@@ -1044,3 +1044,36 @@ LoRA r64, 1500 steps x bs 8, Task Arithmetic `lam=0.5`, evaluated on HRM suite (
 
 ### Scaling Probe Axis B — Base Size Training (`results/e2d12b/e2d-gpu-scale-size.json`)
 - Trained 300-step LoRA r16 experts (`reading`, `knowledge`, `common`) on `LFM2.5-230M`, `LFM2.5-350M`, and `LFM2-700M` (~0.8 GPU h). CPU eval (`e2d-cpu-eval-size`) queued.
+
+### Orders 2 & 3 — Full-Budget Merge Rules, Overtraining Check, & CUDA Ensemble Distillation (`results/e2d12b/e2d-gpu-ord2.json`, `e2d-gpu-ord3.json`)
+Pooled (0-999, 1000 items/task; ARC-C norm / ARC-E / WG / BoolQ / MMLU / HS norm):
+| Method (from Order 1 `LFM2-1.2B` r64 1500-step adapters) | vis (0-499) mean | hid (500-999) mean | Pooled ARC-C / ARC-E / WG / BoolQ / MMLU / HS | Pooled Mean |
+|---|---|---|---|---|
+| `LFM2-1.2B` (base) | 60.27 | 60.53 | 54.8 / 79.4 / 58.1 / 64.4 / 55.0 / 50.7 | 60.40 |
+| Order 1: TA `lam=0.5` | 69.73 | **69.00** | 67.4 / **87.6** / 66.6 / 82.8 / 53.2 / 58.6 | 69.37 |
+| Order 2a: **KnOTS-TIES** | **70.20** | 68.67 | **68.7** / 87.1 / **67.0** / 84.1 / 53.0 / 56.7 | **69.43** |
+| Order 2b: **WUDI-Merging** | 68.83 | 67.83 | 68.5 / 85.8 / 65.2 / **84.3** / 51.1 / 55.1 | 68.33 |
+| Order 2c: OrthoMerge | 69.90 | 68.67 | 67.7 / **87.6** / 66.6 / 83.4 / 52.4 / 58.0 | 69.28 |
+| Order 2d: TA `reading@500` | 68.77 | 67.57 | 67.2 / 87.3 / 66.9 / 76.7 / 54.0 / **59.0** | 68.52 |
+| Order 3: Ensemble distill (600 steps) | 69.27 | 68.60 | 65.0 / 86.4 / 66.1 / 82.2 / **55.1** / 58.8 | 68.93 |
+Findings:
+1. KnOTS-TIES edges TA on mean (`69.43` vs `69.37`) and beats TA on BoolQ (`+1.3`), ARC-C (`+1.3`), and WG (`+0.4`), trading HS (`-1.9`).
+2. WUDI achieves the highest BoolQ (`84.3` pooled, `85.2` hidden, `+1.5` over TA) but drops MMLU (`-2.1`) and ARC-E (`-1.8`).
+3. `reading@500` BoolQ drops `-6.1` vs `reading@1500` (`76.7` vs `82.8`), refuting arXiv:2506.14126 overtraining as the BoolQ bottleneck here.
+4. Ensemble distillation (600 steps) completely eliminates MMLU forgetting (`55.1` vs base `55.0`) at the cost of `-2.4` ARC-C.
+
+### Scaling Probe Axis A — Light Benchmark Score vs K (`LFM2-1.2B`, 300-step branches, `results/e2d12b/e2d-cpu-sk-*.json`)
+| K | Groups | Merge | Score (mean +- std) | BoolQ | ARC-E | WG |
+|---|---|---|---|---|---|---|
+| 1 | Base (`base.json`) | — | `0.6944 +- 0.0084` | — | — | — |
+| 2 | `k2_rc, knowledge` | TA 0.5 | `0.7333 +- 0.0153` | 0.747 | 0.870 | 0.583 |
+| 3 | `reading, knowledge, common` | TA 0.5 | `0.7389 +- 0.0069` | 0.757 | 0.887 | 0.573 |
+| 4 | `reading, k4_sci, k4_mmlu, common` | TA 0.5 | `0.7556 +- 0.0084` | 0.790 | 0.880 | 0.597 |
+| 6 | `reading, k6_arc, k6_obqa_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7667 +- 0.0186` | 0.767 | 0.877 | 0.657 |
+| 6 | (same K=6 branches) | **WUDI 1.0** | **`0.7800 +- 0.0176`** | 0.777 | 0.890 | 0.673 |
+| 8 | `reading, k8_arce, k8_arcc, k8_obqa, k8_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7767 +- 0.0133` | 0.777 | 0.883 | 0.670 |
+| 8 | (same K=8 branches) | WUDI 1.0 | `0.7767 +- 0.0153` | 0.773 | 0.883 | 0.673 |
+Findings:
+- Splitting tasks finer scales monotonically from K=2 (`0.7333`) to K=6/8 (`0.7767` TA, `0.7800` WUDI), gaining `+0.041` over K=3 (`0.7389 -> 0.7800`).
+- At K=6 (where `|cos|` jumps 5.4x), **WUDI beats TA by +0.0133 (`0.7800` vs `0.7667`)**, setting the highest light-benchmark score of the project (`+0.0856` over base, `+0.0500` > 2*std over light baseline 2).
+- Past K=6 (K=8, splitting `arc` into Easy/Challenge and separating `obqa`/`sciq`), gains saturate/plateau (`0.7800 -> 0.7767`) as `max|cos|` reaches `0.0178`.

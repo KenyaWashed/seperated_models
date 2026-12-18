@@ -1,0 +1,38 @@
+{
+ "slug": "kdtr1511/e2d-gpu-ord3",
+ "log_chars": 14672,
+ "result": null,
+ "resjson_keys": [
+  "distill_hid.eval.json",
+  "distill_vis.eval.json"
+ ],
+ "resjson": {
+  "distill_hid.eval.json": {
+   "model": "/kaggle/working/model_distill",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.64,
+   "arc_challenge_acc_norm": 0.66,
+   "arc_easy_acc": 0.86,
+   "arc_easy_acc_norm": 0.858,
+   "winogrande_acc": 0.648,
+   "boolq_acc": 0.822,
+   "mmlu_acc": 0.534,
+   "hellaswag_acc": 0.472,
+   "hellaswag_acc_norm": 0.592
+  },
+  "distill_vis.eval.json": {
+   "model": "/kaggle/working/model_distill",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.606,
+   "arc_challenge_acc_norm": 0.64,
+   "arc_easy_acc": 0.868,
+   "arc_easy_acc_norm": 0.88,
+   "winogrande_acc": 0.674,
+   "boolq_acc": 0.822,
+   "mmlu_acc": 0.568,
+   "hellaswag_acc": 0.486,
+   "hellaswag_acc_norm": 0.584
+  }
+ },
+ "tail": "c\": 0.86, \"arc_easy_acc_norm\": 0.858, \"winogrande_acc\": 0.648}\n{\"model\": \"/kaggle/working/model_distill\", \"params\": 1170340608, \"arc_challenge_acc\": 0.64, \"arc_challenge_acc_norm\": 0.66, \"arc_easy_acc\": 0.86, \"arc_easy_acc_norm\": 0.858, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.822}\n{\"model\": \"/kaggle/working/model_distill\", \"params\": 1170340608, \"arc_challenge_acc\": 0.64, \"arc_challenge_acc_norm\": 0.66, \"arc_easy_acc\": 0.86, \"arc_easy_acc_norm\": 0.858, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.534}\n{\"model\": \"/kaggle/working/model_distill\", \"params\": 1170340608, \"arc_challenge_acc\": 0.64, \"arc_challenge_acc_norm\": 0.66, \"arc_easy_acc\": 0.86, \"arc_easy_acc_norm\": 0.858, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.534, \"hellaswag_acc\": 0.472, \"hellaswag_acc_norm\": 0.592}\nsaved /kaggle/working/distill_hid.eval.json\n+ rm -rf /kaggle/working/model_distill\nRESJSON distill_hid.eval.json {\"model\": \"/kaggle/working/model_distill\", \"params\": 1170340608, \"arc_challenge_acc\": 0.64, \"arc_challenge_acc_norm\": 0.66, \"arc_easy_acc\": 0.86, \"arc_easy_acc_norm\": 0.858, \"winogrande_acc\": 0.648, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.534, \"hellaswag_acc\": 0.472, \"hellaswag_acc_norm\": 0.592}\nRESJSON distill_vis.eval.json {\"model\": \"/kaggle/working/model_distill\", \"params\": 1170340608, \"arc_challenge_acc\": 0.606, \"arc_challenge_acc_norm\": 0.64, \"arc_easy_acc\": 0.868, \"arc_easy_acc_norm\": 0.88, \"winogrande_acc\": 0.674, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.568, \"hellaswag_acc\": 0.486, \"hellaswag_acc_norm\": 0.584}\nORD3_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 515041 bytes to __results__.html\n"
+}

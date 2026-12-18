@@ -1,0 +1,94 @@
+{
+ "slug": "kdtr1511/e2d-cpu-sk-234-ta05",
+ "log_chars": 6178,
+ "result": null,
+ "resjson_keys": [
+  "K2_ta05",
+  "K3_ta05",
+  "K4_ta05"
+ ],
+ "resjson": {
+  "K2_ta05": {
+   "kname": "K2",
+   "K": 2,
+   "merge": "ta05",
+   "lam": 0.5,
+   "per_seed": {
+    "0": {
+     "boolq": 0.79,
+     "arc_easy": 0.88,
+     "winogrande": 0.52
+    },
+    "1": {
+     "boolq": 0.74,
+     "arc_easy": 0.85,
+     "winogrande": 0.66
+    },
+    "2": {
+     "boolq": 0.71,
+     "arc_easy": 0.88,
+     "winogrande": 0.57
+    }
+   },
+   "score": 0.7333333333333334,
+   "std": 0.015275252316519432,
+   "time_s": 2951.0713007450104,
+   "items": 729
+  },
+  "K3_ta05": {
+   "kname": "K3",
+   "K": 3,
+   "merge": "ta05",
+   "lam": 0.5,
+   "per_seed": {
+    "0": {
+     "boolq": 0.8,
+     "arc_easy": 0.91,
+     "winogrande": 0.5
+    },
+    "1": {
+     "boolq": 0.73,
+     "arc_easy": 0.86,
+     "winogrande": 0.65
+    },
+    "2": {
+     "boolq": 0.74,
+     "arc_easy": 0.89,
+     "winogrande": 0.57
+    }
+   },
+   "score": 0.7388888888888889,
+   "std": 0.0069388866648871,
+   "time_s": 2833.1342623233795,
+   "items": 729
+  },
+  "K4_ta05": {
+   "kname": "K4",
+   "K": 4,
+   "merge": "ta05",
+   "lam": 0.5,
+   "per_seed": {
+    "0": {
+     "boolq": 0.81,
+     "arc_easy": 0.9,
+     "winogrande": 0.53
+    },
+    "1": {
+     "boolq": 0.76,
+     "arc_easy": 0.84,
+     "winogrande": 0.67
+    },
+    "2": {
+     "boolq": 0.8,
+     "arc_easy": 0.9,
+     "winogrande": 0.59
+    }
+   },
+   "score": 0.7555555555555555,
+   "std": 0.008388704928078585,
+   "time_s": 2901.405258655548,
+   "items": 729
+  }
+ },
+ "tail": "1it/s]\rLoading weights:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 130/148 [00:03<00:00, 47.18it/s]\rLoading weights:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 142/148 [00:03<00:00, 59.46it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:04<00:00, 36.64it/s]\nRESJSON K3_ta05 {\"kname\": \"K3\", \"K\": 3, \"merge\": \"ta05\", \"lam\": 0.5, \"per_seed\": {\"0\": {\"boolq\": 0.8, \"arc_easy\": 0.91, \"winogrande\": 0.5}, \"1\": {\"boolq\": 0.73, \"arc_easy\": 0.86, \"winogrande\": 0.65}, \"2\": {\"boolq\": 0.74, \"arc_easy\": 0.89, \"winogrande\": 0.57}}, \"score\": 0.7388888888888889, \"std\": 0.0069388866648871, \"time_s\": 2833.1342623233795, \"items\": 729}\n\rLoading weights:   0%|          | 0/148 [00:00<?, ?it/s]\rLoading weights:   1%|          | 1/148 [00:00<01:07,  2.17it/s]\rLoading weights:  29%|\u2588\u2588\u2589       | 43/148 [00:00<00:01, 98.37it/s]\rLoading weights:  45%|\u2588\u2588\u2588\u2588\u258d     | 66/148 [00:00<00:00, 117.63it/s]\rLoading weights:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 86/148 [00:00<00:00, 114.64it/s]\rLoading weights:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 102/148 [00:01<00:00, 120.01it/s]\rLoading weights:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 118/148 [00:01<00:00, 111.36it/s]\rLoading weights:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 132/148 [00:01<00:00, 105.15it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:01<00:00, 105.67it/s]\nRESJSON K4_ta05 {\"kname\": \"K4\", \"K\": 4, \"merge\": \"ta05\", \"lam\": 0.5, \"per_seed\": {\"0\": {\"boolq\": 0.81, \"arc_easy\": 0.9, \"winogrande\": 0.53}, \"1\": {\"boolq\": 0.76, \"arc_easy\": 0.84, \"winogrande\": 0.67}, \"2\": {\"boolq\": 0.8, \"arc_easy\": 0.9, \"winogrande\": 0.59}}, \"score\": 0.7555555555555555, \"std\": 0.008388704928078585, \"time_s\": 2901.405258655548, \"items\": 729}\nCPU_EVAL_SCALE_K_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 305215 bytes to __results__.html\n"
+}
