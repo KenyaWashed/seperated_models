@@ -1133,3 +1133,18 @@ Findings:
 | 6 | `0.7667 +- 0.0186` | `0.7656 +- 0.0135` | `0.7800 +- 0.0176` |
 | 8 | `0.7767 +- 0.0133` | `0.7733 +- 0.0067` | `0.7767 +- 0.0153` |
 - KnOTS plateaus around TA 0.5 at K=6..8 (`0.7656`, `0.7733`) with lower variance at K=8 (`0.0067`), while WUDI peaks at K=6 (`0.7800`).
+
+### Full-Budget K=6 Confirmation on `LFM2.5-1.2B-Base` — `results/e2d12b/e2d-gpu-confirm-lfm25-k6.json`
+`LiquidAI/LFM2.5-1.2B-Base`, K=6 disjoint experts, LoRA r64, 1500 steps/branch, HRM-Text 6-task suite across `vis` (0-499), `hid` (500-999), and `split3` (1000-1999):
+| Method | Split | ARC-C (norm) | ARC-E | WG | BoolQ | MMLU | HS (norm) | Mean |
+|---|---|---|---|---|---|---|---|---|
+| TA `lam=0.5` | vis (0-499) | 68.0 | 87.0 | 71.6 | 82.2 | 40.0 | 62.8 | 68.60 |
+| TA `lam=0.5` | hid (500-999) | 68.8 | 86.2 | 68.4 | 84.0 | 38.2 | 62.6 | 68.03 |
+| TA `lam=0.5` | split3 (1000-1999) | 68.0 | 87.7 | 74.9 | 83.1 | 41.9 | 64.0 | 69.94 |
+| **KnOTS** | vis (0-499) | **69.2** | **87.4** | **71.6** | **82.8** | **46.2** | **63.6** | **70.13** |
+| **KnOTS** | hid (500-999) | **69.4** | **87.6** | **68.4** | **85.2** | **44.4** | **64.4** | **69.90** |
+| **KnOTS** | split3 (1000-1999) | **68.0** | 86.9 | **75.3** | 82.7 | **47.9** | **64.3** | **70.85** |
+| WUDI `lam=0.65` | vis / hid / split3 | 68.2/67.0/69.2 | 85.2/84.6/85.2 | 68.2/68.0/71.5 | 82.2/83.0/82.7 | 27.2/29.4/29.1 | 59.6/61.6/63.1 | 65.10 / 65.60 / 66.80 |
+| WUDI `lam=1.0` | vis / hid / split3 | 59.4/60.4/60.5 | 76.8/74.2/78.1 | 66.4/63.0/64.8 | 80.0/79.8/80.7 | 26.6/26.8/26.4 | 55.2/57.2/54.6 | 60.73 / 60.23 / 60.84 |
+- **Key finding (regime inversion at full budget)**: Whereas WUDI won on weak 300-step r16 branches, at full r64 1500-step budget on `LFM2.5-1.2B-Base` WUDI collapses MMLU (`26–29%`) and drops `-5` to `-10` pts below KnOTS.
+- **KnOTS (`K=6`, `LFM2.5-1.2B-Base`) achieves the highest overall HRM score on `new_approach` so far**: pooled 0-999 mean `70.02` (`+1.70` over TA `0.5` `68.32`) and `70.85` on 1000-1999 (`split3`), with BoolQ reaching `85.2` on `hid`, ARC-C `69.4`, WG `75.3`, and HS `64.4`.
