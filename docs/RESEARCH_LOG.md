@@ -1165,3 +1165,11 @@ Findings:
 `LiquidAI/LFM2-1.2B`, K=6 disjoint experts, LoRA r16, 300 steps/branch, `--orth_a_slot idx/6` (`arXiv:2505.22934`):
 - All 6 branches converged and yielded exact zero task-vector interference: `mean_norm = 2.2442`, `mean_abs_cos = 0.0`, `max_abs_cos = 0.0` (vs standard LoRA K=6 `mean_abs_cos = 0.001475`, `max_abs_cos = 0.01144`).
 - Consumed `0.47 GPU h` (`1689.4s`), leaving `0.42 GPU h` (`1511.2s / 108000s` total) — below the threshold for another GPU run, so GPU execution concludes cleanly. CPU evals: `e2d-cpu-osrm-ta05` and `e2d-cpu-osrm-wudi` running (`e2d-cpu-osrm-knots` queued for next free CPU slot).
+
+### OSRM K=6 Evaluation (TA `0.5` & WUDI `1.0`) — `results/e2d12b/e2d-cpu-osrm-{ta05,wudi}.json`
+`LiquidAI/LFM2-1.2B`, K=6 disjoint experts, 300 steps/branch, OSRM orthogonal frozen `lora_A` (`mean_abs_cos = 0.0`) vs standard LoRA r16 (`mean_abs_cos = 0.001475`) on frozen light benchmark (3 seeds):
+| Composition | Standard K=6 | OSRM K=6 (`cos=0.0`) | Delta (OSRM - Std) |
+|---|---|---|---|
+| TA `lam=0.5` | `0.7667 +- 0.0186` | `0.7667 +- 0.0173` | `+0.0000` (50% fewer trainable params) |
+| WUDI `lam=1.0` | `0.7800 +- 0.0176` | `0.7778 +- 0.0096` | `-0.0022` (lower seed std `0.0096`) |
+- Forcing exact `0.0` pairwise task-vector cosine via frozen QR `lora_A` preserves K=6 performance (`0.7667` TA, `0.7778` WUDI with halved seed variance) while training only `lora_B`, confirming interference at K=6 300 steps (`mean |cos|=0.001475`) is not yet the bottleneck over single-branch step budget.

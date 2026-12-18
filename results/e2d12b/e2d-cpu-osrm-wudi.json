@@ -1,0 +1,38 @@
+{
+ "slug": "kdtr1511/e2d-cpu-osrm-wudi",
+ "log_chars": 3604,
+ "result": null,
+ "resjson_keys": [
+  "K6_wudi"
+ ],
+ "resjson": {
+  "K6_wudi": {
+   "kname": "K6",
+   "K": 6,
+   "merge": "wudi",
+   "lam": 1.0,
+   "per_seed": {
+    "0": {
+     "boolq": 0.79,
+     "arc_easy": 0.91,
+     "winogrande": 0.65
+    },
+    "1": {
+     "boolq": 0.76,
+     "arc_easy": 0.84,
+     "winogrande": 0.7
+    },
+    "2": {
+     "boolq": 0.76,
+     "arc_easy": 0.9,
+     "winogrande": 0.69
+    }
+   },
+   "score": 0.7777777777777778,
+   "std": 0.009622504486493792,
+   "time_s": 2903.813301563263,
+   "items": 729
+  }
+ },
+ "tail": "1 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2251/2251 [00:00<00:00, 236560.81 examples/s]\n\rGenerating test split:   0%|          | 0/2376 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 2376/2376 [00:00<00:00, 343940.17 examples/s]\n\rGenerating validation split:   0%|          | 0/570 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 570/570 [00:00<00:00, 156227.75 examples/s]\n\rGenerating train split:   0%|          | 0/40398 [00:00<?, ? examples/s]\rGenerating train split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 40398/40398 [00:00<00:00, 1277714.05 examples/s]\n\rGenerating test split:   0%|          | 0/1767 [00:00<?, ? examples/s]\rGenerating test split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1767/1767 [00:00<00:00, 440652.55 examples/s]\n\rGenerating validation split:   0%|          | 0/1267 [00:00<?, ? examples/s]\rGenerating validation split: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1267/1267 [00:00<00:00, 333554.05 examples/s]\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\nRESJSON K6_wudi {\"kname\": \"K6\", \"K\": 6, \"merge\": \"wudi\", \"lam\": 1.0, \"per_seed\": {\"0\": {\"boolq\": 0.79, \"arc_easy\": 0.91, \"winogrande\": 0.65}, \"1\": {\"boolq\": 0.76, \"arc_easy\": 0.84, \"winogrande\": 0.7}, \"2\": {\"boolq\": 0.76, \"arc_easy\": 0.9, \"winogrande\": 0.69}}, \"score\": 0.7777777777777778, \"std\": 0.009622504486493792, \"time_s\": 2903.813301563263, \"items\": 729}\nCPU_EVAL_SCALE_K_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 304886 bytes to __results__.html\n"
+}
