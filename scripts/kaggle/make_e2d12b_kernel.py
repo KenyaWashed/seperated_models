@@ -5,7 +5,7 @@ The measure kernel embeds the CURRENT e2d/e2d12b/*.py (so an uncommitted candida
 reads the three expert adapters through kernel_sources. Username comes from ~/.kaggle/kaggle.json (never committed)."""
 import argparse, base64, glob, json, os
 p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure"]); p.add_argument("--hash", default="")
-p.add_argument("--kind", default="pipeline", choices=["pipeline", "base"]); p.add_argument("--steps", type=int, default=150)
+p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
 p.add_argument("--lora", type=int, default=16); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x")
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
@@ -44,6 +44,29 @@ print("EXPERT_DONE", "{g}", os.path.exists("/kaggle/working/adapter_{g}/adapter_
 ''', [])
 else:
     files = {os.path.relpath(f, R): base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(os.path.join(R, "e2d/e2d12b/*.py")))}
+    if a.kind in ("full", "fullbase"):  # full protocol: six tasks, visible (0-499) and hidden (500-999), Kaggle CPU
+        slug = f"e2d12b-f-{a.hash}"
+        T = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+        code = HEAD + f'''FILES = {files!r}
+sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
+os.chdir("/kaggle/tmp_e2d")
+for rel, b in FILES.items(): open(rel, "wb").write(base64.b64decode(b))
+M = "{a.base}"
+if "{a.kind}" == "full":
+    ad = [os.path.dirname(glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True)[0]) for g in {GROUPS!r}]
+    sys.path.insert(0, "."); import torch
+    from e2d.e2d12b.pipeline import build
+    from transformers import AutoTokenizer
+    m = build(M, ad); m.save_pretrained("/kaggle/working/merged"); AutoTokenizer.from_pretrained(M).save_pretrained("/kaggle/working/merged"); del m
+    M = "/kaggle/working/merged"
+for sp, ev in (("visible", "--limit 500 --mmlu_n 500"), ("hidden", "--offset 500 --limit 500 --mmlu_n 500")):
+    sh(f"python scripts/gpu/evaluate.py {{M}} {{ev}} --tasks {T} --out /kaggle/working/{{sp}}.eval.json 2>&1 | grep -v -i warning | tail -n 2")
+    try: print("RESJSON", sp, json.dumps(json.load(open(f"/kaggle/working/{{sp}}.eval.json"))), flush=True)
+    except Exception as ex: print("NORES", sp, ex, flush=True)
+sh("rm -rf /kaggle/working/merged")
+print("FULL_DONE")
+'''
+        write(slug, code, [] if a.kind == "fullbase" else [a.src]); raise SystemExit
     slug = f"e2d12b-m-{a.hash}"
     code = HEAD + f'''FILES = {files!r}
 os.makedirs("/kaggle/tmp/e2d/e2d12b", exist_ok=True); open("/kaggle/tmp/e2d/__init__.py", "w").close()
