@@ -579,6 +579,11 @@ print("SCALE_26B_DONE", flush=True)
 def build_gpu_osrm_k6(slug, base_id="LiquidAI/LFM2-1.2B", steps=300, bs=4, lora=16):
     gs = SCALE_K_CONFIGS["K6"]
     code = HEAD + _unpack_repo_snippet() + f'''
+from transformers import AutoModelForCausalLM, AutoTokenizer
+# Warm HF cache serially before parallel workers to avoid concurrent cache contention
+AutoTokenizer.from_pretrained({base_id!r})
+del_m = AutoModelForCausalLM.from_pretrained({base_id!r})
+del del_m
 gs = {gs!r}
 cmds = [(g, f"python scripts/gpu/task_sft.py --base {base_id} --group {{g}} --steps {steps} --bs {bs} --lora {lora} --orth_a_slot {{idx}}/6 --save_adapter --hours 1.5 --out /kaggle/working/ad_{{g}} > /kaggle/working/train_{{g}}.log 2>&1") for idx, g in enumerate(gs)]
 g0 = [c for idx, c in enumerate(cmds) if idx % 2 == 0]
@@ -586,8 +591,16 @@ g1 = [c for idx, c in enumerate(cmds) if idx % 2 == 1]
 p0 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=0 {{cmd}}" for _, cmd in g0), shell=True)
 p1 = subprocess.Popen(" ; ".join(f"CUDA_VISIBLE_DEVICES=1 {{cmd}}" for _, cmd in g1), shell=True)
 p0.wait(); p1.wait()
-for g in gs:
-    print("OSRM_DONE", g, os.path.exists(f"/kaggle/working/ad_{{g}}/adapter_config.json"), flush=True)
+for idx, (g, cmd) in enumerate(cmds):
+    ok = os.path.exists(f"/kaggle/working/ad_{{g}}/adapter_config.json")
+    if not ok:
+        print("OSRM_RETRY", g, flush=True)
+        sh(f"tail -n 20 /kaggle/working/train_{{g}}.log")
+        sh(f"CUDA_VISIBLE_DEVICES=0 {{cmd}}")
+        ok = os.path.exists(f"/kaggle/working/ad_{{g}}/adapter_config.json")
+        if not ok:
+            sh(f"tail -n 20 /kaggle/working/train_{{g}}.log")
+    print("OSRM_DONE", g, ok, flush=True)
 sys.path.insert(0, "/kaggle/tmp_repo")
 import torch
 from e2d.e2d12b.pipeline import load_branch, tau

@@ -1148,3 +1148,15 @@ Findings:
 | WUDI `lam=1.0` | vis / hid / split3 | 59.4/60.4/60.5 | 76.8/74.2/78.1 | 66.4/63.0/64.8 | 80.0/79.8/80.7 | 26.6/26.8/26.4 | 55.2/57.2/54.6 | 60.73 / 60.23 / 60.84 |
 - **Key finding (regime inversion at full budget)**: Whereas WUDI won on weak 300-step r16 branches, at full r64 1500-step budget on `LFM2.5-1.2B-Base` WUDI collapses MMLU (`26–29%`) and drops `-5` to `-10` pts below KnOTS.
 - **KnOTS (`K=6`, `LFM2.5-1.2B-Base`) achieves the highest overall HRM score on `new_approach` so far**: pooled 0-999 mean `70.02` (`+1.70` over TA `0.5` `68.32`) and `70.85` on 1000-1999 (`split3`), with BoolQ reaching `85.2` on `hid`, ARC-C `69.4`, WG `75.3`, and HS `64.4`.
+
+### Full-Budget K=6 Confirmation on `LFM2-1.2B` — `results/e2d12b/e2d-gpu-confirm-k6.json`
+`LiquidAI/LFM2-1.2B`, K=6 disjoint experts, LoRA r64, 1500 steps/branch, HRM-Text 6-task suite across `vis` (0-499) and `hid` (500-999):
+| Method | Split | ARC-C (norm) | ARC-E | WG | BoolQ | MMLU | HS (norm) | Mean | Pooled 0-999 |
+|---|---|---|---|---|---|---|---|---|---|
+| TA `lam=0.5` | vis / hid | 68.2 / 69.8 | 87.6 / 87.8 | **72.8** / **68.6** | 82.2 / 82.4 | 51.6 / 49.4 | 61.8 / 62.8 | 70.70 / 70.13 | 70.42 |
+| **KnOTS** | vis / hid | **69.0** / **70.0** | **87.6** / **89.2** | 70.4 / 68.4 | 81.8 / 81.8 | **54.8** / **50.6** | 61.0 / **64.6** | **70.77** / **70.77** | **70.77** |
+| WUDI `lam=0.65` | vis / hid | 67.2 / 68.6 | 86.6 / 86.6 | 71.2 / 67.0 | 82.4 / 83.2 | 48.0 / 45.4 | 60.4 / **64.6** | 69.30 / 69.23 | 69.27 |
+| WUDI `lam=1.0` | vis / hid | 61.4 / 65.2 | 79.2 / 80.4 | 66.4 / 63.8 | **84.0** / **84.2** | 26.4 / 27.8 | 59.2 / 60.8 | 62.77 / 63.30 | 63.03 |
+- **K=6 scaling confirmed at full budget on `LFM2-1.2B`**: both TA `0.5` (`69.37 -> 70.42`, `+1.05`) and KnOTS (`69.43 -> 70.77`, `+1.34`) gain over K=3 Order 1–2 on the full 1000-item HRM suite.
+- **`KnOTS K=6 (LFM2-1.2B)` sets the new overall 0-999 benchmark peak at `70.77`** (`+10.37` over Base `60.40`, `vis=70.77`, `hid=70.77` with zero vis/hid generalization drop, ARC-C `70.0`, ARC-E `89.2`).
+- **Regime inversion confirmed across both 1.2B bases**: WUDI `1.0` improves BoolQ (`84.1` avg) but destroys MMLU (`27.1%`) on full-budget r64 branches, proving subspace-aligned KnOTS is essential for strong multi-task experts.

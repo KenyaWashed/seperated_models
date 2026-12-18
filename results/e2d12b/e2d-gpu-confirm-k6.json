@@ -1,0 +1,122 @@
+{
+ "slug": "kdtr1511/e2d-gpu-confirm-k6",
+ "log_chars": 25104,
+ "result": null,
+ "resjson_keys": [
+  "k6_knots_hid.eval.json",
+  "k6_knots_vis.eval.json",
+  "k6_ta05_hid.eval.json",
+  "k6_ta05_vis.eval.json",
+  "k6_wudi065_hid.eval.json",
+  "k6_wudi065_vis.eval.json",
+  "k6_wudi10_hid.eval.json",
+  "k6_wudi10_vis.eval.json"
+ ],
+ "resjson": {
+  "k6_knots_hid.eval.json": {
+   "model": "/kaggle/working/m_k6_knots",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.664,
+   "arc_challenge_acc_norm": 0.7,
+   "arc_easy_acc": 0.892,
+   "arc_easy_acc_norm": 0.888,
+   "winogrande_acc": 0.684,
+   "boolq_acc": 0.818,
+   "mmlu_acc": 0.506,
+   "hellaswag_acc": 0.532,
+   "hellaswag_acc_norm": 0.646
+  },
+  "k6_knots_vis.eval.json": {
+   "model": "/kaggle/working/m_k6_knots",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.666,
+   "arc_challenge_acc_norm": 0.69,
+   "arc_easy_acc": 0.876,
+   "arc_easy_acc_norm": 0.9,
+   "winogrande_acc": 0.704,
+   "boolq_acc": 0.818,
+   "mmlu_acc": 0.548,
+   "hellaswag_acc": 0.558,
+   "hellaswag_acc_norm": 0.61
+  },
+  "k6_ta05_hid.eval.json": {
+   "model": "/kaggle/working/m_k6_ta05",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.656,
+   "arc_challenge_acc_norm": 0.698,
+   "arc_easy_acc": 0.878,
+   "arc_easy_acc_norm": 0.876,
+   "winogrande_acc": 0.686,
+   "boolq_acc": 0.824,
+   "mmlu_acc": 0.494,
+   "hellaswag_acc": 0.506,
+   "hellaswag_acc_norm": 0.628
+  },
+  "k6_ta05_vis.eval.json": {
+   "model": "/kaggle/working/m_k6_ta05",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.648,
+   "arc_challenge_acc_norm": 0.682,
+   "arc_easy_acc": 0.876,
+   "arc_easy_acc_norm": 0.904,
+   "winogrande_acc": 0.728,
+   "boolq_acc": 0.822,
+   "mmlu_acc": 0.516,
+   "hellaswag_acc": 0.538,
+   "hellaswag_acc_norm": 0.618
+  },
+  "k6_wudi065_hid.eval.json": {
+   "model": "/kaggle/working/m_k6_wudi065",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.654,
+   "arc_challenge_acc_norm": 0.686,
+   "arc_easy_acc": 0.866,
+   "arc_easy_acc_norm": 0.866,
+   "winogrande_acc": 0.67,
+   "boolq_acc": 0.832,
+   "mmlu_acc": 0.454,
+   "hellaswag_acc": 0.508,
+   "hellaswag_acc_norm": 0.646
+  },
+  "k6_wudi065_vis.eval.json": {
+   "model": "/kaggle/working/m_k6_wudi065",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.632,
+   "arc_challenge_acc_norm": 0.672,
+   "arc_easy_acc": 0.866,
+   "arc_easy_acc_norm": 0.894,
+   "winogrande_acc": 0.712,
+   "boolq_acc": 0.824,
+   "mmlu_acc": 0.48,
+   "hellaswag_acc": 0.544,
+   "hellaswag_acc_norm": 0.604
+  },
+  "k6_wudi10_hid.eval.json": {
+   "model": "/kaggle/working/m_k6_wudi10",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.614,
+   "arc_challenge_acc_norm": 0.652,
+   "arc_easy_acc": 0.78,
+   "arc_easy_acc_norm": 0.804,
+   "winogrande_acc": 0.638,
+   "boolq_acc": 0.842,
+   "mmlu_acc": 0.278,
+   "hellaswag_acc": 0.51,
+   "hellaswag_acc_norm": 0.608
+  },
+  "k6_wudi10_vis.eval.json": {
+   "model": "/kaggle/working/m_k6_wudi10",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.588,
+   "arc_challenge_acc_norm": 0.614,
+   "arc_easy_acc": 0.792,
+   "arc_easy_acc_norm": 0.816,
+   "winogrande_acc": 0.664,
+   "boolq_acc": 0.84,
+   "mmlu_acc": 0.264,
+   "hellaswag_acc": 0.542,
+   "hellaswag_acc_norm": 0.592
+  }
+ },
+ "tail": "40608, \"arc_challenge_acc\": 0.648, \"arc_challenge_acc_norm\": 0.682, \"arc_easy_acc\": 0.876, \"arc_easy_acc_norm\": 0.904, \"winogrande_acc\": 0.728, \"boolq_acc\": 0.822, \"mmlu_acc\": 0.516, \"hellaswag_acc\": 0.538, \"hellaswag_acc_norm\": 0.618}\nRESJSON k6_wudi065_hid.eval.json {\"model\": \"/kaggle/working/m_k6_wudi065\", \"params\": 1170340608, \"arc_challenge_acc\": 0.654, \"arc_challenge_acc_norm\": 0.686, \"arc_easy_acc\": 0.866, \"arc_easy_acc_norm\": 0.866, \"winogrande_acc\": 0.67, \"boolq_acc\": 0.832, \"mmlu_acc\": 0.454, \"hellaswag_acc\": 0.508, \"hellaswag_acc_norm\": 0.646}\nRESJSON k6_wudi065_vis.eval.json {\"model\": \"/kaggle/working/m_k6_wudi065\", \"params\": 1170340608, \"arc_challenge_acc\": 0.632, \"arc_challenge_acc_norm\": 0.672, \"arc_easy_acc\": 0.866, \"arc_easy_acc_norm\": 0.894, \"winogrande_acc\": 0.712, \"boolq_acc\": 0.824, \"mmlu_acc\": 0.48, \"hellaswag_acc\": 0.544, \"hellaswag_acc_norm\": 0.604}\nRESJSON k6_wudi10_hid.eval.json {\"model\": \"/kaggle/working/m_k6_wudi10\", \"params\": 1170340608, \"arc_challenge_acc\": 0.614, \"arc_challenge_acc_norm\": 0.652, \"arc_easy_acc\": 0.78, \"arc_easy_acc_norm\": 0.804, \"winogrande_acc\": 0.638, \"boolq_acc\": 0.842, \"mmlu_acc\": 0.278, \"hellaswag_acc\": 0.51, \"hellaswag_acc_norm\": 0.608}\nRESJSON k6_wudi10_vis.eval.json {\"model\": \"/kaggle/working/m_k6_wudi10\", \"params\": 1170340608, \"arc_challenge_acc\": 0.588, \"arc_challenge_acc_norm\": 0.614, \"arc_easy_acc\": 0.792, \"arc_easy_acc_norm\": 0.816, \"winogrande_acc\": 0.664, \"boolq_acc\": 0.84, \"mmlu_acc\": 0.264, \"hellaswag_acc\": 0.542, \"hellaswag_acc_norm\": 0.592}\nCONFIRM_K6_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 512140 bytes to __results__.html\n"
+}

@@ -18,5 +18,5 @@
 | `kdtr1511/e2d-gpu-scale-moe` | Scaling Probe Axis C: Dense TA vs BTX-MoE top-2 at K={3,4,6} | 2026-12-18T02:45Z | 2026-12-18T04:05Z | ~1.3 | complete | `results/e2d12b/e2d-gpu-scale-moe.json` |
 | `kdtr1511/e2d-gpu-scale-26b` | Scaling Probe Axis B upper: LFM2.5-1.2B-Base & LFM2.5-2.6B (300 steps) | 2026-12-18T02:18Z | 2026-12-18T03:11Z | ~0.9 | complete | `results/e2d12b/e2d-gpu-scale-26b.json` |
 | `kdtr1511/e2d-gpu-confirm-lfm25-k6` | Full-budget K=6 on LFM2.5-1.2B-Base (TA, KnOTS, WUDI) vs HRM | 2026-12-18T03:12Z | 2026-12-18T09:50Z | ~6.6 | complete | `results/e2d12b/e2d-gpu-confirm-lfm25-k6.json` |
-| `kdtr1511/e2d-gpu-confirm-k6` | Full-budget K=6 on LFM2-1.2B (TA, KnOTS, WUDI 0.65/1.0) | 2026-12-18T04:06Z | — | ~3.2 est | running | — |
+| `kdtr1511/e2d-gpu-confirm-k6` | Full-budget K=6 on LFM2-1.2B (TA, KnOTS, WUDI 0.65/1.0) | 2026-12-18T04:06Z | 2026-12-18T10:45Z | ~6.7 | complete | `results/e2d12b/e2d-gpu-confirm-k6.json` |
 | `kdtr1511/e2d-gpu-osrm-k6` | OSRM orthogonal frozen lora_A on K=6 (300 steps, LFM2-1.2B) | 2026-12-18T09:51Z | 2026-12-18T10:28Z | ~0.6 | error (k6_arc failed; 5/6 branches ok) | — |
