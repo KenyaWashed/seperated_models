@@ -1068,7 +1068,9 @@ Findings:
 | 1 | Base (`base.json`) | — | `0.6944 +- 0.0084` | — | — | — |
 | 2 | `k2_rc, knowledge` | TA 0.5 | `0.7333 +- 0.0153` | 0.747 | 0.870 | 0.583 |
 | 3 | `reading, knowledge, common` | TA 0.5 | `0.7389 +- 0.0069` | 0.757 | 0.887 | 0.573 |
+| 3 | (same K=3 branches) | **WUDI 1.0** | **`0.7678 +- 0.0139`** | 0.783 | 0.890 | 0.630 |
 | 4 | `reading, k4_sci, k4_mmlu, common` | TA 0.5 | `0.7556 +- 0.0084` | 0.790 | 0.880 | 0.597 |
+| 4 | (same K=4 branches) | **WUDI 1.0** | **`0.7722 +- 0.0184`** | 0.783 | 0.880 | 0.653 |
 | 6 | `reading, k6_arc, k6_obqa_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7667 +- 0.0186` | 0.767 | 0.877 | 0.657 |
 | 6 | (same K=6 branches) | **WUDI 1.0** | **`0.7800 +- 0.0176`** | 0.777 | 0.890 | 0.673 |
 | 8 | `reading, k8_arce, k8_arcc, k8_obqa, k8_sciq, k4_mmlu, k6_wg, k6_hs` | TA 0.5 | `0.7767 +- 0.0133` | 0.777 | 0.883 | 0.670 |
@@ -1087,3 +1089,13 @@ Findings:
 | `LFM2.5-2.6B` (2.70B) | Base | 38.8 | 58.8 | 61.4 | 64.8 | 31.2 | 55.4 | 51.73 |
 | `LFM2.5-2.6B` (2.70B) | Proxy E2D TA 0.5 | **61.4** | 84.2 | **69.0** | **85.2** | **65.4** | **62.8** | **71.33** (+19.60) |
 - Scaling from 1.17B -> 2.70B at identical 300-step proxy budget yields `+3.50` mean pts (`67.83 -> 71.33`), led by MMLU (`+6.2`), BoolQ (`+6.0`), HS (`+5.0`), and WG (`+4.8`), with zero merge breakdown.
+
+### Scaling Probe Axis B (Lower Ladder) — `LFM2.5-230M` to `LFM2-700M` (`results/e2d12b/e2d-cpu-eval-size.json`)
+300-step LoRA r16 branches, TA `lam=0.5`, frozen light benchmark (3 seeds):
+| Base Model | Base Score | E2D TA 0.5 Score | Delta vs Base | BoolQ / ARC-E / WG |
+|---|---|---|---|---|
+| `LiquidAI/LFM2.5-230M` | `0.6389 +- 0.0259` | `0.6400 +- 0.0176` | **+0.0011** (collapse) | 0.673 / 0.663 / 0.583 |
+| `LiquidAI/LFM2.5-350M` | `0.6244 +- 0.0444` | `0.6811 +- 0.0241` | **+0.0567** (onset) | 0.703 / 0.753 / 0.587 |
+| `LiquidAI/LFM2-700M` | `0.6844 +- 0.0320` | `0.7322 +- 0.0301` | **+0.0478** | 0.757 / 0.820 / 0.620 |
+| `LiquidAI/LFM2-1.2B` (`K3_ta05`) | `0.6944 +- 0.0084` | `0.7389 +- 0.0069` | **+0.0445** | 0.757 / 0.887 / 0.573 |
+- Lower capacity threshold found: at 230M, E2D produces zero net gain (`+0.0011`, ARC-E gain cancelled by BoolQ/WG); E2D turns effective at >= 350M (`+5.67` pts) and 700M already matches 1.2B's proxy score (`0.7322` vs `0.7389`).

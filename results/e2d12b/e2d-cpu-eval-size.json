@@ -1,0 +1,88 @@
+{
+ "slug": "kdtr1511/e2d-cpu-eval-size",
+ "log_chars": 4800,
+ "result": null,
+ "resjson_keys": [
+  "LFM2.5-230M_ta05",
+  "LFM2.5-350M_ta05",
+  "LFM2-700M_ta05"
+ ],
+ "resjson": {
+  "LFM2.5-230M_ta05": {
+   "base": "LiquidAI/LFM2.5-230M",
+   "tag": "LFM2.5-230M",
+   "per_seed": {
+    "0": {
+     "boolq": 0.68,
+     "arc_easy": 0.68,
+     "winogrande": 0.58
+    },
+    "1": {
+     "boolq": 0.66,
+     "arc_easy": 0.62,
+     "winogrande": 0.58
+    },
+    "2": {
+     "boolq": 0.68,
+     "arc_easy": 0.69,
+     "winogrande": 0.59
+    }
+   },
+   "score": 0.64,
+   "std": 0.017638342073763923,
+   "time_s": 632.8639378547668,
+   "items": 729
+  },
+  "LFM2.5-350M_ta05": {
+   "base": "LiquidAI/LFM2.5-350M",
+   "tag": "LFM2.5-350M",
+   "per_seed": {
+    "0": {
+     "boolq": 0.73,
+     "arc_easy": 0.77,
+     "winogrande": 0.58
+    },
+    "1": {
+     "boolq": 0.65,
+     "arc_easy": 0.72,
+     "winogrande": 0.59
+    },
+    "2": {
+     "boolq": 0.73,
+     "arc_easy": 0.77,
+     "winogrande": 0.59
+    }
+   },
+   "score": 0.6811111111111111,
+   "std": 0.024113927126900792,
+   "time_s": 883.8794662952423,
+   "items": 729
+  },
+  "LFM2-700M_ta05": {
+   "base": "LiquidAI/LFM2-700M",
+   "tag": "LFM2-700M",
+   "per_seed": {
+    "0": {
+     "boolq": 0.78,
+     "arc_easy": 0.85,
+     "winogrande": 0.66
+    },
+    "1": {
+     "boolq": 0.73,
+     "arc_easy": 0.78,
+     "winogrande": 0.6
+    },
+    "2": {
+     "boolq": 0.76,
+     "arc_easy": 0.83,
+     "winogrande": 0.6
+    }
+   },
+   "score": 0.7322222222222222,
+   "std": 0.03006166501881932,
+   "time_s": 1800.9801621437073,
+   "items": 729
+  }
+ },
+ "tail": "638342073763923, \"time_s\": 632.8639378547668, \"items\": 729}\n\rLoading weights:   0%|          | 0/148 [00:00<?, ?it/s]\rLoading weights:   1%|          | 1/148 [00:00<00:21,  6.90it/s]\rLoading weights:  51%|\u2588\u2588\u2588\u2588\u2588     | 75/148 [00:00<00:00, 360.37it/s]\rLoading weights:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 117/148 [00:00<00:00, 367.61it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:00<00:00, 326.36it/s]\nRESJSON LFM2.5-350M_ta05 {\"base\": \"LiquidAI/LFM2.5-350M\", \"tag\": \"LFM2.5-350M\", \"per_seed\": {\"0\": {\"boolq\": 0.73, \"arc_easy\": 0.77, \"winogrande\": 0.58}, \"1\": {\"boolq\": 0.65, \"arc_easy\": 0.72, \"winogrande\": 0.59}, \"2\": {\"boolq\": 0.73, \"arc_easy\": 0.77, \"winogrande\": 0.59}}, \"score\": 0.6811111111111111, \"std\": 0.024113927126900792, \"time_s\": 883.8794662952423, \"items\": 729}\n\rLoading weights:   0%|          | 0/148 [00:00<?, ?it/s]\rLoading weights:   1%|          | 1/148 [00:00<01:02,  2.35it/s]\rLoading weights:  46%|\u2588\u2588\u2588\u2588\u258c     | 68/148 [00:00<00:00, 168.91it/s]\rLoading weights:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 107/148 [00:00<00:00, 150.00it/s]\rLoading weights:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 134/148 [00:01<00:00, 139.91it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 148/148 [00:01<00:00, 136.95it/s]\nRESJSON LFM2-700M_ta05 {\"base\": \"LiquidAI/LFM2-700M\", \"tag\": \"LFM2-700M\", \"per_seed\": {\"0\": {\"boolq\": 0.78, \"arc_easy\": 0.85, \"winogrande\": 0.66}, \"1\": {\"boolq\": 0.73, \"arc_easy\": 0.78, \"winogrande\": 0.6}, \"2\": {\"boolq\": 0.76, \"arc_easy\": 0.83, \"winogrande\": 0.6}}, \"score\": 0.7322222222222222, \"std\": 0.03006166501881932, \"time_s\": 1800.9801621437073, \"items\": 729}\nCPU_EVAL_SCALE_SIZE_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 292250 bytes to __results__.html\n"
+}
