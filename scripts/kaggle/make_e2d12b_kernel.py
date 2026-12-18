@@ -6,7 +6,7 @@ reads the three expert adapters through kernel_sources. Username comes from ~/.k
 import argparse, base64, glob, json, os
 p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
-p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x")
+p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common")
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
 U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
@@ -27,13 +27,15 @@ HEAD = '''import os, subprocess, json, glob, base64, sys
 def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
 sh("pip install -q -U 'transformers>=5.24' peft || true")
 '''
+GS = a.groups.split(",")
 if a.mode == "experts":  # one Kaggle GPU kernel (2 x T4) trains the three LoRA branches; fp16 autocast as in task_sft
-    S = lambda g, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group {g} --steps {a.steps} --bs {a.bs} --lora {a.lora} --save_adapter {a.extra} --hours 5 --out /kaggle/working/adapter_{g} > /kaggle/working/{g}.log 2>&1; tail -n 4 /kaggle/working/{g}.log"
+    S = lambda g, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group {g} --steps {a.steps} --bs {a.bs} --lora {a.lora} --save_adapter {a.extra} --hours 5 --out /kaggle/working/adapter_{g} > /kaggle/working/{g}.log 2>&1; tail -n 12 /kaggle/working/{g}.log"
     write(a.slug, HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
-p0 = subprocess.Popen({S("reading", 0) + "; " + S("common", 0)!r}, shell=True); p1 = subprocess.Popen({S("knowledge", 1)!r}, shell=True)
+p0 = subprocess.Popen({"; ".join(S(g, 0) for g in GS if g != "knowledge") or "true"!r}, shell=True)
+p1 = subprocess.Popen({S("knowledge", 1) if "knowledge" in GS else "true"!r}, shell=True)
 p0.wait(); p1.wait()
-for g in {GROUPS!r}: print("EXPERT_DONE", g, os.path.exists(f"/kaggle/working/adapter_{{g}}/adapter_config.json"), flush=True)
+for g in {GS!r}: print("EXPERT_DONE", g, os.path.exists(f"/kaggle/working/adapter_{{g}}/adapter_config.json"), flush=True)
 ''', [], gpu=True)
 elif a.mode == "experts_cpu":
     for g in GROUPS:
@@ -66,7 +68,7 @@ for sp, ev in (("visible", "--limit 500 --mmlu_n 500"), ("hidden", "--offset 500
 sh("rm -rf /kaggle/working/merged")
 print("FULL_DONE")
 '''
-        write(slug, code, [] if a.kind == "fullbase" else [a.src]); raise SystemExit
+        write(slug, code, [] if a.kind == "fullbase" else a.src.split(",")); raise SystemExit
     slug = f"e2d12b-m-{a.hash}"
     code = HEAD + f'''FILES = {files!r}
 os.makedirs("/kaggle/tmp/e2d/e2d12b", exist_ok=True); open("/kaggle/tmp/e2d/__init__.py", "w").close()
@@ -82,4 +84,4 @@ try: print("RESJSON light", open("/kaggle/working/result.json").read().replace("
 except Exception as e: print("RESJSON missing", e, flush=True)
 print("MEASURE_DONE", flush=True)
 '''
-    write(slug, code, [] if a.kind == "base" else [a.src])
+    write(slug, code, [] if a.kind == "base" else a.src.split(","))
