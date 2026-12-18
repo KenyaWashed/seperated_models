@@ -9,6 +9,8 @@ autoresearch/e2d-1.2b.
 | 2026-12-15 | e2d12b-x | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 150 --bs 4 --lora 16 --save_adapter | branches for the benchmark (CPU queue full) | ~0.5 |
 | 2026-12-18 | e2d12b-xfull | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --save_adapter (2xT4) | GPU queue #1, approved by the user on Dec 18 | ~2-3 |
 | 2026-12-18 | e2d12b-x-lori | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 150 --bs 4 --lora 16 --lori --save_adapter | round 12 (LoRI-D branches, report step 3); light branches like baseline 2 | ~0.5 |
+| 2026-12-18 | e2d12b-xfull (result) | | reading and common finished 1500 steps (train acc 0.975 / 0.80); knowledge crashed early on a transient sigstore TUF metadata error (the same code trained knowledge in e2d12b-x-lori an hour later) | ~0.85 used |
+| pending | e2d12b-xfull-k | same as e2d12b-xfull with --groups knowledge (GPU1 only) | retrain the failed knowledge branch; then .auto/kernels/e2d12b-f-ta05full with --src e2d12b-xfull,e2d12b-xfull-k | push refused on Dec 18 19:30 UTC: Kaggle weekly GPU quota (30 h, whole account) reached; push after the weekly reset | ~0.9 |
 
 ## Queued (not submitted; nothing passed the keep rule, so nothing qualifies for auto-submission)
 Run order:
