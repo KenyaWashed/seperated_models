@@ -11,7 +11,8 @@ GROUPS = {"reading": ["boolq"], "reading_np": ["boolq", "boolq_np"], "knowledge"
           "k2_rc": ["boolq", "winogrande", "hellaswag"], "k2_know": ["arc", "obqa", "sciq", "mmlu_aux"],
           "k4_sci": ["arc", "obqa", "sciq"], "k4_mmlu": ["mmlu_aux"],
           "k6_arc": ["arc"], "k6_obqa_sciq": ["obqa", "sciq"], "k6_wg": ["winogrande"], "k6_hs": ["hellaswag"],
-          "k8_arce": ["arc_easy"], "k8_arcc": ["arc_challenge"], "k8_obqa": ["obqa"], "k8_sciq": ["sciq"]}
+          "k8_arce": ["arc_easy"], "k8_arcc": ["arc_challenge"], "k8_obqa": ["obqa"], "k8_sciq": ["sciq"],
+          "boolq_np": ["boolq_np"], "qasc": ["qasc"], "csqa": ["csqa"]}
 
 
 def group_names(g):

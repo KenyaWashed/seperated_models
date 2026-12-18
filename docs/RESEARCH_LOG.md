@@ -1116,3 +1116,12 @@ Findings:
 - **Dense E2D beats BTX-MoE at every K in {3, 4, 6}** (`+0.17`, `+0.87`, `+0.97` pts) using **2.4x–4.4x fewer parameters** (1.17B vs 2.78–5.20B).
 - Dense TA's K-scaling gain replicates independently on the 6-task HRM suite: `65.93 (K=3) -> 66.50 (K=4) -> 67.47 (K=6)` (+1.53 pts).
 - Proportional `1.5/K` damping (`lam=0.25` at K=6, `0.1875` at K=8) hurts (`-1.1` and `-2.8` pts vs `lam=0.5`), confirming that non-overlapping task branches should not be divided by K.
+
+### Scaling Probe Axis A (KnOTS K={2,3,4}) — `results/e2d12b/e2d-cpu-sk-234-knots.json`
+`LFM2-1.2B` 300-step LoRA r16 branches, KnOTS (`09_knots.py`), frozen light benchmark (3 seeds):
+| K | TA `lam=0.5` | KnOTS | WUDI `lam=1.0` |
+|---|---|---|---|
+| 2 | `0.7333 +- 0.0153` | `0.7456 +- 0.0069` | — |
+| 3 | `0.7389 +- 0.0069` | `0.7533 +- 0.0176` | `0.7678 +- 0.0139` |
+| 4 | `0.7556 +- 0.0084` | `0.7589 +- 0.0214` | `0.7722 +- 0.0184` |
+- KnOTS improves over TA `0.5` at every small K (`+1.22` at K=2, `+1.44` at K=3, `+0.33` at K=4), while WUDI leads for `K>=3`.

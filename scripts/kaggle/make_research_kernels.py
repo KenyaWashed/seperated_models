@@ -336,7 +336,7 @@ SCALE_K_CONFIGS = {
     "K4": ["reading", "k4_sci", "k4_mmlu", "common"],
     "K6": ["reading", "k6_arc", "k6_obqa_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
     "K8": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs"],
-    "K12": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs", "reading_x", "qasc", "csqa", "siqa"],
+    "K12": ["reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs", "reading_x", "qasc", "csqa", "boolq_np"],
 }
 
 
@@ -704,17 +704,8 @@ print("CONFIRM_700M_DONE", flush=True)
 
 
 def build_gpu_scale_k12(slug, base_id="LiquidAI/LFM2-1.2B", steps=300, bs=4, lora=16):
-    gs = [
-        "reading", "k8_arce", "k8_arcc", "k8_obqa", "k8_sciq", "k4_mmlu", "k6_wg", "k6_hs",
-        "reading_x", "qasc", "csqa", "siqa",
-    ]
+    gs = SCALE_K_CONFIGS["K12"]
     code = HEAD + _unpack_repo_snippet() + f'''
-# Also allow single-task groups qasc, csqa, siqa via e2d/task_data.py
-import re
-td_path = "/kaggle/tmp_repo/e2d/task_data.py"
-txt = open(td_path).read()
-txt = txt.replace('"k8_sciq": ["sciq"]}}', '"k8_sciq": ["sciq"], "qasc": ["qasc"], "csqa": ["csqa"], "siqa": ["siqa"]}}')
-open(td_path, "w").write(txt)
 gs = {gs!r}
 cmds = [(g, f"python scripts/gpu/task_sft.py --base {base_id} --group {{g}} --steps {steps} --bs {bs} --lora {lora} --save_adapter --hours 2.0 --out /kaggle/working/ad_{{g}} > /kaggle/working/train_{{g}}.log 2>&1") for g in gs]
 g0 = [c for idx, c in enumerate(cmds) if idx % 2 == 0]
