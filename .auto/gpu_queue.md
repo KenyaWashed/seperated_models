@@ -8,6 +8,7 @@ autoresearch/e2d-1.2b.
 |---|---|---|---|---|
 | 2026-12-15 | e2d12b-x | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 150 --bs 4 --lora 16 --save_adapter | branches for the benchmark (CPU queue full) | ~0.5 |
 | 2026-12-18 | e2d12b-xfull | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --save_adapter (2xT4) | GPU queue #1, approved by the user on Dec 18 | ~2-3 |
+| 2026-12-18 | e2d12b-x-lori | task_sft.py --base LiquidAI/LFM2-1.2B --group {reading,knowledge,common} --steps 150 --bs 4 --lora 16 --lori --save_adapter | round 12 (LoRI-D branches, report step 3); light branches like baseline 2 | ~0.5 |
 
 ## Queued (not submitted; nothing passed the keep rule, so nothing qualifies for auto-submission)
 Run order:

@@ -6,7 +6,7 @@ reads the three expert adapters through kernel_sources. Username comes from ~/.k
 import argparse, base64, glob, json, os
 p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
-p.add_argument("--lora", type=int, default=16); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x")
+p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x")
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
 U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
@@ -28,7 +28,7 @@ def sh(c): print("+", c, flush=True); subprocess.run(c, shell=True, check=False)
 sh("pip install -q -U 'transformers>=5.24' peft || true")
 '''
 if a.mode == "experts":  # one Kaggle GPU kernel (2 x T4) trains the three LoRA branches; fp16 autocast as in task_sft
-    S = lambda g, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group {g} --steps {a.steps} --bs {a.bs} --lora {a.lora} --save_adapter --hours 5 --out /kaggle/working/adapter_{g} > /kaggle/working/{g}.log 2>&1; tail -n 4 /kaggle/working/{g}.log"
+    S = lambda g, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group {g} --steps {a.steps} --bs {a.bs} --lora {a.lora} --save_adapter {a.extra} --hours 5 --out /kaggle/working/adapter_{g} > /kaggle/working/{g}.log 2>&1; tail -n 4 /kaggle/working/{g}.log"
     write(a.slug, HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
 p0 = subprocess.Popen({S("reading", 0) + "; " + S("common", 0)!r}, shell=True); p1 = subprocess.Popen({S("knowledge", 1)!r}, shell=True)
@@ -80,4 +80,4 @@ arg = "" if "{a.kind}" == "base" else "--adapters " + ",".join(ad)
 sh(f"python -m e2d.e2d12b.light_eval --base {a.base} {{arg}} --out /kaggle/working/result.json 2>&1 | grep -v -i warning | tail -n 5")
 print("MEASURE_DONE", flush=True)
 '''
-    write(slug, code, [] if a.kind == "base" else ["e2d12b-x"])
+    write(slug, code, [] if a.kind == "base" else [a.src])

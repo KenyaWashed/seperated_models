@@ -13,3 +13,7 @@
 | 08_orth_ta | 4c18207c |
 | 09_knots | 926dd061 |
 | 10_bspace | bc32e541 |
+| 11_e2d_gram | 0815e3a0 |
+| oracle_reading | cc319171 |
+| oracle_knowledge | adf9275e |
+| oracle_common | 0198c3a4 |

@@ -8,13 +8,14 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 -c "import ast,glob;[ast.parse(open(f).read()) for f in glob.glob('e2d/e2d12b/*.py')]"   # fast syntax pre-check
 KIND=${1:-pipeline}
-if [ "$KIND" = base ]; then H=base; else H=$(cat e2d/e2d12b/*.py | sha1sum | cut -c1-8); fi
+SRC=${SRC:-e2d12b-x}   # branch kernel; the frozen benchmark uses e2d12b-x, idea rounds that retrain branches set SRC
+if [ "$KIND" = base ]; then H=base; else H=$(cat e2d/e2d12b/*.py | sha1sum | cut -c1-8); [ "$SRC" != e2d12b-x ] && H=$H-$SRC; fi
 SLUG=e2d12b-m-$H; RES=.auto/results/$H.json; mkdir -p .auto/results
 line() { python3 -c "import json;d=json.load(open('$1'));print(f\"score={d['score']:.4f} std={d['std']:.4f} time_s={d['time_s']:.0f}\")"; }
 if [ -f "$RES" ]; then line "$RES"; exit 0; fi
 kaggle config set -n proxy -v "$HTTPS_PROXY" >/dev/null 2>&1 || true
 if [ ! -f ".auto/kernels/$SLUG/.pushed" ]; then
-  python3 scripts/kaggle/make_e2d12b_kernel.py measure --hash "$H" --kind "$KIND" >/dev/null
+  python3 scripts/kaggle/make_e2d12b_kernel.py measure --hash "$H" --kind "$KIND" --src "$SRC" >/dev/null
   OUT=$(cd ".auto/kernels/$SLUG" && timeout 60 kaggle kernels push -p . 2>&1 | grep -v Warning || true)
   if echo "$OUT" | grep -q "successfully pushed"; then touch ".auto/kernels/$SLUG/.pushed"; echo "PENDING pushed $SLUG" >&2
   else echo "PENDING not pushed ($SLUG): $OUT" >&2; fi

@@ -19,6 +19,7 @@ p.add_argument("--cap", type=int, default=None, help="max examples per task (smo
 p.add_argument("--optim", default="adamw", choices=["adamw", "adafactor"], help="adafactor: factored second moments, no first moment (fits a 1.17B full fine-tune on a T4)")
 p.add_argument("--seed", type=int, default=0, help="data order + init seed (different seeds -> soup of same-task experts)")
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
+p.add_argument("--lori", action="store_true", help="with --lora: LoRI-D (arXiv 2504.07448), keep A frozen at its random init, train only B")
 p.add_argument("--save_adapter", action="store_true", help="with --lora: save only the LoRA adapter (small; E2D-1.2B merges adapters)")
 p.add_argument("--holdout", type=int, default=0, help="hold out the last N TRAIN examples per task; evaluate MC accuracy on them every --eval_every steps and save the BEST step (fights the overfit seen in x_reading2)")
 p.add_argument("--eval_every", type=int, default=250)
@@ -42,6 +43,9 @@ if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below
     m.enable_input_require_grads()
     PM = get_peft_model(m, LoraConfig(r=a.lora, lora_alpha=2 * a.lora, lora_dropout=0.0, target_modules="all-linear", exclude_modules=["lm_head"]))
     lr = a.lr if a.lr != 1e-5 else 1e-4
+    if a.lori:
+        for n_, q in m.named_parameters():
+            if "lora_A" in n_: q.requires_grad_(False)
 params = [q for q in m.parameters() if q.requires_grad]
 print(f"trainable {sum(q.numel() for q in params) / 1e6:.1f}M of {sum(q.numel() for q in m.parameters()) / 1e6:.1f}M", flush=True)
 opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95)) if a.optim == "adamw" else torch.optim.Adafactor(params, lr=lr, weight_decay=0.0)
