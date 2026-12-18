@@ -12,13 +12,20 @@ Zero-shot log-likelihood; ARC-C and HellaSwag acc_norm, others acc; 500 items pe
 | 6 | Qwen3.5-0.8B-Base | 0.75B | base | 40.2 | 67.8 | 61.2 | 70.2 | 52.6 | 53.6 | 57.6 |
 | 7 | Qwen3-0.6B-Base | 0.60B | base | 37.4 | 61.8 | 62.6 | 72.4 | 55.0 | 51.0 | 56.7 |
 | 8 | OLMo-2-0425-1B | 1.48B | base | 40.4 | 71.4 | 64.2 | 65.2 | 37.6 | 60.0 | 56.5 |
-| 9 | LFM2.5-350M-Base | 0.35B | base | 40.0 | 70.4 | 53.6 | 53.0 | 45.4 | 46.4 | 51.5 |
-| 10 | Qwen3-0.6B | 0.60B | post-trained | 32.8 | 60.8 | 55.8 | 64.4 | 38.0 | 47.8 | 49.9 |
-| 11 | LFM2.5-230M-Base | 0.23B | base | 33.4 | 58.8 | 56.8 | 59.8 | 44.0 | 43.8 | 49.4 |
+| 9 | qvac/BotPsy-0.8B | ~0.75B | post-trained (agent) | 34.8 | 61.6 | 58.2 | 73.4 | 48.2 | 48.2 | 54.1 |
+| 10 | LFM2.5-350M-Base | 0.35B | base | 40.0 | 70.4 | 53.6 | 53.0 | 45.4 | 46.4 | 51.5 |
+| 11 | Qwen3-0.6B | 0.60B | post-trained | 32.8 | 60.8 | 55.8 | 64.4 | 38.0 | 47.8 | 49.9 |
+| 12 | LFM2.5-230M-Base | 0.23B | base | 33.4 | 58.8 | 56.8 | 59.8 | 44.0 | 43.8 | 49.4 |
+| 13 | LFM2.5-1.2B-Thinking | 1.17B | reasoning | 35.4 | 52.6 | 56.0 | 72.0 | 28.0 | 50.2 | 49.0 |
+| 14 | LFM3-1.7B | 1.7B | reasoning/multimodal | 24.6 | 40.0 | 58.0 | 72.4 | 42.0 | 51.2 | 48.0 |
+| 15 | Youtu-LLM-2B | 1.96B | reasoning/agent | 25.0 | 36.2 | 52.0 | 74.4 | 47.0 | 40.8 | 45.9 |
 
-Rank of ours per task: ARC-C #1, ARC-E #1, WG #1, BoolQ #2, MMLU #2, HS #3.
+Rank of ours per task (15 models): ARC-C #1, ARC-E #1, WG #1, BoolQ #2, MMLU #2, HS #3.
 
-Caveats: our experts were fine-tuned on these benchmarks' training splits, which the base models were not; post-trained
-models may have seen similar data. Published GPQA / IFEval numbers of small frontier models use chain-of-thought
-generation and are not comparable with this protocol. LFM2.5-1.2B-Thinking, qvac/BotPsy-0.8B (kernel e2d-front-a,
-running) and LiquidAI/LFM3-1.7B, tencent/Youtu-LLM-2B (e2d-front-b, queued) are pending.
+Caveats:
+- Our experts were fine-tuned on these benchmarks' training splits; the base models were not.
+- Reasoning / chat models (LFM2.5-1.2B-Thinking, LFM3-1.7B, Youtu-LLM-2B) are trained to answer through a chat template
+  and a chain of thought. Raw option log-likelihood does not measure that ability: LFM3-1.7B and Youtu-LLM-2B sit at
+  chance on ARC-Challenge (~25%) here, while their published GPQA Diamond / IFEval numbers (CoT, generation) are high.
+  Their rows say little about the models; a fair comparison needs each model's own chat template and generation.
+- LFM3-1.7B was run with trust_remote_code (its modeling files were read first: torch/transformers/triton only).

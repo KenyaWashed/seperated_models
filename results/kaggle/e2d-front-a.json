@@ -1,0 +1,32 @@
+{
+ "slug": "e2d-front-a",
+ "results": {
+  "lfm25_12b_thinking": {
+   "model": "LiquidAI/LFM2.5-1.2B-Thinking",
+   "params": 1170340608,
+   "arc_challenge_acc": 0.324,
+   "arc_challenge_acc_norm": 0.354,
+   "arc_easy_acc": 0.526,
+   "arc_easy_acc_norm": 0.484,
+   "winogrande_acc": 0.56,
+   "boolq_acc": 0.72,
+   "mmlu_acc": 0.28,
+   "hellaswag_acc": 0.418,
+   "hellaswag_acc_norm": 0.502
+  },
+  "botpsy_08b": {
+   "model": "qvac/BotPsy-0.8B",
+   "params": 752393024,
+   "arc_challenge_acc": 0.312,
+   "arc_challenge_acc_norm": 0.348,
+   "arc_easy_acc": 0.616,
+   "arc_easy_acc_norm": 0.58,
+   "winogrande_acc": 0.582,
+   "boolq_acc": 0.734,
+   "mmlu_acc": 0.482,
+   "hellaswag_acc": 0.402,
+   "hellaswag_acc_norm": 0.482
+  }
+ },
+ "tail": "Psy-0.8B --limit 500 --mmlu_n 500 --tasks arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag --out /kaggle/working/botpsy_08b.eval.json\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n\rLoading weights:   0%|          | 0/320 [00:00<?, ?it/s]\rLoading weights:   0%|          | 1/320 [00:00<05:01,  1.06it/s]\rLoading weights:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 237/320 [00:01<00:00, 310.42it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 320/320 [00:01<00:00, 251.60it/s]\n[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\n[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348}\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58}\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58, \"winogrande_acc\": 0.582}\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58, \"winogrande_acc\": 0.582, \"boolq_acc\": 0.734}\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58, \"winogrande_acc\": 0.582, \"boolq_acc\": 0.734, \"mmlu_acc\": 0.482}\n{\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58, \"winogrande_acc\": 0.582, \"boolq_acc\": 0.734, \"mmlu_acc\": 0.482, \"hellaswag_acc\": 0.402, \"hellaswag_acc_norm\": 0.482}\nsaved /kaggle/working/botpsy_08b.eval.json\nRESJSON botpsy_08b {\"model\": \"qvac/BotPsy-0.8B\", \"params\": 752393024, \"arc_challenge_acc\": 0.312, \"arc_challenge_acc_norm\": 0.348, \"arc_easy_acc\": 0.616, \"arc_easy_acc_norm\": 0.58, \"winogrande_acc\": 0.582, \"boolq_acc\": 0.734, \"mmlu_acc\": 0.482, \"hellaswag_acc\": 0.402, \"hellaswag_acc_norm\": 0.482}\nCPU_STAGE_DONE\n/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n[NbConvertApp] Converting notebook __script__.ipynb to html\n[NbConvertApp] Writing 281921 bytes to __results__.html\n"
+}
