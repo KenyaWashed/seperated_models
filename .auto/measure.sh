@@ -9,7 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
 python3 -c "import ast,glob;[ast.parse(open(f).read()) for f in glob.glob('e2d/e2d12b/*.py')]"   # fast syntax pre-check
 KIND=${1:-pipeline}
 SRC=${SRC:-e2d12b-x}   # branch kernel; the frozen benchmark uses e2d12b-x, idea rounds that retrain branches set SRC
-if [ "$KIND" = base ]; then H=base; else H=$(cat e2d/e2d12b/*.py | sha1sum | cut -c1-8); [ "$SRC" != e2d12b-x ] && H=$H-$SRC; fi
+if [ "$KIND" = base ]; then H=base; else H=$(cat e2d/e2d12b/*.py | sha1sum | cut -c1-8); [ "$SRC" != e2d12b-x ] && H=$H-$(echo "$SRC" | sed "s/,e2d12b-/-/g"); fi   # several sources: e2d12b-xfull,e2d12b-xfull-k -> e2d12b-xfull-xfull-k
 SLUG=e2d12b-m-$H; RES=.auto/results/$H.json; mkdir -p .auto/results
 line() { python3 -c "import json;d=json.load(open('$1'));print(f\"score={d['score']:.4f} std={d['std']:.4f} time_s={d['time_s']:.0f}\")"; }
 if [ -f "$RES" ]; then line "$RES"; exit 0; fi

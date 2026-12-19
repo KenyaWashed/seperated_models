@@ -89,3 +89,6 @@ tables in docs/MODEL_CARD.md; raw lines in .auto/results/full_*.json. New light 
 Lesson: light-benchmark rankings with 150-step branches did not predict the full-budget ranking (KnOTS +0.006 light,
 +1.0/+1.6 full; Gram +0.010 light, +0.1/-0.0 full). Rounds that change the merge rule should now be screened on
 full-budget branches (SRC=e2d12b-xfull,e2d12b-xfull-k) rather than e2d12b-x.
+Full-branch light screening (Dec 19 11:10): measure.sh accepts SRC=e2d12b-xfull,e2d12b-xfull-k. Baselines pushed:
+KnOTS pipeline (be5d70ba) and TA (.auto/candidates/00_ta.py, d0939b7b) on the full-budget branches. Rounds R15+
+compare against KnOTS on these branches with the same 2 x std rule.
