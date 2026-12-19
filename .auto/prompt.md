@@ -92,3 +92,9 @@ full-budget branches (SRC=e2d12b-xfull,e2d12b-xfull-k) rather than e2d12b-x.
 Full-branch light screening (Dec 19 11:10): measure.sh accepts SRC=e2d12b-xfull,e2d12b-xfull-k. Baselines pushed:
 KnOTS pipeline (be5d70ba) and TA (.auto/candidates/00_ta.py, d0939b7b) on the full-budget branches. Rounds R15+
 compare against KnOTS on these branches with the same 2 x std rule.
+Light baselines on full-budget branches (Dec 19 12:45): KnOTS 0.8167 +- 0.0100 (boolq .843 arc .883 wg .723);
+TA 0.7989 +- 0.0084 (boolq .820 arc .877 wg .700). The light gap (+0.018) matches the full-protocol gap. Keep bar for
+R15+: score > 0.8367.
+- R15 KnOTS with activation-aware (Wanda-style) TIES trimming, bf71e7bc: pushed 12:50.
+- Ablations (not rounds, explain the KnOTS gain): TA lam 1.0 (abl_ta1, c9ee5a12) = is it only the effective scale of
+  TIES' disjoint mean?; TIES without the KnOTS basis (abl_ties, 2d29de2f) = does the shared SVD basis matter? Pushed 12:50.
