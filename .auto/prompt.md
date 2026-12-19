@@ -54,10 +54,13 @@ step is GPU queue #1 (full-budget branches), then re-test the best rule (KnOTS) 
 
 ## Session 2 (Dec 18; plan = reports/Tổng hợp phương pháp E2D.md; max 10 rounds R11-R20)
 Diagnostics (not rounds): oracle_reading (only the reading branch, lam 1) 0.7267 +- 0.0219 overall; oracle_knowledge
-and oracle_common pending. Per-task numbers come from the RESJSON line the light kernels now print.
+0.7033 +- 0.0120 (boolq .69 arc .86 wg .56); oracle_common 0.7011 +- 0.0227 (boolq .70 arc .84 wg .56). Each
+branch alone barely beats the base (0.6944): the branches are weak, TA (0.7300) already sums most of what they add. Per-task numbers come from the RESJSON line the light kernels now print.
 - R11 E2D-Gram (RegMean on train-split activations, Gram shrunk 0.9 to its diagonal, anchored to TA) 0.7400 +- 0.0067:
   discard (+0.010 < 0.029 bar), but the best light score so far and the lowest seed std.
-- R12 LoRI-D branches (frozen A) + TA: branches trained (e2d12b-x-lori); measure waits for a CPU slot.
-- R13 layer-wise learned coefficients (AdaMerging supervised, 48 scalars on train-split items) df77bcc7: waits for a CPU slot.
-Full budget: e2d12b-xfull reading/common done, knowledge crashed (transient); retrain e2d12b-xfull-k waits for the
-Kaggle weekly GPU quota, then push e2d12b-f-ta05full with --src e2d12b-xfull,e2d12b-xfull-k.
+- R12 LoRI-D branches (frozen A) + TA: branches trained (e2d12b-x-lori); measure pushed Dec 19 00:45.
+- R13 layer-wise learned coefficients (AdaMerging supervised, 48 scalars on train-split items) df77bcc7: pushed Dec 19 00:45.
+Full budget: e2d12b-xfull reading/common done, knowledge crashed (transient); retrain e2d12b-xfull-k pushed Dec 19 00:45;
+when complete, push e2d12b-f-ta05full with --src e2d12b-xfull,e2d12b-xfull-k.
+Full eval of LFM2-1.2B (base, .auto/results/full_lfm2base.json) visible: ARC-C 48.2 ARC-E 78.8 WG 58.4 BoolQ 64.4
+MMLU 57.2 HS 42.2 (acc); hidden: 54.0 80.0 57.6 64.6 52.6 38.6.

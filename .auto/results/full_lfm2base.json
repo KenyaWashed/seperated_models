@@ -1,0 +1,28 @@
+{
+ "visible": {
+  "model": "LiquidAI/LFM2-1.2B",
+  "params": 1170340608,
+  "arc_challenge_acc": 0.482,
+  "arc_challenge_acc_norm": 0.53,
+  "arc_easy_acc": 0.788,
+  "arc_easy_acc_norm": 0.782,
+  "winogrande_acc": 0.584,
+  "boolq_acc": 0.644,
+  "mmlu_acc": 0.572,
+  "hellaswag_acc": 0.422,
+  "hellaswag_acc_norm": 0.496
+ },
+ "hidden": {
+  "model": "LiquidAI/LFM2-1.2B",
+  "params": 1170340608,
+  "arc_challenge_acc": 0.54,
+  "arc_challenge_acc_norm": 0.566,
+  "arc_easy_acc": 0.8,
+  "arc_easy_acc_norm": 0.786,
+  "winogrande_acc": 0.576,
+  "boolq_acc": 0.646,
+  "mmlu_acc": 0.526,
+  "hellaswag_acc": 0.386,
+  "hellaswag_acc_norm": 0.514
+ }
+}
