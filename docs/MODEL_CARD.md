@@ -51,6 +51,11 @@ branch has the log). On that light benchmark none beat task arithmetic beyond se
 re-run with full-budget branches on the full protocol below; KnOTS-TIES was the only rule that beat task arithmetic on
 both splits.
 
+Ablation (light benchmark on the full-budget branches, 3 seeds x 100 items of BoolQ / ARC-Easy / WinoGrande):
+KnOTS-TIES 0.8167 +- 0.0100; TIES without the shared basis 0.8100 +- 0.0208; task arithmetic lam 0.5 0.7989 +- 0.0084;
+task arithmetic lam 1.0 0.7844 +- 0.0184. Most of the gain comes from resolving sign conflicts and trimming (TIES); the
+gain is not a change of scale; the shared SVD basis adds a little that is within noise at this sample size.
+
 ## Results (full protocol, Kaggle CPU)
 
 Zero-shot log-likelihood accuracy (%), 500 items per task per split: visible = items 0-499, hidden = items 500-999

@@ -98,3 +98,11 @@ R15+: score > 0.8367.
 - R15 KnOTS with activation-aware (Wanda-style) TIES trimming, bf71e7bc: pushed 12:50.
 - Ablations (not rounds, explain the KnOTS gain): TA lam 1.0 (abl_ta1, c9ee5a12) = is it only the effective scale of
   TIES' disjoint mean?; TIES without the KnOTS basis (abl_ties, 2d29de2f) = does the shared SVD basis matter? Pushed 12:50.
+Results (Dec 19 14:45, light on full-budget branches):
+- R15 activation-aware KnOTS trimming 0.8133 +- 0.0120 (boolq .833 arc .880 wg .727): discard (= KnOTS; the base
+  model's input statistics do not change which aligned coefficients matter).
+- Ablation TA lam 1.0: 0.7844 +- 0.0184 (boolq .833 arc .853 wg .667), below TA lam 0.5 (0.7989): the KnOTS gain is
+  not a scale effect.
+- Ablation TIES without the KnOTS basis: 0.8100 +- 0.0208 (boolq .813 arc .877 wg .740): most of the gain over TA
+  (+0.011 of +0.018) comes from TIES itself (trim, sign election, disjoint mean); the shared SVD basis adds +0.007,
+  within noise. A full-protocol run of plain TIES would settle whether the basis matters.
