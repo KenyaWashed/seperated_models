@@ -58,9 +58,19 @@ Diagnostics (not rounds): oracle_reading (only the reading branch, lam 1) 0.7267
 branch alone barely beats the base (0.6944): the branches are weak, TA (0.7300) already sums most of what they add. Per-task numbers come from the RESJSON line the light kernels now print.
 - R11 E2D-Gram (RegMean on train-split activations, Gram shrunk 0.9 to its diagonal, anchored to TA) 0.7400 +- 0.0067:
   discard (+0.010 < 0.029 bar), but the best light score so far and the lowest seed std.
-- R12 LoRI-D branches (frozen A) + TA: branches trained (e2d12b-x-lori); measure pushed Dec 19 00:45.
-- R13 layer-wise learned coefficients (AdaMerging supervised, 48 scalars on train-split items) df77bcc7: pushed Dec 19 00:45.
-Full budget: e2d12b-xfull reading/common done, knowledge crashed (transient); retrain e2d12b-xfull-k pushed Dec 19 00:45;
-when complete, push e2d12b-f-ta05full with --src e2d12b-xfull,e2d12b-xfull-k.
+- R12 LoRI-D branches (frozen A) + TA 0.7222 +- 0.0164: discard (frozen A costs capacity at 150 steps; the branches
+  barely interfere, so less interference buys nothing).
+- R13 layer-wise learned coefficients (AdaMerging supervised, 3x17 scalars on 120 train-split items) 0.7389 +- 0.0135:
+  discard (+0.009). Learned lambdas rise above 0.5 (branch means 0.73 / 0.81 / 0.64); reading is high in layers 0-9
+  and ~0.5 in 10-15, knowledge high in 0-2 and 9-14, common ~0.6 everywhere. LAMBDA rows (reading, knowledge, common;
+  layers 0-15, then non-layer keys):
+  [0.792,0.801,0.781,0.696,0.867,0.93,0.88,1.015,1.051,0.786,0.59,0.486,0.545,0.583,0.54,0.625,0.5]
+  [1.033,1.101,0.912,0.809,0.643,0.679,0.65,0.71,0.742,0.973,1.021,0.751,0.866,0.792,1.001,0.581,0.5]
+  [0.764,0.463,0.571,0.513,0.627,0.653,0.717,0.671,0.55,0.756,0.63,0.6,0.578,0.677,0.936,0.692,0.5]
+Pattern after R11-R13: the two rules that use data (E2D-Gram, learned coefficients) give the only consistent gains
+(+0.009 / +0.010, lowest std), but no light result clears the bar with 150-step branches. Next: full-budget tests.
+Full budget: e2d12b-xfull reading/common done, knowledge crashed (transient); retrain e2d12b-xfull-k done (train acc 0.755); e2d12b-f-ta05full (TA) pushed Dec 19 02:40, plus full-budget
+full evals of the best rules: e2d12b-f-gramfull (R11), e2d12b-f-adamfull (R13), e2d12b-f-knotsfull (R9, GPU queue #2 run
+on CPU). Compare with .auto/results/full_lfm2base.json; a rule that beats TA on both splits is the E2D-1.2B method.
 Full eval of LFM2-1.2B (base, .auto/results/full_lfm2base.json) visible: ARC-C 48.2 ARC-E 78.8 WG 58.4 BoolQ 64.4
 MMLU 57.2 HS 42.2 (acc); hidden: 54.0 80.0 57.6 64.6 52.6 38.6.
