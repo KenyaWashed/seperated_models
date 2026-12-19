@@ -110,3 +110,16 @@ Headroom check (pushed 14:55): oracle_reading / oracle_knowledge / oracle_common
 (SRC=e2d12b-xfull,e2d12b-xfull-k). If the per-task oracle clearly beats KnOTS on its own task, the next step is
 verified multi-teacher distillation into the KnOTS model (GPU queue #3 reworked); if not, merging has reached the
 branches' ceiling and the lever is the branches (OSRM init, more data).
+Headroom result (Dec 19 16:35, light, full-budget branches; each branch alone at lam 1):
+| task | own branch alone | KnOTS | gap |
+|---|---|---|---|
+| boolq (reading) | .873 | .843 | +3.0 |
+| arc_easy (knowledge) | .880 | .883 | -0.3 (merge transfers positively) |
+| winogrande (common) | .740 | .723 | +1.7 |
+| mean | .831 | .8167 | +1.4 |
+Overall single-branch scores: reading 0.7800 +- 0.0033, knowledge 0.7411 +- 0.0184, common 0.7767 +- 0.0233.
+Conclusion: KnOTS already recovers all but 1.4 points of the per-task ceiling; the ceiling (0.831) is below the keep
+bar (0.8367), so no merge rule or distillation into the merge can pass it on these branches. Remaining levers are
+branch-side (stronger branches, especially knowledge: train acc 0.755, its ARC accuracy equals the merge's).
+SESSION 2 PAUSED after R15 (5 of 10 rounds): no candidate left with an estimated keep chance >= 0.5; GPU options
+queued in .auto/gpu_queue.md for the user's decision.
