@@ -106,3 +106,7 @@ Results (Dec 19 14:45, light on full-budget branches):
 - Ablation TIES without the KnOTS basis: 0.8100 +- 0.0208 (boolq .813 arc .877 wg .740): most of the gain over TA
   (+0.011 of +0.018) comes from TIES itself (trim, sign election, disjoint mean); the shared SVD basis adds +0.007,
   within noise. A full-protocol run of plain TIES would settle whether the basis matters.
+Headroom check (pushed 14:55): oracle_reading / oracle_knowledge / oracle_common on the full-budget branches
+(SRC=e2d12b-xfull,e2d12b-xfull-k). If the per-task oracle clearly beats KnOTS on its own task, the next step is
+verified multi-teacher distillation into the KnOTS model (GPU queue #3 reworked); if not, merging has reached the
+branches' ceiling and the lever is the branches (OSRM init, more data).
