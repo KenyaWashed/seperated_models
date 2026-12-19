@@ -36,30 +36,51 @@ been uploaded to Hugging Face.
 
 ## Method (current E2D-1.2B pipeline)
 
-1. **Branches.** Three LoRA adapters (rank 16, all linear layers) trained separately from LFM2-1.2B on the training
-   splits of three task groups: reading (BoolQ), knowledge (ARC, OpenBookQA, SciQ, MMLU auxiliary train) and
-   commonsense (WinoGrande, HellaSwag). Loss: multiple-choice cross-entropy over option log-likelihoods.
+1. **Branches.** Three LoRA adapters (rank 64, all linear layers; 1500 steps, batch 8) trained separately from
+   LFM2-1.2B on the training splits of three task groups: reading (BoolQ), knowledge (ARC, OpenBookQA, SciQ, MMLU
+   auxiliary train) and commonsense (WinoGrande, HellaSwag). Loss: multiple-choice cross-entropy over option
+   log-likelihoods.
 2. **Task vectors.** Each adapter gives tau_i = (alpha/r) B_i A_i on every adapted matrix.
-3. **Composition.** Task arithmetic: W = W_base + 0.5 * sum_i tau_i. The result has exactly the base's parameter count.
+3. **Composition: KnOTS-TIES** (arXiv 2410.19735). For each matrix, the SVD of the concatenated updates
+   [tau_1 ... tau_k] = U S [V_1^T ... V_k^T] puts all branches in one shared basis U; the per-branch coefficients
+   S V_i^T are merged with TIES (trim the smallest 20%, elect signs, average the agreeing entries); W = W_base + U @ merged.
+   The result has exactly the base's parameter count (1,170,340,608).
 
-Ten alternative composition rules were tested in an autoresearch session (DARE, Model Breadcrumbs, Consensus/TALL,
-Model Stock, PCB, Iso-C, ensemble distillation, orthogonality-adjusted task arithmetic, KnOTS, B-space calibration);
-see `.auto/` on the branch for the log and reasons. None beat task arithmetic by more than the seed noise; the best,
-KnOTS (arXiv 2410.19735), scored 0.7356 +- 0.0102 against 0.7300 +- 0.0145 and is queued for a full-budget check.
+Thirteen composition rules were tested with weak (150-step) branches in two autoresearch sessions (`.auto/` on the
+branch has the log). On that light benchmark none beat task arithmetic beyond seed noise. The four best were then
+re-run with full-budget branches on the full protocol below; KnOTS-TIES was the only rule that beat task arithmetic on
+both splits.
 
-## Results (light benchmark, Kaggle CPU)
+## Results (full protocol, Kaggle CPU)
 
-BoolQ (validation 2000-3269), ARC-Easy (validation), WinoGrande (validation 1000-1266); 100 items per task per seed,
-three seeds; zero-shot log-likelihood. Light branches: 150 training steps each.
+Zero-shot log-likelihood accuracy (%), 500 items per task per split: visible = items 0-499, hidden = items 500-999
+(MMLU: 500 random questions per split). ARC-C, ARC-E and HellaSwag report acc (not acc_norm).
 
-| Model | Score (mean +- std over seeds) |
-|---|---|
-| LFM2-1.2B (base) | 0.6944 +- 0.0084 |
-| **E2D-1.2B (light branches)** | **0.7300 +- 0.0145** |
+**Visible split**
 
-Full-budget numbers for this base are not available yet. The closest full-budget result in the research log uses
-LFM2.5-1.2B-Base: 67.1 / 87.8 / 68.0 / 84.5 / 57.9 / 57.0 on ARC-C / ARC-E / WinoGrande / BoolQ / MMLU / HellaSwag
-(pooled over up to 2,000 items per task).
+| Model | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | Mean |
+|---|---|---|---|---|---|---|---|
+| LFM2-1.2B (base) | 48.2 | 78.8 | 58.4 | 64.4 | 57.2 | 42.2 | 58.20 |
+| Task arithmetic (lam 0.5) | 65.6 | 87.4 | 69.4 | 82.2 | 54.0 | 53.0 | 68.60 |
+| E2D-Gram (RegMean anchored to TA) | 67.0 | 88.4 | 68.0 | 83.8 | 52.0 | 53.2 | 68.73 |
+| Learned layer coefficients (AdaMerging) | 61.8 | 86.2 | 67.8 | 84.8 | 54.0 | 54.0 | 68.10 |
+| **E2D-1.2B (KnOTS-TIES)** | **68.6** | 87.2 | 68.0 | 83.2 | 52.6 | **58.2** | **69.63** |
+
+**Hidden split**
+
+| Model | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | Mean |
+|---|---|---|---|---|---|---|---|
+| LFM2-1.2B (base) | 54.0 | 80.0 | 57.6 | 64.6 | 52.6 | 38.6 | 57.90 |
+| Task arithmetic (lam 0.5) | 67.2 | 87.2 | 67.4 | 84.2 | 52.0 | 51.2 | 68.20 |
+| E2D-Gram (RegMean anchored to TA) | 68.2 | 85.6 | 66.4 | 86.0 | 51.8 | 51.0 | 68.17 |
+| Learned layer coefficients (AdaMerging) | 64.0 | 87.0 | 66.0 | 85.0 | 53.0 | 53.0 | 68.00 |
+| **E2D-1.2B (KnOTS-TIES)** | 67.8 | 86.6 | 67.2 | 84.8 | 53.2 | **59.4** | **69.83** |
+
+E2D-1.2B gains +11.4 (visible) and +11.9 (hidden) mean points over the base, and +1.0 / +1.6 over task arithmetic;
+most of the gain over task arithmetic is HellaSwag (+5.2 / +8.2). MMLU stays at or slightly below the base.
+
+Light benchmark (weak 150-step branches; BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): base
+0.6944 +- 0.0084, task arithmetic 0.7300 +- 0.0145, KnOTS-TIES 0.7356 +- 0.0102.
 
 ## Requirements and usage
 
@@ -68,14 +89,15 @@ pip install torch "transformers>=5.24" datasets peft
 git clone -b autoresearch/e2d-1.2b https://github.com/KenyaWashed/seperated_models && cd seperated_models
 # train the three branches (GPU), adapters only
 for g in reading knowledge common; do
-  python scripts/gpu/task_sft.py --base LiquidAI/LFM2-1.2B --group $g --steps 150 --bs 4 --lora 16 --save_adapter --out out/adapter_$g
+  python scripts/gpu/task_sft.py --base LiquidAI/LFM2-1.2B --group $g --steps 1500 --bs 8 --lora 64 --save_adapter --out out/adapter_$g
 done
-# compose and score on the light benchmark
+# compose with KnOTS-TIES (e2d/e2d12b/pipeline.py) and score on the light benchmark
 python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B --adapters out/adapter_reading,out/adapter_knowledge,out/adapter_common --out res.json
 ```
 
 ## Limitations
 
 - The branches were trained on the training splits of the evaluated benchmarks.
-- Light benchmark only (300 items per task across seeds); differences under about 0.03 are within noise.
+- 500 items per task per split; a single-task difference under about 4 points is within noise (the mean over six
+  tasks is tighter). One training seed per branch.
 - Multiple-choice scoring only; generation quality, safety and instruction following were not evaluated.

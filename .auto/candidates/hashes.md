@@ -18,3 +18,4 @@
 | oracle_knowledge | adf9275e |
 | oracle_common | 0198c3a4 |
 | 13 adamerge | df77bcc7 |
+| E2D-1.2B pipeline (KnOTS, kept) | be5d70ba |

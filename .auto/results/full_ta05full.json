@@ -1,0 +1,28 @@
+{
+ "visible": {
+  "model": "/kaggle/working/merged",
+  "params": 1170340608,
+  "arc_challenge_acc": 0.656,
+  "arc_challenge_acc_norm": 0.672,
+  "arc_easy_acc": 0.874,
+  "arc_easy_acc_norm": 0.896,
+  "winogrande_acc": 0.694,
+  "boolq_acc": 0.822,
+  "mmlu_acc": 0.54,
+  "hellaswag_acc": 0.53,
+  "hellaswag_acc_norm": 0.606
+ },
+ "hidden": {
+  "model": "/kaggle/working/merged",
+  "params": 1170340608,
+  "arc_challenge_acc": 0.672,
+  "arc_challenge_acc_norm": 0.682,
+  "arc_easy_acc": 0.872,
+  "arc_easy_acc_norm": 0.866,
+  "winogrande_acc": 0.674,
+  "boolq_acc": 0.842,
+  "mmlu_acc": 0.52,
+  "hellaswag_acc": 0.512,
+  "hellaswag_acc_norm": 0.584
+ }
+}

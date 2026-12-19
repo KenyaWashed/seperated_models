@@ -74,3 +74,18 @@ full evals of the best rules: e2d12b-f-gramfull (R11), e2d12b-f-adamfull (R13), 
 on CPU). Compare with .auto/results/full_lfm2base.json; a rule that beats TA on both splits is the E2D-1.2B method.
 Full eval of LFM2-1.2B (base, .auto/results/full_lfm2base.json) visible: ARC-C 48.2 ARC-E 78.8 WG 58.4 BoolQ 64.4
 MMLU 57.2 HS 42.2 (acc); hidden: 54.0 80.0 57.6 64.6 52.6 38.6.
+
+### Full-budget results (Dec 19; full protocol, 500 items per task per split; acc %)
+| Rule | visible mean | hidden mean | note |
+|---|---|---|---|
+| LFM2-1.2B base | 58.20 | 57.90 | |
+| TA lam 0.5 | 68.60 | 68.20 | |
+| E2D-Gram (R11) | 68.73 | 68.17 | = TA |
+| Learned coefficients (R13) | 68.10 | 68.00 | ARC-C -3.8 / -3.2 vs TA |
+| KnOTS-TIES (R9) | 69.63 | 69.83 | +1.0 / +1.6 vs TA, mostly HellaSwag (+5.2 / +8.2) |
+KEEP (R14 entry in the log): KnOTS-TIES becomes the E2D-1.2B method (e2d/e2d12b/pipeline.py, docs/MODEL_CARD.md). Per-task
+tables in docs/MODEL_CARD.md; raw lines in .auto/results/full_*.json. New light baseline for later rounds: KnOTS
+0.7356 +- 0.0102 (926dd061); full-protocol baseline: 69.63 / 69.83.
+Lesson: light-benchmark rankings with 150-step branches did not predict the full-budget ranking (KnOTS +0.006 light,
++1.0/+1.6 full; Gram +0.010 light, +0.1/-0.0 full). Rounds that change the merge rule should now be screened on
+full-budget branches (SRC=e2d12b-xfull,e2d12b-xfull-k) rather than e2d12b-x.

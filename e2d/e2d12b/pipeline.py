@@ -5,13 +5,15 @@ gives a task vector tau_i = scale * B_i @ A_i on every adapted Linear. `merge()`
 into dense weights; it is the part each autoresearch round changes. Everything works per weight matrix, so memory
 stays at one base model plus one matrix per branch.
 
-Current method (baseline 2 = the E2D pipeline of the research log): task arithmetic,
-    W = W_base + lam * sum_i tau_i,  lam = 0.5."""
+Current method (E2D-1.2B, kept Dec 19 on full-budget evidence): KnOTS-TIES (arXiv 2410.19735). Per matrix, the
+branches' updates get one shared basis from the SVD of their concatenation [tau_1 ... tau_k] = U S [V_1^T ... V_k^T];
+the per-branch coefficients S V_i^T are merged with TIES (trim 20%, sign election, disjoint mean); W + U @ merged."""
 import json, os, re
 import torch
 
-METHOD = "task_arithmetic"
-LAM = 0.5
+METHOD = "knots_ties"
+LAM = 1.0
+TRIM = 0.2
 
 
 def load_branch(adapter_dir):
@@ -33,9 +35,24 @@ def tau(branch, key):
     return s * (B @ A)
 
 
-def merge(W, taus, key):
-    """W: base weight (float32), taus: list of task vectors for this key (one per branch that adapted it)."""
-    return W + LAM * sum(taus)
+def _ties(cs):
+    """TIES on aligned coefficients: trim to the top TRIM fraction per task, elect sign by mass, disjoint mean."""
+    out = []
+    for c in cs:
+        a = c.abs(); thr = a.flatten().kthvalue(max(1, int((1 - TRIM) * a.numel()))).values; out.append(c * (a >= thr))
+    T = torch.stack(out); sign = torch.sign(T.sum(0)); agree = (torch.sign(T) == sign) & (T != 0)
+    return (T * agree).sum(0) / agree.sum(0).clamp(min=1)
+
+
+def merge(W, taus, key, _branches=None):
+    """KnOTS (arXiv 2410.19735): put the branches' updates in one shared basis via the SVD of their concatenation
+    [tau_1 ... tau_k] = U S [V_1^T ... V_k^T]; merge the per-branch coefficients S V_i^T with TIES; W + LAM * U @ merged."""
+    if len(taus) == 1 or W.dim() != 2: return W + 0.5 * sum(taus)
+    M = torch.cat(taus, dim=1)                       # out x (k * in)
+    U, S, Vh = torch.linalg.svd(M, full_matrices=False)
+    r = int((S > S[0] * 1e-6).sum()); U, S, Vh = U[:, :r], S[:r], Vh[:r]
+    n = W.shape[1]; coef = [(S[:, None] * Vh[:, i * n:(i + 1) * n]) for i in range(len(taus))]
+    return W + LAM * U @ _ties(coef)
 
 
 @torch.no_grad()
