@@ -4,7 +4,7 @@
 The measure kernel embeds the CURRENT e2d/e2d12b/*.py (so an uncommitted candidate is measured exactly as written) and
 reads the three expert adapters through kernel_sources. Username comes from ~/.kaggle/kaggle.json (never committed)."""
 import argparse, base64, glob, json, os
-p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure"]); p.add_argument("--hash", default="")
+p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure", "distill"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
 p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common")
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
@@ -37,6 +37,21 @@ p1 = subprocess.Popen({S("knowledge", 1) if "knowledge" in GS else "true"!r}, sh
 p0.wait(); p1.wait()
 for g in {GS!r}: print("EXPERT_DONE", g, os.path.exists(f"/kaggle/working/adapter_{{g}}/adapter_config.json"), flush=True)
 ''', [], gpu=True)
+elif a.mode == "distill":  # rounds 16-17: KnOTS merge (CPU), then two distillation variants in parallel, one per T4
+    D = lambda kind, gpu, extra: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/distill_merge.py --base {a.base} --student /kaggle/tmp/knots --adapters {{AD}} --steps {a.steps} --bs {a.bs} {extra} --hours 3.5 --out /kaggle/working/adapter_distill_{kind} > /kaggle/working/distill_{kind}.log 2>&1; tail -n 15 /kaggle/working/distill_{kind}.log"
+    write(a.slug, HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
+os.chdir("/kaggle/tmp_e2d"); sys.path.insert(0, ".")
+AD = ",".join(os.path.dirname(glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True)[0]) for g in {GROUPS!r})
+print("adapters", AD, flush=True)
+import torch
+from e2d.e2d12b.pipeline import build, METHOD
+from transformers import AutoTokenizer
+mm = build("{a.base}", AD.split(",")); mm.half().save_pretrained("/kaggle/tmp/knots"); AutoTokenizer.from_pretrained("{a.base}").save_pretrained("/kaggle/tmp/knots"); del mm
+print("student built", METHOD, flush=True)
+p0 = subprocess.Popen(f{D("out", 0, "")!r}, shell=True); p1 = subprocess.Popen(f{D("depth", 1, "--depth 4,8,12")!r}, shell=True)
+p0.wait(); p1.wait()
+for k in ("out", "depth"): print("DISTILL_DONE", k, os.path.exists(f"/kaggle/working/adapter_distill_{{k}}/adapter_config.json"), flush=True)
+''', a.src.split(","), gpu=True)
 elif a.mode == "experts_cpu":
     for g in GROUPS:
         write(f"e2d12b-x-{g}", HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
