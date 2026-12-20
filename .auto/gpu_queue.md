@@ -38,3 +38,4 @@ Week total if all run: ~1.2 used + ~7.7 = ~8.9 of the 12 h cap.
 | 2026-12-20 04:20 | e2d12b-xk3k (result) | | done: knowledge 3000 steps, train acc 0.8725 (1500-step branch: 0.755); R19 light measure pushed (SRC=e2d12b-xfull,e2d12b-xk3k) | ~2.4 used |
 | 2026-12-20 04:20 | e2d12b-xosrm v2 | | v1 failed: cusolver eigh did not converge on the covariances (all three branches); fixed with CPU float64 eigh + 1e-6 ridge; re-pushed | ~0.3 used by v1 |
 | 2026-12-20 04:20 | e2d12b-dist v2 | | re-pushed with the memory fix | |
+| 2026-12-20 05:55 | e2d12b-dist v2 (result) | | done: both variants 600 steps x 8 verified items in ~19 min on one T4 each; verified fraction ~0.86; final option KL ~0.03, token KL ~0.05, Depth-MOPD hidden MSE (normalised) ~0.03; R16/R17 light measures pushed | ~0.4 used |
