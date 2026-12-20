@@ -60,11 +60,14 @@ def batch(pairs):
 
 
 def scores(model, x, am, spans, hidden):
+    """option scores; lm_head only at the continuation positions (full-vocab logits for every position do not fit)."""
+    base = model.get_base_model() if hasattr(model, "get_base_model") else model
     with torch.autocast("cuda", dtype=torch.float16, enabled=GPU):
-        o = model(input_ids=x, attention_mask=am, output_hidden_states=hidden)
-    lp_all = F.log_softmax(o.logits.float(), -1); s, pos_lp = [], []
-    for j, (lc, le) in enumerate(spans):
-        lp = lp_all[j, lc - 1:lc + le - 1]; s.append(lp.gather(-1, x[j, lc:lc + le, None]).sum()); pos_lp.append(lp)
+        o = base.model(input_ids=x, attention_mask=am, output_hidden_states=hidden)
+        h = o.last_hidden_state; s, pos_lp = [], []
+        for j, (lc, le) in enumerate(spans):
+            lp = F.log_softmax(base.lm_head(h[j, lc - 1:lc + le - 1]).float(), -1)
+            s.append(lp.gather(-1, x[j, lc:lc + le, None]).sum()); pos_lp.append(lp)
     return torch.stack(s), pos_lp, (o.hidden_states if hidden else None)
 
 

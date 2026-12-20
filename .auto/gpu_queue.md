@@ -32,5 +32,6 @@ Run order:
 |---|---|---|---|---|
 | 2026-12-20 | e2d12b-xk3k | task_sft.py --group knowledge --steps 3000 --bs 8 --lora 64 --save_adapter (queue #5) | R19: KnOTS with SRC=e2d12b-xfull,e2d12b-xk3k | ~2.5 |
 | 2026-12-20 | e2d12b-dist | build KnOTS of the full-budget branches; GPU0: distill_merge.py (verified multi-teacher, output KL + 0.1 token KL, 600 steps x 8 items, LoRA r16); GPU1: same + Depth-MOPD hidden-state MSE at layers 4,8,12 (arXiv 2612.28238) | R16 (16_vmtd_out), R17 (17_depth_mopd): light measure with SRC=e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist | ~2-3.5 |
-| waiting (2 GPU sessions max) | e2d12b-xosrm | task_sft.py --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --osrm 96 --save_adapter (queue #6) | R18: KnOTS with SRC=e2d12b-xosrm | ~1.7 |
+| 2026-12-20 02:50 | e2d12b-xosrm | task_sft.py --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --osrm 96 --save_adapter (queue #6) | R18: KnOTS with SRC=e2d12b-xosrm | ~1.7 |
 Week total if all run: ~1.2 used + ~7.7 = ~8.9 of the 12 h cap.
+| 2026-12-20 | e2d12b-dist (v1 result) | | OOM on both T4s right after the KnOTS student was built: full-vocab fp32 logits for every position. Fixed (lm_head only at continuation positions, as in task_sft); re-push when a GPU slot frees | ~0.2 used |
