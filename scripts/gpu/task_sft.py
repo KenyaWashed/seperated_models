@@ -20,6 +20,7 @@ p.add_argument("--optim", default="adamw", choices=["adamw", "adafactor"], help=
 p.add_argument("--seed", type=int, default=0, help="data order + init seed (different seeds -> soup of same-task experts)")
 p.add_argument("--lora", type=int, default=0, help="LoRA rank on all linear layers (memory-light; merged into full weights at save)")
 p.add_argument("--lori", action="store_true", help="with --lora: LoRI-D (arXiv 2504.07448), keep A frozen at its random init, train only B")
+p.add_argument("--osrm", type=int, default=0, help="with --lora: OSRM-style init (arXiv 2505.22934): each LoRA A starts in the r least-used input directions of the OTHER branches' tasks (smallest eigenvectors of their input covariance over N items per task)")
 p.add_argument("--save_adapter", action="store_true", help="with --lora: save only the LoRA adapter (small; E2D-1.2B merges adapters)")
 p.add_argument("--holdout", type=int, default=0, help="hold out the last N TRAIN examples per task; evaluate MC accuracy on them every --eval_every steps and save the BEST step (fights the overfit seen in x_reading2)")
 p.add_argument("--eval_every", type=int, default=250)
@@ -41,7 +42,36 @@ PM = None
 if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below already uses them
     from peft import LoraConfig, get_peft_model
     m.enable_input_require_grads()
+    COV = {}
+    if a.osrm:  # input covariance of every Linear on the other branches' train inputs (base model, before LoRA)
+        others = [g for g in ("reading", "knowledge", "common") if g != a.group]; hs, cnt = [], [0]
+        def _hook(name):
+            def f(mod, inp, out):
+                x = inp[0].reshape(-1, inp[0].shape[-1]).float(); COV[name] = COV.get(name, 0) + x.t() @ x
+            return f
+        for n_, mod in m.named_modules():
+            if isinstance(mod, torch.nn.Linear) and not n_.endswith("lm_head"): hs.append(mod.register_forward_hook(_hook(n_)))
+        with torch.no_grad():
+            for g in others:
+                itg = mixture(group_names(g), seed=a.seed + 7)
+                for _ in range(a.osrm):
+                    _, ex = next(itg); pairs, _g = as_pairs(ex)
+                    ids = tok(pairs[0][0] + pairs[0][1])["input_ids"][-256:]
+                    with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"): m(input_ids=torch.tensor([ids], device=dev))
+        for h in hs: h.remove()
+        print("osrm covariances", len(COV), "others", others, flush=True)
     PM = get_peft_model(m, LoraConfig(r=a.lora, lora_alpha=2 * a.lora, lora_dropout=0.0, target_modules="all-linear", exclude_modules=["lm_head"]))
+    if a.osrm:
+        done = 0
+        for n_, mod in PM.named_modules():
+            if hasattr(mod, "lora_A") and "default" in getattr(mod, "lora_A", {}):
+                key = n_.replace("base_model.model.", "", 1)
+                if key not in COV: continue
+                with torch.no_grad():
+                    ev, V = torch.linalg.eigh(COV.pop(key).double()); A = mod.lora_A["default"].weight
+                    Vr = V[:, :A.shape[0]].t().to(A.dtype); A.copy_(Vr * (A.norm() / Vr.norm()))
+                done += 1
+        print("osrm init of", done, "LoRA A matrices", flush=True); COV.clear()
     lr = a.lr if a.lr != 1e-5 else 1e-4
     if a.lori:
         for n_, q in m.named_parameters():
