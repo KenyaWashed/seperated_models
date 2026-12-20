@@ -139,3 +139,31 @@ Results Dec 20 07:30:
 - R18 OSRM-initialised branches: crash (loss NaN in all three branches by step 1500; onset unknown because only the log
   tail is readable). Needs a short GPU debug run (log every 10 steps, fp32 LoRA forward) before any retry.
 - R16 / R17 (distillation, Depth-MOPD): light measures running.
+- R16 verified multi-teacher distillation (output) 0.8111 +- 0.0158 (boolq .833 arc .883 wg .717): discard.
+- R17 Depth-MOPD (output + hidden states at layers 4/8/12) 0.8200 +- 0.0186 (boolq .853 arc .890 wg .717): discard
+  (+0.003 over KnOTS, +0.009 over output-only; within noise, below the 1-std bar for a full eval).
+
+## SESSION 2 FINAL SUMMARY (Dec 20; R11-R19 run, R20 not run: no idea left with a clear expected gain)
+Light benchmark (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items). R11-R13 on 150-step branches
+(TA 0.7300), R15-R19 on full-budget branches (KnOTS 0.8167, TA 0.7989).
+| Round | Idea | Score | Status |
+|---|---|---|---|
+| R11 | E2D-Gram (RegMean anchored to TA) | 0.7400 +- 0.0067 | discard (full protocol = TA) |
+| R12 | LoRI-D branches (frozen A) | 0.7222 +- 0.0164 | discard |
+| R13 | learned layer coefficients (AdaMerging) | 0.7389 +- 0.0135 | discard (full protocol < TA) |
+| R14 | KnOTS-TIES (full-budget evidence) | full 69.63 / 69.83 vs TA 68.60 / 68.20 | KEEP: the E2D-1.2B method |
+| R15 | KnOTS + activation-aware trimming | 0.8133 +- 0.0120 | discard |
+| R16 | verified multi-teacher distillation | 0.8111 +- 0.0158 | discard |
+| R17 | Depth-MOPD distillation | 0.8200 +- 0.0186 | discard (best light, within noise) |
+| R18 | OSRM-initialised branches | NaN | crash |
+| R19 | stronger knowledge branch (3000 steps) | 0.8100 +- 0.0145 | discard |
+What we learned:
+1. Light rankings on weak (150-step) branches did not predict full-budget rankings; screen on full-budget branches.
+2. KnOTS-TIES beats task arithmetic by +1.0 / +1.6 mean points (full protocol); the ablations put most of the gain on
+   TIES sign/trim conflict resolution, not on scale.
+3. KnOTS recovers all but 1.4 light points of the per-task single-branch ceiling (0.831); that ceiling is below the
+   2-std keep bar, so further merge or distillation rounds cannot pass the bar with these branches.
+4. Distilling intermediate layers (Depth-MOPD) beats output-only distillation at equal steps (+0.009, BoolQ +2.0),
+   in line with arXiv 2612.28238, but neither clears KnOTS beyond noise at 600 steps.
+5. Making one branch stronger (knowledge, 3000 steps) raises its task and costs another (BoolQ): interference grows.
+GPU used this week: ~6.5 h of 12.

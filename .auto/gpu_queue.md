@@ -41,3 +41,11 @@ Week total if all run: ~1.2 used + ~7.7 = ~8.9 of the 12 h cap.
 | 2026-12-20 05:55 | e2d12b-dist v2 (result) | | done: both variants 600 steps x 8 verified items in ~19 min on one T4 each; verified fraction ~0.86; final option KL ~0.03, token KL ~0.05, Depth-MOPD hidden MSE (normalised) ~0.03; R16/R17 light measures pushed | ~0.4 used |
 | 2026-12-20 07:30 | e2d12b-xosrm v2 (result) | | trained all 1500 steps but loss NaN in all three branches (train acc 0.23-0.38); R18 logged as crash; not retried | ~1.6 used |
 Week total so far: ~6.1 GPU h of 12.
+
+## Order for the next session (after session 2)
+| Order | Idea | Why | GPU h |
+|---|---|---|---|
+| 1 | Depth-MOPD at a real budget: 2000 steps, layers 2/4/6/8/10/12/14, plus KL; then full-protocol eval | best light result of session 2 (0.8200); beats output-only distillation at equal steps | ~1.5 |
+| 2 | Joint KnOTS + distillation from teachers whose own score beats the merge per task only (BoolQ, WinoGrande) | ARC already gains from the merge; distilling it costs | ~1 |
+| 3 | OSRM debug: one branch, 100 steps, log every 10 steps, LoRA forward in fp32 | find where the NaN starts before any full retry | ~0.3 |
+| 4 | Multi-task LoRA control (one adapter on all three task groups, same total steps) | needed to show E2D composition beats plain joint training at equal compute | ~2.5 |

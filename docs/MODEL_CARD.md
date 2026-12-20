@@ -56,6 +56,12 @@ KnOTS-TIES 0.8167 +- 0.0100; TIES without the shared basis 0.8100 +- 0.0208; tas
 task arithmetic lam 1.0 0.7844 +- 0.0184. Most of the gain comes from resolving sign conflicts and trimming (TIES); the
 gain is not a change of scale; the shared SVD basis adds a little that is within noise at this sample size.
 
+Further rounds on the full-budget branches (light benchmark; none beat KnOTS-TIES beyond noise, so the method is
+unchanged): activation-aware TIES trimming 0.8133; verified multi-teacher distillation into the merge (each branch
+teaches only its own task's items that it answers correctly) 0.8111; the same with intermediate-layer targets
+(Depth-MOPD, arXiv 2612.28238) 0.8200; a 3000-step knowledge branch 0.8100; KnOTS-TIES 0.8167. The single-branch
+per-task ceiling is 0.831, so the merge already recovers most of what the branches know.
+
 ## Results (full protocol, Kaggle CPU)
 
 Zero-shot log-likelihood accuracy (%), 500 items per task per split: visible = items 0-499, hidden = items 500-999
