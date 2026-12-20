@@ -68,8 +68,10 @@ if a.lora:  # LoRA modules are injected into m's own submodules, so m(...) below
                 key = n_.replace("base_model.model.", "", 1)
                 if key not in COV: continue
                 with torch.no_grad():
-                    ev, V = torch.linalg.eigh(COV.pop(key).double()); A = mod.lora_A["default"].weight
-                    Vr = V[:, :A.shape[0]].t().to(A.dtype); A.copy_(Vr * (A.norm() / Vr.norm()))
+                    C = torch.nan_to_num(COV.pop(key).double().cpu()); C = (C + C.t()) / 2   # CPU float64: cusolver eigh fails on these
+                    C += torch.eye(C.shape[0], dtype=C.dtype) * (1e-6 * C.diagonal().mean().clamp_min(1e-12))
+                    ev, V = torch.linalg.eigh(C); A = mod.lora_A["default"].weight
+                    Vr = V[:, :A.shape[0]].t().to(A.device, A.dtype); A.copy_(Vr * (A.norm() / Vr.norm()))
                 done += 1
         print("osrm init of", done, "LoRA A matrices", flush=True); COV.clear()
     lr = a.lr if a.lr != 1e-5 else 1e-4
