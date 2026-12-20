@@ -133,3 +133,9 @@ consistent gain gets a full CPU eval. Fetch commands:
   R17: same with 17_depth_mopd.py
   R18: SRC=e2d12b-xosrm bash .auto/measure.sh (pipeline unchanged = KnOTS)
   R19: SRC=e2d12b-xfull,e2d12b-xk3k bash .auto/measure.sh (xfull has no knowledge adapter; xk3k supplies it)
+Results Dec 20 07:30:
+- R19 stronger knowledge branch (3000 steps) + KnOTS 0.8100 +- 0.0145 (boolq .823 arc .890 wg .717): discard. ARC up,
+  BoolQ down: the longer-trained branch drifts further from the base and interferes more with reading.
+- R18 OSRM-initialised branches: crash (loss NaN in all three branches by step 1500; onset unknown because only the log
+  tail is readable). Needs a short GPU debug run (log every 10 steps, fp32 LoRA forward) before any retry.
+- R16 / R17 (distillation, Depth-MOPD): light measures running.
