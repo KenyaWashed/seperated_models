@@ -40,3 +40,8 @@ All ideas below are data-free merges or a short distillation, testable on the li
 11. **Output-space (B) calibration** (in the spirit of Pico, arXiv 2604.16826): LoRA interference sits in shared
     directions of B; divide each B direction by the soft number of branches using it, rescale to the TA norm.
     Candidate 10 (round 10; may be combined with round 8 if round 8 is kept).
+
+12. Depth-MOPD ("A Fusion of Minds", arXiv 2612.28238; suggested by the user Dec 20): merge several RL experts into one
+    student by distilling intermediate layers as well as outputs; closes ~90% of the base-to-expert gap at 1.5B-7B.
+    Both a competitor (fusion by distillation instead of weight merging) and an idea to borrow: here the student is the
+    KnOTS merge and the teachers are the branches (round 17, scripts/gpu/distill_merge.py --depth 4,8,12).

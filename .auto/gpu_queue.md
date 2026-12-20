@@ -26,3 +26,11 @@ Run order:
 | 4 | Verified multi-teacher distillation into the KnOTS model (report step 4, MOPD-style) | student = KnOTS merge of the full-budget branches; each branch teacher supervises only its own task's train inputs and only items it answers correctly; KL on the answer-option distribution + small next-token KL; LoRA r16 on the student, 600 steps bs 8, merged back | measured headroom: own-branch beats KnOTS by +3.0 (BoolQ) and +1.7 (WinoGrande) | at most +1.4 mean light points (ceiling 0.831 < keep bar 0.8367); chance to pass the bar ~0.15, chance of a real full-protocol gain ~0.4 | ~1.5 |
 | 5 | Stronger knowledge branch (branch-side) | task_sft.py --group knowledge --steps 3000 --bs 8 --lora 64 (more steps; same data) then KnOTS + light/full eval | knowledge branch is the weakest (train acc 0.755; alone it adds nothing on ARC over the merge) | +0.5 to +1.5 on ARC-C/MMLU; chance ~0.4 | ~2.5 |
 | 6 | OSRM-style branch init (report step 3) | initialise each branch's LoRA A in the orthogonal complement of the other tasks' activation subspace, retrain the three full-budget branches, then KnOTS | reduces the conflicts TIES has to resolve; the TIES ablation shows conflicts are where the merge loses | 0 to +1; chance ~0.3 | ~3 |
+
+## Approved by the user on Dec 20 ("thử theo hàng đợi các việc 4,5,6" + Depth-MOPD idea)
+| When | Kernel | Command | Round | GPU h (est.) |
+|---|---|---|---|---|
+| 2026-12-20 | e2d12b-xk3k | task_sft.py --group knowledge --steps 3000 --bs 8 --lora 64 --save_adapter (queue #5) | R19: KnOTS with SRC=e2d12b-xfull,e2d12b-xk3k | ~2.5 |
+| 2026-12-20 | e2d12b-dist | build KnOTS of the full-budget branches; GPU0: distill_merge.py (verified multi-teacher, output KL + 0.1 token KL, 600 steps x 8 items, LoRA r16); GPU1: same + Depth-MOPD hidden-state MSE at layers 4,8,12 (arXiv 2612.28238) | R16 (16_vmtd_out), R17 (17_depth_mopd): light measure with SRC=e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist | ~2-3.5 |
+| waiting (2 GPU sessions max) | e2d12b-xosrm | task_sft.py --group {reading,knowledge,common} --steps 1500 --bs 8 --lora 64 --osrm 96 --save_adapter (queue #6) | R18: KnOTS with SRC=e2d12b-xosrm | ~1.7 |
+Week total if all run: ~1.2 used + ~7.7 = ~8.9 of the 12 h cap.

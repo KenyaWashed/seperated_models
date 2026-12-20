@@ -123,3 +123,13 @@ bar (0.8367), so no merge rule or distillation into the merge can pass it on the
 branch-side (stronger branches, especially knowledge: train acc 0.755, its ARC accuracy equals the merge's).
 SESSION 2 PAUSED after R15 (5 of 10 rounds): no candidate left with an estimated keep chance >= 0.5; GPU options
 queued in .auto/gpu_queue.md for the user's decision.
+
+## Session 2, resumed Dec 20 (user approved GPU queue #4, #5, #6 and the Depth-MOPD idea)
+Rounds planned: R16 verified multi-teacher distillation into KnOTS (output only), R17 Depth-MOPD (outputs + hidden
+states at layers 4/8/12), R18 OSRM-initialised branches + KnOTS, R19 stronger knowledge branch (3000 steps) + KnOTS.
+All light-measured on full-budget branches against KnOTS 0.8167 +- 0.0100 (keep bar 0.8367); a light winner or a
+consistent gain gets a full CPU eval. Fetch commands:
+  R16: cp .auto/candidates/16_vmtd_out.py e2d/e2d12b/pipeline.py; SRC=e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist bash .auto/measure.sh
+  R17: same with 17_depth_mopd.py
+  R18: SRC=e2d12b-xosrm bash .auto/measure.sh (pipeline unchanged = KnOTS)
+  R19: SRC=e2d12b-xfull,e2d12b-xk3k bash .auto/measure.sh (xfull has no knowledge adapter; xk3k supplies it)
