@@ -93,6 +93,10 @@ base's parameter count.
   modular training: the branches are trained independently (different machines, times or data owners) and a branch
   can be added or replaced without retraining the others, at accuracy equal to joint training.
 - A larger joint adapter (r192, the three branches' total size) is worse than r64 (69.67 mean over both splits).
+- **Metric caveat.** These tables use acc for ARC-C and HellaSwag. With length-normalised acc_norm (the convention of
+  docs/COMPARISON.md), HellaSwag for E2D-1.2B is 50.6 / 53.0 instead of 65.6 / 64.0, and the six-task means of
+  KnOTS-TIES + Depth-MOPD and KnOTS-TIES alone are equal (69.8 / 69.1 vs 69.8 / 69.2). The distillation gain is real
+  under the summed log-likelihood it was trained on, not under length normalisation.
 
 Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
 arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
