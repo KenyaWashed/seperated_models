@@ -57,3 +57,5 @@ Week total so far: ~6.1 GPU h of 12.
 | 2026-12-21 | e2d12b-mtl | task_sft.py --group all --balance_groups --steps 4500 --bs 8 --lora {64 on GPU0, 192 on GPU1} --save_adapter | multi-task control at equal total steps (r64 = one branch's size, r192 = the three branches' total size) | ~2.8 |
 Week total if both finish: ~6.5 + ~4.1 = ~10.6 of 12.
 | 2026-12-21 05:20 | e2d12b-dist2k (result) | | done: 2000 steps each, ~63 min per T4; final option KL ~0.03-0.04, token KL ~0.03, hidden MSE ~0.020 (from ~0.03 at 600 steps), verified ~0.87; light measures pushed | ~1.2 used |
+| 2026-12-21 06:55 | e2d12b-mtl (result) | | done: 4500 steps; r64 train acc 0.815 (10261 s), r192 0.833 (10644 s); light + full evals pushed | ~3.0 used |
+Week total: ~10.7 GPU h of 12. No more GPU jobs this week.

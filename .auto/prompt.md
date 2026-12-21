@@ -174,3 +174,10 @@ GPU used this week: ~6.5 h of 12.
   full CPU eval (kind full, same SRC), compared with KnOTS full 69.63 / 69.83.
 - Control (not a round): one multi-task LoRA on all three groups with balanced sampling, 4500 steps (= 3 x 1500):
   ctl_mtl64 / ctl_mtl192 with SRC=e2d12b-mtl, light AND full protocol (kind full) for the paper table.
+Results Dec 21 06:55:
+- Ablation Depth-MOPD 2000 steps, 3 layers (4/8/12): 0.8267 +- 0.0265 (boolq .863 arc .883 wg .733). +0.010 over
+  KnOTS, exactly where the per-task headroom was (BoolQ +2.0, WG +1.0); 600 -> 2000 steps: 0.8200 -> 0.8267. Full
+  protocol pushed (e2d12b-f-dmopd2kd3full) because the light std is large.
+- R20 (7 layers, 2000 steps): light measure still running.
+- Multi-task LoRA control trained: r64 train acc 0.815, r192 0.833 (4500 steps). Full protocol pushed (mtl64full,
+  mtl192full); light mtl64 pushed (f4072304); light mtl192 waits for a CPU slot.
