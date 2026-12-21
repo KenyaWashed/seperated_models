@@ -191,3 +191,20 @@ Results Dec 21 08:35:
   privacy of branch data), not on accuracy at equal compute.
 - CONTROL multi-task LoRA r192: light 0.8122 +- 0.0201 (boolq .863 arc .850 wg .723), below r64 (0.8222) and KnOTS
   (0.8167): the larger joint adapter fits BoolQ better but loses ARC.
+
+### Session 3 full-protocol results (Dec 21 16:20; acc %, 500 items per task per split)
+| Model | visible mean | hidden mean | both |
+|---|---|---|---|
+| LFM2-1.2B base | 58.20 | 57.90 | 58.05 |
+| E2D task arithmetic | 68.60 | 68.20 | 68.40 |
+| E2D KnOTS-TIES | 69.63 | 69.83 | 69.73 |
+| E2D KnOTS-TIES + Depth-MOPD (3 layers, 2000 steps) | 71.87 | 70.93 | 71.40 |
+| Control multi-task LoRA r64 (4500 steps) | 71.87 | 70.57 | 71.22 |
+| Control multi-task LoRA r192 | 70.53 | 68.80 | 69.67 |
+KEEP: KnOTS-TIES + Depth-MOPD becomes the E2D-1.2B method (+2.24 / +1.10 over KnOTS on both splits); pipeline.py =
+.auto/candidates/20b_depth_mopd_d3.py (light 0.8267, hash dc06ec96 with SRC dist2k). Per-task tables in
+docs/MODEL_CARD.md.
+Control verdict: E2D-1.2B ties joint multi-task training (r64) and uses more compute (2000 distillation steps); weight
+merging alone is below joint training. E2D does not win on accuracy at equal compute; its case is modularity
+(independent branches, add/replace a branch without retraining) at equal accuracy.
+SESSION 3 CLOSED. GPU week total ~10.7 h of 12.

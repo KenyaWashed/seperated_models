@@ -1,7 +1,9 @@
-# E2D-1.2B variants that scored above the current method on the light benchmark
+# E2D-1.2B variants (status after the full-protocol evaluations of Dec 21)
 
-The official E2D-1.2B pipeline stays `e2d/e2d12b/pipeline.py` (KnOTS-TIES; full protocol 69.63 visible / 69.83
-hidden). The two files here scored higher on the light benchmark (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x
+UPDATE Dec 21: full protocol (six tasks, visible / hidden mean): KnOTS-TIES 69.63 / 69.83; KnOTS-TIES + Depth-MOPD
+71.87 / 70.93 (beats KnOTS-TIES on both splits, so it is now the official `e2d/e2d12b/pipeline.py`); multi-task LoRA
+r64 control 71.87 / 70.57 (ties E2D-1.2B); r192 control 70.53 / 68.80.
+Before that, the official pipeline was KnOTS-TIES. The two files here scored higher on the light benchmark (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x
 100 items, full-budget branches), but the gains are within seed noise. Full six-task evaluations are running; a
 variant replaces `pipeline.py` only if it beats KnOTS-TIES on both splits by >= 0.5 mean points.
 

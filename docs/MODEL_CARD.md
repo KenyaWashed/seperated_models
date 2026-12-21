@@ -43,55 +43,60 @@ been uploaded to Hugging Face.
 2. **Task vectors.** Each adapter gives tau_i = (alpha/r) B_i A_i on every adapted matrix.
 3. **Composition: KnOTS-TIES** (arXiv 2410.19735). For each matrix, the SVD of the concatenated updates
    [tau_1 ... tau_k] = U S [V_1^T ... V_k^T] puts all branches in one shared basis U; the per-branch coefficients
-   S V_i^T are merged with TIES (trim the smallest 20%, elect signs, average the agreeing entries); W = W_base + U @ merged.
+   S V_i^T are merged with TIES (trim the smallest 20%, elect signs, average the agreeing entries).
+4. **Healing by verified multi-teacher distillation with intermediate-layer targets (Depth-MOPD,
+   arXiv 2612.28238).** The merged model is the student and the branches are the teachers. Each training item comes
+   from one branch's own task group and is distilled only from that branch, and only when that branch answers it
+   correctly (about 87% of items). Loss: KL on the answer-option distribution + 0.1 x token KL on the gold answer +
+   normalised hidden-state MSE at layers 4, 8 and 12. 2000 steps x 8 items, LoRA rank 16 on the student, then added
+   to the merged weights (scripts/gpu/distill_merge.py; ~63 min on one T4).
    The result has exactly the base's parameter count (1,170,340,608).
 
-Thirteen composition rules were tested with weak (150-step) branches in two autoresearch sessions (`.auto/` on the
-branch has the log). On that light benchmark none beat task arithmetic beyond seed noise. The four best were then
-re-run with full-budget branches on the full protocol below; KnOTS-TIES was the only rule that beat task arithmetic on
-both splits.
-
-Ablation (light benchmark on the full-budget branches, 3 seeds x 100 items of BoolQ / ARC-Easy / WinoGrande):
-KnOTS-TIES 0.8167 +- 0.0100; TIES without the shared basis 0.8100 +- 0.0208; task arithmetic lam 0.5 0.7989 +- 0.0084;
-task arithmetic lam 1.0 0.7844 +- 0.0184. Most of the gain comes from resolving sign conflicts and trimming (TIES); the
-gain is not a change of scale; the shared SVD basis adds a little that is within noise at this sample size.
-
-Further rounds on the full-budget branches (light benchmark; none beat KnOTS-TIES beyond noise, so the method is
-unchanged): activation-aware TIES trimming 0.8133; verified multi-teacher distillation into the merge (each branch
-teaches only its own task's items that it answers correctly) 0.8111; the same with intermediate-layer targets
-(Depth-MOPD, arXiv 2612.28238) 0.8200; a 3000-step knowledge branch 0.8100; KnOTS-TIES 0.8167. The single-branch
-per-task ceiling is 0.831, so the merge already recovers most of what the branches know.
+Rounds and ablations are logged in `.auto/` on the branch. KnOTS-TIES was the only weight-merging rule that beat task
+arithmetic on both splits; its gain comes mostly from TIES sign/trim conflict resolution. Distillation then recovers
+most of the remaining gap to the single-branch ceiling: 3 distilled layers beat 7, and 2000 steps beat 600.
 
 ## Results (full protocol, Kaggle CPU)
 
 Zero-shot log-likelihood accuracy (%), 500 items per task per split: visible = items 0-499, hidden = items 500-999
-(MMLU: 500 random questions per split). ARC-C, ARC-E and HellaSwag report acc (not acc_norm).
+(MMLU: 500 random questions per split). ARC-C, ARC-E and HellaSwag report acc (not acc_norm). All models have the
+base's parameter count.
 
 **Visible split**
 
 | Model | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | Mean |
 |---|---|---|---|---|---|---|---|
-| LFM2-1.2B (base) | 48.2 | 78.8 | 58.4 | 64.4 | 57.2 | 42.2 | 58.20 |
-| Task arithmetic (lam 0.5) | 65.6 | 87.4 | 69.4 | 82.2 | 54.0 | 53.0 | 68.60 |
-| E2D-Gram (RegMean anchored to TA) | 67.0 | 88.4 | 68.0 | 83.8 | 52.0 | 53.2 | 68.73 |
-| Learned layer coefficients (AdaMerging) | 61.8 | 86.2 | 67.8 | 84.8 | 54.0 | 54.0 | 68.10 |
-| **E2D-1.2B (KnOTS-TIES)** | **68.6** | 87.2 | 68.0 | 83.2 | 52.6 | **58.2** | **69.63** |
+| LFM2-1.2B base | 48.2 | 78.8 | 58.4 | 64.4 | 57.2 | 42.2 | 58.20 |
+| E2D: task arithmetic | 65.6 | 87.4 | 69.4 | 82.2 | 54.0 | 53.0 | 68.60 |
+| E2D: KnOTS-TIES | 68.6 | 87.2 | 68.0 | 83.2 | 52.6 | 58.2 | 69.63 |
+| E2D: KnOTS-TIES + Depth-MOPD | 67.8 | 88.0 | 67.8 | 84.4 | 57.6 | 65.6 | 71.87 |
+| Control: multi-task LoRA r64 | 67.6 | 88.2 | 70.2 | 84.6 | 55.6 | 65.0 | 71.87 |
+| Control: multi-task LoRA r192 | 65.4 | 86.6 | 69.2 | 85.0 | 53.2 | 63.8 | 70.53 |
 
 **Hidden split**
 
 | Model | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | Mean |
 |---|---|---|---|---|---|---|---|
-| LFM2-1.2B (base) | 54.0 | 80.0 | 57.6 | 64.6 | 52.6 | 38.6 | 57.90 |
-| Task arithmetic (lam 0.5) | 67.2 | 87.2 | 67.4 | 84.2 | 52.0 | 51.2 | 68.20 |
-| E2D-Gram (RegMean anchored to TA) | 68.2 | 85.6 | 66.4 | 86.0 | 51.8 | 51.0 | 68.17 |
-| Learned layer coefficients (AdaMerging) | 64.0 | 87.0 | 66.0 | 85.0 | 53.0 | 53.0 | 68.00 |
-| **E2D-1.2B (KnOTS-TIES)** | 67.8 | 86.6 | 67.2 | 84.8 | 53.2 | **59.4** | **69.83** |
+| LFM2-1.2B base | 54.0 | 80.0 | 57.6 | 64.6 | 52.6 | 38.6 | 57.90 |
+| E2D: task arithmetic | 67.2 | 87.2 | 67.4 | 84.2 | 52.0 | 51.2 | 68.20 |
+| E2D: KnOTS-TIES | 67.8 | 86.6 | 67.2 | 84.8 | 53.2 | 59.4 | 69.83 |
+| E2D: KnOTS-TIES + Depth-MOPD | 69.8 | 86.4 | 64.6 | 85.0 | 55.8 | 64.0 | 70.93 |
+| Control: multi-task LoRA r64 | 69.0 | 87.0 | 66.0 | 85.6 | 52.0 | 63.8 | 70.57 |
+| Control: multi-task LoRA r192 | 66.4 | 85.4 | 68.4 | 83.6 | 49.2 | 59.8 | 68.80 |
 
-E2D-1.2B gains +11.4 (visible) and +11.9 (hidden) mean points over the base, and +1.0 / +1.6 over task arithmetic;
-most of the gain over task arithmetic is HellaSwag (+5.2 / +8.2). MMLU stays at or slightly below the base.
+- **E2D-1.2B (KnOTS-TIES + Depth-MOPD)** gains +13.7 (visible) and +13.0 (hidden) mean points over LFM2-1.2B, and
+  +2.2 / +1.1 over KnOTS-TIES alone. MMLU is no longer below the base on the visible split (57.6 vs 57.2).
+- **Against plain joint training** (one multi-task LoRA on all three groups, balanced, 4500 steps = the branches'
+  total): E2D-1.2B ties the r64 control (71.87 vs 71.87 visible, 70.93 vs 70.57 hidden), and weight merging alone
+  (KnOTS-TIES, 69.63 / 69.83) is below it. The E2D model also used 2000 distillation steps with teacher passes, so
+  its total compute is higher than the control's. E2D therefore does not win on accuracy at equal compute; its value is
+  modular training: the branches are trained independently (different machines, times or data owners) and a branch
+  can be added or replaced without retraining the others, at accuracy equal to joint training.
+- A larger joint adapter (r192, the three branches' total size) is worse than r64 (69.67 mean over both splits).
 
-Light benchmark (weak 150-step branches; BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): base
-0.6944 +- 0.0084, task arithmetic 0.7300 +- 0.0145, KnOTS-TIES 0.7356 +- 0.0102.
+Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
+arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
+multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.
 
 ## Requirements and usage
 
@@ -102,7 +107,7 @@ git clone -b autoresearch/e2d-1.2b https://github.com/KenyaWashed/seperated_mode
 for g in reading knowledge common; do
   python scripts/gpu/task_sft.py --base LiquidAI/LFM2-1.2B --group $g --steps 1500 --bs 8 --lora 64 --save_adapter --out out/adapter_$g
 done
-# compose with KnOTS-TIES (e2d/e2d12b/pipeline.py) and score on the light benchmark
+# compose with KnOTS-TIES, distil (scripts/gpu/distill_merge.py --depth 4,8,12 --steps 2000), then score (e2d/e2d12b/pipeline.py)
 python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B --adapters out/adapter_reading,out/adapter_knowledge,out/adapter_common --out res.json
 ```
 
@@ -111,4 +116,6 @@ python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B --adapters out/adapter
 - The branches were trained on the training splits of the evaluated benchmarks.
 - 500 items per task per split; a single-task difference under about 4 points is within noise (the mean over six
   tasks is tighter). One training seed per branch.
+- The Depth-MOPD step needs the three branch adapters at merge time (teachers); the shipped model is a single dense
+  checkpoint.
 - Multiple-choice scoring only; generation quality, safety and instruction following were not evaluated.

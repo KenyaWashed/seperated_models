@@ -5,13 +5,15 @@ gives a task vector tau_i = scale * B_i @ A_i on every adapted Linear. `merge()`
 into dense weights; it is the part each autoresearch round changes. Everything works per weight matrix, so memory
 stays at one base model plus one matrix per branch.
 
-Current method (E2D-1.2B, kept Dec 19 on full-budget evidence): KnOTS-TIES (arXiv 2410.19735). Per matrix, the
-branches' updates get one shared basis from the SVD of their concatenation [tau_1 ... tau_k] = U S [V_1^T ... V_k^T];
-the per-branch coefficients S V_i^T are merged with TIES (trim 20%, sign election, disjoint mean); W + U @ merged."""
+Current method (round 20b, 2000 distillation steps, layers 4,8,12): KnOTS-TIES merge of the branches, then verified multi-teacher distillation from the
+branches into the merged model (Depth-MOPD (arXiv 2612.28238): output terms + normalised hidden-state MSE at layers 4, 8, 12); each branch teaches only its own task group's train items and only items it
+answers correctly (MOPD, arXiv 2606.30406). The distillation LoRA (scripts/gpu/distill_merge.py, Kaggle GPU kernel
+e2d12b-dist, adapter_distill_depth) is added to the merged weights: same parameter count."""
 import json, os, re
 import torch
 
-METHOD = "knots_ties"
+METHOD = "knots_ties_then_depth_mopd_d3_2000"
+DISTILL = "adapter_distill_d3"
 LAM = 1.0
 TRIM = 0.2
 
@@ -66,4 +68,10 @@ def build(base_id, adapter_dirs, dtype=torch.float32):
         if k not in sd: raise KeyError(f"adapter key {k} not in the base model")
         W = sd[k].data.float()
         sd[k].data.copy_(merge(W, [tau(b, k) for b in branches if k in b], k).to(sd[k].dtype))
+    import glob
+    hits = glob.glob(f"/kaggle/input/**/{DISTILL}/adapter_config.json", recursive=True)
+    if not hits: raise FileNotFoundError(DISTILL)
+    d = load_branch(os.path.dirname(hits[0])); sd = dict(m.named_parameters())
+    for k in d: sd[k].data.add_(tau(d, k).to(sd[k].dtype))
+    print("added distillation adapter", hits[0], len(d), flush=True)
     return m.eval()
