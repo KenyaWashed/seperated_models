@@ -167,3 +167,10 @@ What we learned:
    in line with arXiv 2612.28238, but neither clears KnOTS beyond noise at 600 steps.
 5. Making one branch stronger (knowledge, 3000 steps) raises its task and costs another (BoolQ): interference grows.
 GPU used this week: ~6.5 h of 12.
+
+## Session 3 (Dec 21; user-directed: Depth-MOPD at 2000 steps + multi-task LoRA control)
+- R20 = Depth-MOPD 2000 steps, 7 layers (20_depth_mopd_d7). Ablation: 3 layers (20b_depth_mopd_d3). Light measure:
+  cp candidate; SRC=e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist2k bash .auto/measure.sh. Beats KnOTS by >= 1 std ->
+  full CPU eval (kind full, same SRC), compared with KnOTS full 69.63 / 69.83.
+- Control (not a round): one multi-task LoRA on all three groups with balanced sampling, 4500 steps (= 3 x 1500):
+  ctl_mtl64 / ctl_mtl192 with SRC=e2d12b-mtl, light AND full protocol (kind full) for the paper table.

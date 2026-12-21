@@ -49,3 +49,10 @@ Week total so far: ~6.1 GPU h of 12.
 | 2 | Joint KnOTS + distillation from teachers whose own score beats the merge per task only (BoolQ, WinoGrande) | ARC already gains from the merge; distilling it costs | ~1 |
 | 3 | OSRM debug: one branch, 100 steps, log every 10 steps, LoRA forward in fp32 | find where the NaN starts before any full retry | ~0.3 |
 | 4 | Multi-task LoRA control (one adapter on all three task groups, same total steps) | needed to show E2D composition beats plain joint training at equal compute | ~2.5 |
+
+## Session 3 (Dec 21; user: "chạy Depth-MOPD 2000 bước và đối chứng LoRA đa task")
+| When | Kernel | Command | Use | GPU h (est.) |
+|---|---|---|---|---|
+| 2026-12-21 | e2d12b-dist2k | KnOTS student; GPU0 distill_merge.py --steps 2000 --depth 2,4,6,8,10,12,14 (adapter_distill_d7); GPU1 --steps 2000 --depth 4,8,12 (adapter_distill_d3) | R20 Depth-MOPD at budget + layer-count ablation | ~1.3 |
+| 2026-12-21 | e2d12b-mtl | task_sft.py --group all --balance_groups --steps 4500 --bs 8 --lora {64 on GPU0, 192 on GPU1} --save_adapter | multi-task control at equal total steps (r64 = one branch's size, r192 = the three branches' total size) | ~2.8 |
+Week total if both finish: ~6.5 + ~4.1 = ~10.6 of 12.
