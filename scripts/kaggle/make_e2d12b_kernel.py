@@ -4,9 +4,9 @@
 The measure kernel embeds the CURRENT e2d/e2d12b/*.py (so an uncommitted candidate is measured exactly as written) and
 reads the three expert adapters through kernel_sources. Username comes from ~/.kaggle/kaggle.json (never committed)."""
 import argparse, base64, glob, json, os
-p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure", "distill"]); p.add_argument("--hash", default="")
+p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure", "distill", "mtl"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
-p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common")
+p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common"); p.add_argument("--variants", default="out:;depth:4,8,12", help="distill: kind:layers;kind:layers (one per GPU)"); p.add_argument("--ranks", default="64,192", help="mtl: LoRA ranks, one per GPU")
 p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
 U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
@@ -48,10 +48,19 @@ from e2d.e2d12b.pipeline import build, METHOD
 from transformers import AutoTokenizer
 mm = build("{a.base}", AD.split(",")); mm.half().save_pretrained("/kaggle/tmp/knots"); AutoTokenizer.from_pretrained("{a.base}").save_pretrained("/kaggle/tmp/knots"); del mm
 print("student built", METHOD, flush=True)
-p0 = subprocess.Popen(f{D("out", 0, "")!r}, shell=True); p1 = subprocess.Popen(f{D("depth", 1, "--depth 4,8,12")!r}, shell=True)
-p0.wait(); p1.wait()
-for k in ("out", "depth"): print("DISTILL_DONE", k, os.path.exists(f"/kaggle/working/adapter_distill_{{k}}/adapter_config.json"), flush=True)
+PS = [subprocess.Popen(c, shell=True) for c in [{", ".join("f" + repr(D(k, i, ("--depth " + l) if l else "")) for i, (k, l) in enumerate(v.split(":") for v in a.variants.split(";")))}]]
+for q in PS: q.wait()
+for k in {[v.split(":")[0] for v in a.variants.split(";")]!r}: print("DISTILL_DONE", k, os.path.exists(f"/kaggle/working/adapter_distill_{{k}}/adapter_config.json"), flush=True)
 ''', a.src.split(","), gpu=True)
+elif a.mode == "mtl":  # multi-task LoRA control: one adapter on all three groups (balanced), same total steps as the branches
+    M_ = lambda r, gpu: f"CUDA_VISIBLE_DEVICES={gpu} python scripts/gpu/task_sft.py --base {a.base} --group all --balance_groups --steps {a.steps} --bs {a.bs} --lora {r} --save_adapter --hours 8 --out /kaggle/working/adapter_mtl{r} > /kaggle/working/mtl{r}.log 2>&1; tail -n 12 /kaggle/working/mtl{r}.log"
+    RS = a.ranks.split(",")
+    write(a.slug, HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
+os.chdir("/kaggle/tmp_e2d")
+PS = [subprocess.Popen(c, shell=True) for c in {[M_(r, i) for i, r in enumerate(RS)]!r}]
+for q in PS: q.wait()
+for r in {RS!r}: print("MTL_DONE", r, os.path.exists(f"/kaggle/working/adapter_mtl{{r}}/adapter_config.json"), flush=True)
+''', [], gpu=True)
 elif a.mode == "experts_cpu":
     for g in GROUPS:
         write(f"e2d12b-x-{g}", HEAD + f'''sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
@@ -70,7 +79,7 @@ os.chdir("/kaggle/tmp_e2d")
 for rel, b in FILES.items(): open(rel, "wb").write(base64.b64decode(b))
 M = "{a.base}"
 if "{a.kind}" == "full":
-    ad = [os.path.dirname(glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True)[0]) for g in {GROUPS!r}]
+    ad = [(lambda h: os.path.dirname(h[0]) if h else "none")(glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True)) for g in {GROUPS!r}]
     sys.path.insert(0, "."); import torch
     from e2d.e2d12b.pipeline import build
     from transformers import AutoTokenizer
@@ -93,7 +102,7 @@ ad = []
 for g in {GROUPS!r}:
     hits = glob.glob(f"/kaggle/input/**/adapter_{{g}}/adapter_config.json", recursive=True); ad.append(os.path.dirname(hits[0]) if hits else None)
 print("adapters", ad, flush=True)
-arg = "" if "{a.kind}" == "base" else "--adapters " + ",".join(ad)
+arg = "" if "{a.kind}" == "base" else "--adapters " + ",".join(str(x) for x in ad)   # None when a candidate brings its own adapters
 sh(f"python -m e2d.e2d12b.light_eval --base {a.base} {{arg}} --out /kaggle/working/result.json 2>&1 | grep -v -i warning | tail -n 5")
 try: print("RESJSON light", open("/kaggle/working/result.json").read().replace("\\n", " "), flush=True)
 except Exception as e: print("RESJSON missing", e, flush=True)
