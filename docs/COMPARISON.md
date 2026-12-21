@@ -1,10 +1,11 @@
-# Small models on one protocol (visible split, Dec 15)
+# Small models on one protocol (visible split; table Dec 15, E2D-1.2B row added Dec 21)
 
 Zero-shot log-likelihood; ARC-C and HellaSwag acc_norm, others acc; 500 items per task (MMLU: 500 random items, seed 0).
 
 | # | Model | Params | Type | ARC-C | ARC-E | WG | BoolQ | MMLU | HS | Mean |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | **E2D: LFM2.5-1.2B + 3 task experts (ours)** | 1.17B | merged experts | 67.2 | 87.6 | 67.0 | 82.6 | 58.2 | 58.8 | 70.2 |
+| 1b | **E2D-1.2B: LFM2-1.2B + 3 branches, KnOTS-TIES + Depth-MOPD (ours, Dec 21)** | 1.17B | merged + distilled branches | 70.6 | 88.0 | 67.8 | 84.4 | 57.6 | 50.6 | 69.8 |
 | 2 | Qwen2.5-1.5B | 1.54B | base | 43.6 | 75.0 | 65.4 | 73.2 | 61.8 | 60.2 | 63.2 |
 | 3 | LFM2.5-1.2B-Base | 1.17B | base | 49.2 | 77.4 | 57.6 | 72.8 | 56.8 | 52.6 | 61.1 |
 | 4 | HRM-Text-1B | 1.18B | trained | 44.2 | 70.0 | 54.2 | 86.2 | 54.4 | 42.0 | 58.5 |
@@ -21,6 +22,10 @@ Zero-shot log-likelihood; ARC-C and HellaSwag acc_norm, others acc; 500 items pe
 | 15 | Youtu-LLM-2B | 1.96B | reasoning/agent | 25.0 | 36.2 | 52.0 | 74.4 | 47.0 | 40.8 | 45.9 |
 
 Rank of ours per task (15 models): ARC-C #1, ARC-E #1, WG #1, BoolQ #2, MMLU #2, HS #3.
+E2D-1.2B (row 1b) against the 14 non-E2D models: #1 on ARC-C, ARC-E and WinoGrande; #2 on BoolQ (behind HRM-Text-1B
+86.2) and on MMLU (behind Qwen2.5-1.5B 61.8); HellaSwag acc_norm 50.6 is mid-table (7 models higher). Its mean (69.8)
+is +6.6 over the best base model in the table (Qwen2.5-1.5B, 63.2). With plain acc its HellaSwag is 65.6: the
+distillation raised the summed log-likelihood (acc) but not the length-normalised score (acc_norm).
 
 Caveats:
 - Our experts were fine-tuned on these benchmarks' training splits; the base models were not.
