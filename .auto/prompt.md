@@ -208,3 +208,13 @@ Control verdict: E2D-1.2B ties joint multi-task training (r64) and uses more com
 merging alone is below joint training. E2D does not win on accuracy at equal compute; its case is modularity
 (independent branches, add/replace a branch without retraining) at equal accuracy.
 SESSION 3 CLOSED. GPU week total ~10.7 h of 12.
+
+## Held-out evaluation (Dec 21 17:00; user: "đo trên các task held-out trước")
+Tasks none of the branches trained on: CommonsenseQA (val), SocialIQA (val, lighteval/siqa mirror), QASC (val), PIQA
+(val, baber/piqa mirror); RACE (test) is only near-held-out (RACE train is inside MMLU auxiliary_train, used by the
+knowledge branch). 500 items each (items 0-499), zero-shot log-likelihood, acc and acc_norm.
+Kernels (CPU, kind full/fullbase, --tasks race,csqa,siqa,qasc,piqa --splits visible):
+e2d12b-f-ho-e2d (E2D-1.2B: KnOTS + Depth-MOPD), e2d12b-f-ho-knots (KnOTS only), e2d12b-f-ho-mtl64 (multi-task
+control), e2d12b-f-ho-lfm2 (LFM2-1.2B base) pushed; e2d12b-f-ho-qwen15 (Qwen2.5-1.5B) waits for a CPU slot
+(push: cd .auto/kernels/e2d12b-f-ho-qwen15 && kaggle kernels push -p .). Next frontier rows after that: LFM2.5-1.2B-Base,
+Qwen3.5-0.8B-Base, OLMo-2-0425-1B (fullbase --base <id>).
