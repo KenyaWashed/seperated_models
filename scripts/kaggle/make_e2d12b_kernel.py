@@ -7,7 +7,7 @@ import argparse, base64, glob, json, os
 p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure", "distill", "mtl"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
 p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common"); p.add_argument("--variants", default="out:;depth:4,8,12", help="distill: kind:layers;kind:layers (one per GPU)"); p.add_argument("--ranks", default="64,192", help="mtl: LoRA ranks, one per GPU")
-p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
+p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); p.add_argument("--splits", default="visible,hidden"); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
 U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -72,7 +72,7 @@ else:
     files = {os.path.relpath(f, R): base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(os.path.join(R, "e2d/e2d12b/*.py")))}
     if a.kind in ("full", "fullbase"):  # full protocol: six tasks, visible (0-499) and hidden (500-999), Kaggle CPU
         slug = f"e2d12b-f-{a.hash}"
-        T = "arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"
+        T = a.tasks
         code = HEAD + f'''FILES = {files!r}
 sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
@@ -85,7 +85,7 @@ if "{a.kind}" == "full":
     from transformers import AutoTokenizer
     m = build(M, ad); m.save_pretrained("/kaggle/working/merged"); AutoTokenizer.from_pretrained(M).save_pretrained("/kaggle/working/merged"); del m
     M = "/kaggle/working/merged"
-for sp, ev in (("visible", "--limit 500 --mmlu_n 500"), ("hidden", "--offset 500 --limit 500 --mmlu_n 500")):
+for sp, ev in [x for x in (("visible", "--limit 500 --mmlu_n 500"), ("hidden", "--offset 500 --limit 500 --mmlu_n 500")) if x[0] in {a.splits.split(",")!r}]:
     sh(f"python scripts/gpu/evaluate.py {{M}} {{ev}} --tasks {T} --out /kaggle/working/{{sp}}.eval.json 2>&1 | grep -v -i warning | tail -n 2")
     try: print("RESJSON", sp, json.dumps(json.load(open(f"/kaggle/working/{{sp}}.eval.json"))), flush=True)
     except Exception as ex: print("NORES", sp, ex, flush=True)

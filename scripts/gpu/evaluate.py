@@ -192,11 +192,54 @@ def mmlu():
     return mc(items, "mmlu", norm=False)
 
 
+def _try(fn, name):
+    """held-out tasks: a dataset that fails to load is reported, not fatal."""
+    try: return fn()
+    except Exception as ex: return {f"{name}_error": repr(ex)[:200]}
+
+
+def race():  # reading comprehension (test). NOTE: RACE train is inside MMLU auxiliary_train (knowledge branch data)
+    D = _ds("ehovy/race", "all", split="test")
+    return mc([(f"{ex['article']}\nQuestion: {ex['question']}\nAnswer:", [" " + o for o in ex["options"]], "ABCD".index(ex["answer"])) for ex in D], "race")
+
+
+def csqa():  # CommonsenseQA validation (test has no labels)
+    D = _ds("tau/commonsense_qa", split="validation")
+    return mc([(f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"]))
+               for ex in D if ex["answerKey"] in ex["choices"]["label"]], "csqa")
+
+
+def siqa():  # Social IQa validation
+    last = None
+    for repo in ("lighteval/siqa", "allenai/social_i_qa"):
+        try: D = _ds(repo, split="validation"); break
+        except Exception as ex: last = ex
+    else: raise last
+    return mc([(f"{ex['context']}\nQuestion: {ex['question']}\nAnswer:", [" " + ex[k] for k in ("answerA", "answerB", "answerC")], int(ex["label"]) - 1) for ex in D], "siqa")
+
+
+def qasc():  # QASC validation (8 options)
+    D = _ds("allenai/qasc", split="validation")
+    return mc([(f"Question: {ex['question']}\nAnswer:", [" " + t for t in ex["choices"]["text"]], ex["choices"]["label"].index(ex["answerKey"]))
+               for ex in D if ex["answerKey"] in ex["choices"]["label"]], "qasc")
+
+
+def piqa():  # PIQA validation; parquet mirrors first (the original repo is script-based)
+    last = None
+    for repo in ("baber/piqa", "nthngdy/piqa"):
+        try: D = _ds(repo, split="validation"); break
+        except Exception as ex: last = ex
+    else: raise last
+    return mc([(f"Question: {ex['goal']}\nAnswer:", [" " + ex["sol1"], " " + ex["sol2"]], int(ex["label"])) for ex in D], "piqa")
+
+
 res = {"model": a.model, "params": NP}
 for t in a.tasks.split(","):
     ROUTES.clear()
     res.update({"hellaswag": hellaswag, "lambada": lambada, "wikitext": wikitext, "arc_challenge": lambda: arc("challenge"),
-                "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu}[t]())
+                "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu,
+                "race": lambda: _try(race, "race"), "csqa": lambda: _try(csqa, "csqa"), "siqa": lambda: _try(siqa, "siqa"),
+                "qasc": lambda: _try(qasc, "qasc"), "piqa": lambda: _try(piqa, "piqa")}[t]())
     if ROUTED and ROUTES: res[f"{t}_route"] = {str(k): ROUTES.count(k) for k in sorted(set(ROUTES))}  # -1 = shared only
     print(json.dumps(res), flush=True)
 out = a.out or (os.path.splitext(a.model)[0] if a.model.endswith(".pt") else "eval_" + a.model.split("/")[-1]) + ".eval.json"
