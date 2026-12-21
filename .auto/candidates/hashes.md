@@ -24,3 +24,5 @@
 | abl_ties | 2d29de2f (SRC full branches) |
 | 16_vmtd_out | ca7ce0e4 (SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist) |
 | 17_depth_mopd | 6290b3c9 (SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist) |
+| 20_depth_mopd_d7 | cd14bf13 (SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist2k) |
+| 20b_depth_mopd_d3 | dc06ec96 (SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-dist2k) |

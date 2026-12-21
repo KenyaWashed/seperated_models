@@ -56,3 +56,4 @@ Week total so far: ~6.1 GPU h of 12.
 | 2026-12-21 | e2d12b-dist2k | KnOTS student; GPU0 distill_merge.py --steps 2000 --depth 2,4,6,8,10,12,14 (adapter_distill_d7); GPU1 --steps 2000 --depth 4,8,12 (adapter_distill_d3) | R20 Depth-MOPD at budget + layer-count ablation | ~1.3 |
 | 2026-12-21 | e2d12b-mtl | task_sft.py --group all --balance_groups --steps 4500 --bs 8 --lora {64 on GPU0, 192 on GPU1} --save_adapter | multi-task control at equal total steps (r64 = one branch's size, r192 = the three branches' total size) | ~2.8 |
 Week total if both finish: ~6.5 + ~4.1 = ~10.6 of 12.
+| 2026-12-21 05:20 | e2d12b-dist2k (result) | | done: 2000 steps each, ~63 min per T4; final option KL ~0.03-0.04, token KL ~0.03, hidden MSE ~0.020 (from ~0.03 at 600 steps), verified ~0.87; light measures pushed | ~1.2 used |
