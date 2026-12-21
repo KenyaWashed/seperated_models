@@ -189,3 +189,5 @@ Results Dec 21 08:35:
   training at equal compute matches or beats composing separately trained branches on in-distribution tasks; E2D's case
   then rests on what joint training cannot do (independent/asynchronous training, adding a branch without retraining,
   privacy of branch data), not on accuracy at equal compute.
+- CONTROL multi-task LoRA r192: light 0.8122 +- 0.0201 (boolq .863 arc .850 wg .723), below r64 (0.8222) and KnOTS
+  (0.8167): the larger joint adapter fits BoolQ better but loses ARC.
