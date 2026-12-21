@@ -181,3 +181,11 @@ Results Dec 21 06:55:
 - R20 (7 layers, 2000 steps): light measure still running.
 - Multi-task LoRA control trained: r64 train acc 0.815, r192 0.833 (4500 steps). Full protocol pushed (mtl64full,
   mtl192full); light mtl64 pushed (f4072304); light mtl192 waits for a CPU slot.
+Results Dec 21 08:35:
+- R20 Depth-MOPD 2000 steps, 7 layers: 0.8233 +- 0.0240 (boolq .863 arc .883 wg .723); below the 3-layer variant
+  (0.8267): more distilled layers do not help at this budget. No full eval (below d3).
+- CONTROL multi-task LoRA r64 (one adapter, balanced groups, 4500 steps): light 0.8222 +- 0.0019 (boolq .843 arc .890
+  wg .733), above KnOTS (0.8167) on light, with a very small seed std. If the full protocol confirms it, plain joint
+  training at equal compute matches or beats composing separately trained branches on in-distribution tasks; E2D's case
+  then rests on what joint training cannot do (independent/asynchronous training, adding a branch without retraining,
+  privacy of branch data), not on accuracy at equal compute.
