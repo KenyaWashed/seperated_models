@@ -266,3 +266,6 @@ Dec 22 06:50: ref-m results saved (6 models, no errors) -> docs/HELDOUT.md "Fron
 ho-qwen35 complete (saved); ho-qwen15, ho-olmo, audit still running. gen-lfm2 v1 FAILED (lm_eval install downgraded
 huggingface-hub to 1.33, transformers 5 refused to import); fixed (pip --no-deps lm_eval==0.4.13 + scorer deps), all gen
 kernels regenerated, gen-lfm2 v2 pushed; gen-e2d waits for a CPU slot.
+Dec 22 09:00: ho-qwen15 and ho-olmo complete (logs not fetched: Kaggle 429 rate limit); gen-e2d and pw-lfm2 pushed.
+Fetch results with scripts/kaggle/fetch_results.py (waits on 429), e.g.
+  python3 scripts/kaggle/fetch_results.py e2d12b-f-ho-qwen15=.auto/results/full_ho-qwen15.json:split e2d12b-f-ho-olmo=.auto/results/full_ho-olmo.json:split e2d12b-audit=.auto/results/audit_full.json:audit e2d12b-f-gen-lfm2=.auto/results/gen_gen-lfm2.json:gen
