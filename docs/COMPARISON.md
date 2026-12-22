@@ -30,6 +30,10 @@ distillation raised the summed log-likelihood (acc) but not the length-normalise
 Held-out tasks (CSQA, SIQA, QASC, PIQA; none in the branches' training data): see docs/HELDOUT.md. E2D-1.2B
 beats its base by +4.8 / +6.0 mean points (acc / acc_norm); frontier rows on the same tasks are being added there.
 
+Newer and larger reference models (Qwen3 / Qwen3.5 / SmolLM3 / Phi-4-mini / Gemma 4, 1.7-5B) on the same protocol,
+with held-out tasks: docs/HELDOUT.md, section "Frontier reference models". On the held-out tasks E2D-1.2B beats all of
+them except Phi-4-mini-instruct (a tie); on the six trained-on tasks it is below Phi-4-mini and Qwen3.5-4B-Base.
+
 Caveats:
 - Our experts were fine-tuned on these benchmarks' training splits; the base models were not.
 - Reasoning / chat models (LFM2.5-1.2B-Thinking, LFM3-1.7B, Youtu-LLM-2B) are trained to answer through a chat template

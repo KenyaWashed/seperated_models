@@ -102,6 +102,9 @@ Held-out tasks (no branch trained on them; docs/HELDOUT.md): on CommonsenseQA, S
 E2D-1.2B beats LFM2-1.2B by +4.8 (acc) / +6.0 (acc_norm) mean points, ties the multi-task control, and the
 distillation step is neutral there.
 
+Against newer reference models (docs/HELDOUT.md): on unseen tasks E2D-1.2B beats Qwen3.5-4B-Base, SmolLM3-3B,
+Qwen3.5-2B, Qwen3-1.7B and gemma-4-E2B and ties Phi-4-mini-instruct (3.8B).
+
 Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
 arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
 multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.
