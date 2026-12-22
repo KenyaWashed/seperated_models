@@ -218,3 +218,6 @@ e2d12b-f-ho-e2d (E2D-1.2B: KnOTS + Depth-MOPD), e2d12b-f-ho-knots (KnOTS only), 
 control), e2d12b-f-ho-lfm2 (LFM2-1.2B base) pushed; e2d12b-f-ho-qwen15 (Qwen2.5-1.5B) waits for a CPU slot
 (push: cd .auto/kernels/e2d12b-f-ho-qwen15 && kaggle kernels push -p .). Next frontier rows after that: LFM2.5-1.2B-Base,
 Qwen3.5-0.8B-Base, OLMo-2-0425-1B (fullbase --base <id>).
+Held-out results (Dec 22 00:15): ho-e2d, ho-knots, ho-mtl64, ho-lfm2 complete -> docs/HELDOUT.md. ho-qwen15,
+ho-lfm25 (LiquidAI/LFM2.5-1.2B-Base), ho-qwen35 (Qwen/Qwen3.5-0.8B-Base), ho-olmo (allenai/OLMo-2-0425-1B) pushed
+Dec 22 00:15 (successfully pushed).

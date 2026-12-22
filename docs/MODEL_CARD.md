@@ -98,6 +98,10 @@ base's parameter count.
   KnOTS-TIES + Depth-MOPD and KnOTS-TIES alone are equal (69.8 / 69.1 vs 69.8 / 69.2). The distillation gain is real
   under the summed log-likelihood it was trained on, not under length normalisation.
 
+Held-out tasks (no branch trained on them; docs/HELDOUT.md): on CommonsenseQA, Social IQa, QASC and PIQA,
+E2D-1.2B beats LFM2-1.2B by +4.8 (acc) / +6.0 (acc_norm) mean points, ties the multi-task control, and the
+distillation step is neutral there.
+
 Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
 arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
 multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.

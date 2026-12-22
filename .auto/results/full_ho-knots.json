@@ -1,0 +1,16 @@
+{
+ "visible": {
+  "model": "/kaggle/working/merged",
+  "params": 1170340608,
+  "race_acc": 0.522,
+  "race_acc_norm": 0.542,
+  "csqa_acc": 0.594,
+  "csqa_acc_norm": 0.632,
+  "siqa_acc": 0.504,
+  "siqa_acc_norm": 0.63,
+  "qasc_acc": 0.596,
+  "qasc_acc_norm": 0.648,
+  "piqa_acc": 0.762,
+  "piqa_acc_norm": 0.76
+ }
+}

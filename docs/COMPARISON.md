@@ -27,6 +27,9 @@ E2D-1.2B (row 1b) against the 14 non-E2D models: #1 on ARC-C, ARC-E and WinoGran
 is +6.6 over the best base model in the table (Qwen2.5-1.5B, 63.2). With plain acc its HellaSwag is 65.6: the
 distillation raised the summed log-likelihood (acc) but not the length-normalised score (acc_norm).
 
+Held-out tasks (CSQA, SIQA, QASC, PIQA; none in the branches' training data): see docs/HELDOUT.md. E2D-1.2B
+beats its base by +4.8 / +6.0 mean points (acc / acc_norm); frontier rows on the same tasks are being added there.
+
 Caveats:
 - Our experts were fine-tuned on these benchmarks' training splits; the base models were not.
 - Reasoning / chat models (LFM2.5-1.2B-Thinking, LFM3-1.7B, Youtu-LLM-2B) are trained to answer through a chat template
