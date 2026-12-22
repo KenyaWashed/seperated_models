@@ -262,3 +262,7 @@ on the same corpus; FOLIO +6.4, BBH multi-step +6.7, GPQA +4.4). The newsletter 
    depth 6-8). Baseline kernels prepared, waiting for CPU slots: e2d12b-f-pw-lfm2, pw-e2d, pw-knots, pw-mtl64
    (--tasks proofwriter,dedgen). After xded: pw-knots4 (23 candidate, SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-xded,
    tasks 6 main + proofwriter,dedgen, visible) to check the deduction gain and that the 6 tasks hold.
+Dec 22 06:50: ref-m results saved (6 models, no errors) -> docs/HELDOUT.md "Frontier reference models". ho-lfm25 and
+ho-qwen35 complete (saved); ho-qwen15, ho-olmo, audit still running. gen-lfm2 v1 FAILED (lm_eval install downgraded
+huggingface-hub to 1.33, transformers 5 refused to import); fixed (pip --no-deps lm_eval==0.4.13 + scorer deps), all gen
+kernels regenerated, gen-lfm2 v2 pushed; gen-e2d waits for a CPU slot.
