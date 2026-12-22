@@ -243,13 +243,27 @@ def piqa():  # PIQA validation; parquet mirrors first (the original repo is scri
     return mc([(f"Question: {ex['goal']}\nAnswer:", [" " + ex["sol1"], " " + ex["sol2"]], int(ex["label"])) for ex in D], "piqa")
 
 
+def proofwriter():  # ProofWriter (OWA, depth-3 questions), True / False / Unknown, tasksource/proofwriter test
+    from datasets import load_dataset
+    D = load_dataset("tasksource/proofwriter", split="test").filter(lambda ex: str(ex["QDep"]) == "3" and ex["answer"] in ("True", "False", "Unknown") and "OWA" in ex["id"])
+    D = D.shuffle(seed=0).select(range(min(a.offset, len(D)), min(a.offset + (a.limit or len(D)), len(D))))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); from e2d.deduction import prompt, OPTS
+    return mc([(prompt(ex["theory"], ex["question"]), OPTS, ["True", "False", "Unknown"].index(ex["answer"])) for ex in D], "proofwriter")
+
+
+def dedgen():  # program-written deduction, held-out names/attributes and longer chains (depth 6-8)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); from e2d.deduction import make
+    return mc(make(a.limit or 500, seed=777 + a.offset, depths=(6, 7, 8), heldout=True), "dedgen")
+
+
 res = {"model": a.model, "params": NP}
 for t in a.tasks.split(","):
     ROUTES.clear()
     res.update({"hellaswag": hellaswag, "lambada": lambada, "wikitext": wikitext, "arc_challenge": lambda: arc("challenge"),
                 "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu,
                 "race": lambda: _try(race, "race"), "csqa": lambda: _try(csqa, "csqa"), "siqa": lambda: _try(siqa, "siqa"),
-                "qasc": lambda: _try(qasc, "qasc"), "piqa": lambda: _try(piqa, "piqa")}[t]())
+                "qasc": lambda: _try(qasc, "qasc"), "piqa": lambda: _try(piqa, "piqa"),
+                "proofwriter": lambda: _try(proofwriter, "proofwriter"), "dedgen": lambda: _try(dedgen, "dedgen")}[t]())
     if ROUTED and ROUTES: res[f"{t}_route"] = {str(k): ROUTES.count(k) for k in sorted(set(ROUTES))}  # -1 = shared only
     print(json.dumps(res), flush=True)
 out = a.out or (os.path.splitext(a.model)[0] if a.model.endswith(".pt") else "eval_" + a.model.split("/")[-1]) + ".eval.json"

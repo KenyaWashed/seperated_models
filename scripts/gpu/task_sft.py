@@ -24,6 +24,7 @@ p.add_argument("--osrm", type=int, default=0, help="with --lora: OSRM-style init
 p.add_argument("--save_adapter", action="store_true", help="with --lora: save only the LoRA adapter (small; E2D-1.2B merges adapters)")
 p.add_argument("--holdout", type=int, default=0, help="hold out the last N TRAIN examples per task; evaluate MC accuracy on them every --eval_every steps and save the BEST step (fights the overfit seen in x_reading2)")
 p.add_argument("--balance_groups", action="store_true", help="with --group all: round-robin over the reading/knowledge/common groups (each group sees the data its E2D branch saw; the multi-task control)")
+p.add_argument("--alloc_self", type=float, default=0.0, help="exposure allocation (arXiv 2612.30467): sample the branch's own group with this probability and the other in-distribution groups uniformly with the rest")
 p.add_argument("--eval_every", type=int, default=250)
 p.add_argument("--fisher", type=int, default=0, help="no training: diagonal empirical Fisher of the MC loss over N examples -> OUT/fisher.pt (mean-normalised, fp16)")
 a = p.parse_args()
@@ -85,7 +86,13 @@ opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0, betas=(0.9, 0.95)) if a
 scaler = torch.amp.GradScaler("cuda", enabled=dev == "cuda")
 names = group_names(a.group)
 torch.manual_seed(a.seed); HELD = {}
-if a.balance_groups:
+if a.alloc_self:
+    def _alloc():
+        gs = ("reading", "knowledge", "common"); oth = [g for g in gs if g != a.group]
+        its_ = {g: mixture(group_names(g), seed=a.seed, per_task_cap=a.cap) for g in gs}; rng_ = __import__("random").Random(a.seed + 99)
+        while True: yield next(its_[a.group if rng_.random() < a.alloc_self else rng_.choice(oth)])
+    it = _alloc()
+elif a.balance_groups:
     def _balanced():
         its_ = [mixture(group_names(g), seed=a.seed, per_task_cap=a.cap) for g in ("reading", "knowledge", "common")]; i_ = 0
         while True: yield next(its_[i_ % 3]); i_ += 1

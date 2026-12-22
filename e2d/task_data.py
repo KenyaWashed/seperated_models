@@ -6,7 +6,9 @@ GROUPS = {"reading": ["boolq"], "reading_np": ["boolq", "boolq_np"], "knowledge"
           # held-out ("_x") groups: NO evaluated benchmark (nor mmlu_aux, which contains ARC/OBQA/RACE) in training
           "reading_x": ["race"], "knowledge_x": ["sciq", "obqa", "qasc"], "common_x": ["csqa", "siqa"],
           # MMLU expert: auxiliary train + MMLU's own validation/dev splits (evaluation uses the TEST split)
-          "mmlu": ["mmlu_aux", "mmlu_val"]}
+          "mmlu": ["mmlu_aux", "mmlu_val"],
+          # program-written deduction problems (e2d/deduction.py, after arXiv 2612.04365): no world knowledge
+          "deduction": ["deduction"]}
 
 
 def group_names(g):
@@ -71,6 +73,9 @@ def load(name, limit=None):
     elif name == "siqa":
         for ex in load_dataset("allenai/social_i_qa", split="train"):
             out.append((f"{ex['context']}\nQuestion: {ex['question']}\nAnswer:", [" " + ex[k] for k in ("answerA", "answerB", "answerC")], int(ex["label"]) - 1))
+    elif name == "deduction":
+        from e2d.deduction import make
+        out = make(limit or 24000, seed=12345)
     random.Random(0).shuffle(out)
     return out[:limit] if limit else out
 
