@@ -221,3 +221,13 @@ Qwen3.5-0.8B-Base, OLMo-2-0425-1B (fullbase --base <id>).
 Held-out results (Dec 22 00:15): ho-e2d, ho-knots, ho-mtl64, ho-lfm2 complete -> docs/HELDOUT.md. ho-qwen15,
 ho-lfm25 (LiquidAI/LFM2.5-1.2B-Base), ho-qwen35 (Qwen/Qwen3.5-0.8B-Base), ho-olmo (allenai/OLMo-2-0425-1B) pushed
 Dec 22 00:15 (successfully pushed).
+
+## Generation evaluation (Dec 22; user: "đo sinh văn bản và IFEval tiếp theo")
+scripts/gpu/gen_eval.py: IFEval (all 541 prompts, lm-eval's official scorer; prompt/instruction level, strict/loose)
+and GSM8K (first 200 test problems, zero-shot CoT, exact match), greedy decoding with each model's chat template,
+CPU batch 1. Kernels (kind full/fullbase, --script gen_eval.py --limit 541 --tasks ifeval,gsm8k --splits visible):
+pushed: e2d12b-f-gen-lfm2 (LFM2-1.2B, E2D's base; an instruction-tuned model).
+waiting for CPU slots (push with: cd .auto/kernels/e2d12b-f-<h> && kaggle kernels push -p .), in this order:
+gen-e2d (E2D-1.2B), gen-mtl64 (multi-task control), gen-knots (KnOTS only), gen-lfm25i (LiquidAI/LFM2.5-1.2B-Instruct),
+gen-qwen15i (Qwen/Qwen2.5-1.5B-Instruct).
+Key question: do the multiple-choice LoRA branches (and the merge) damage LFM2-1.2B's instruction following?
