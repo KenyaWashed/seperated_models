@@ -65,3 +65,15 @@ Where E2D-1.2B stands:
 - Caveats: part of the held-out gain may come from familiarity with the zero-shot multiple-choice format rather than
   new knowledge (the instruction-tuned Phi-4-mini, also format-familiar, is the closest competitor); the multi-task
   control matches E2D-1.2B here too; 500 items per task, so differences under ~2 points in a 4-task mean are noise.
+
+
+Smaller reference models on the same held-out tasks (their six-task rows are in docs/COMPARISON.md):
+
+| Model | Params (B) | CSQA | SIQA | QASC | PIQA | Held-out mean acc | Held-out mean acc_norm |
+|---|---|---|---|---|---|---|---|
+| LFM2.5-1.2B-Base | 1.17 | 56.8 | 44.0 | 55.8 | 74.8 | 57.9 | 59.8 |
+| Qwen3.5-0.8B-Base | 0.75 | 41.6 | 38.8 | 36.6 | 71.0 | 47.0 | 50.4 |
+| Qwen2.5-1.5B | 1.54 | 55.8 | 46.4 | 41.4 | 77.0 | 55.2 | 55.7 |
+| OLMo-2-0425-1B | 1.48 | 55.2 | 41.8 | 51.6 | 76.2 | 56.2 | 60.0 |
+
+E2D-1.2B (61.6 / 65.8) is above all four.

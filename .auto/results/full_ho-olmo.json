@@ -1,0 +1,16 @@
+{
+ "visible": {
+  "model": "allenai/OLMo-2-0425-1B",
+  "params": 1484916736,
+  "race_acc": 0.414,
+  "race_acc_norm": 0.446,
+  "csqa_acc": 0.552,
+  "csqa_acc_norm": 0.578,
+  "siqa_acc": 0.418,
+  "siqa_acc_norm": 0.486,
+  "qasc_acc": 0.516,
+  "qasc_acc_norm": 0.558,
+  "piqa_acc": 0.762,
+  "piqa_acc_norm": 0.778
+ }
+}

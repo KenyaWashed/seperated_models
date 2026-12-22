@@ -1,0 +1,8 @@
+{
+ "visible": {
+  "model": "LiquidAI/LFM2-1.2B",
+  "params": 1170340608,
+  "proofwriter_acc": 0.39,
+  "dedgen_acc": 0.374
+ }
+}

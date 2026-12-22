@@ -1,0 +1,185 @@
+{
+ "reading": {
+  "items": 150,
+  "learned": 147,
+  "exclusive": 24,
+  "base": {
+   "retained": 0.0,
+   "retained_learned": 0.0,
+   "acc_retained": 0.5652173913043478,
+   "mean_dnll_excl": 1.7996183669668728,
+   "acc_group": 0.7066666666666667
+  },
+  "branch_reading": {
+   "retained": 1.0,
+   "retained_learned": 1.0,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.0,
+   "acc_group": 0.9666666666666667
+  },
+  "branch_knowledge": {
+   "retained": 0.0,
+   "retained_learned": 0.5238095238095238,
+   "acc_retained": 0.6521739130434783,
+   "mean_dnll_excl": 3.1898519743087186,
+   "acc_group": 0.8
+  },
+  "branch_common": {
+   "retained": 0.0,
+   "retained_learned": 0.2585034013605442,
+   "acc_retained": 0.6086956521739131,
+   "mean_dnll_excl": 2.05487047121945,
+   "acc_group": 0.7866666666666666
+  },
+  "ta": {
+   "retained": 0.9166666666666666,
+   "retained_learned": 0.9727891156462585,
+   "acc_retained": 0.8695652173913043,
+   "mean_dnll_excl": 0.497611245079194,
+   "acc_group": 0.9333333333333333
+  },
+  "knots": {
+   "retained": 0.9166666666666666,
+   "retained_learned": 0.9727891156462585,
+   "acc_retained": 0.9130434782608695,
+   "mean_dnll_excl": 0.4065986496055605,
+   "acc_group": 0.94
+  },
+  "e2d_dmopd": {
+   "retained": 1.0,
+   "retained_learned": 0.9727891156462585,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.037573287883788,
+   "acc_group": 0.9533333333333334
+  },
+  "mtl64": {
+   "retained": 0.9583333333333334,
+   "retained_learned": 0.9863945578231292,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.19713618556549287,
+   "acc_group": 0.9666666666666667
+  }
+ },
+ "knowledge": {
+  "items": 150,
+  "learned": 96,
+  "exclusive": 13,
+  "base": {
+   "retained": 0.0,
+   "retained_learned": 0.0,
+   "acc_retained": 0.5833333333333334,
+   "mean_dnll_excl": 2.78583093216786,
+   "acc_group": 0.66
+  },
+  "branch_reading": {
+   "retained": 0.0,
+   "retained_learned": 0.4375,
+   "acc_retained": 0.5,
+   "mean_dnll_excl": 5.899075016379356,
+   "acc_group": 0.6533333333333333
+  },
+  "branch_knowledge": {
+   "retained": 1.0,
+   "retained_learned": 1.0,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.0,
+   "acc_group": 0.84
+  },
+  "branch_common": {
+   "retained": 0.0,
+   "retained_learned": 0.3333333333333333,
+   "acc_retained": 0.5833333333333334,
+   "mean_dnll_excl": 4.742425307631493,
+   "acc_group": 0.6933333333333334
+  },
+  "ta": {
+   "retained": 0.9230769230769231,
+   "retained_learned": 0.9791666666666666,
+   "acc_retained": 0.9166666666666666,
+   "mean_dnll_excl": 0.45641067480811703,
+   "acc_group": 0.8466666666666667
+  },
+  "knots": {
+   "retained": 0.7692307692307693,
+   "retained_learned": 0.9375,
+   "acc_retained": 0.8333333333333334,
+   "mean_dnll_excl": 0.7437353661427131,
+   "acc_group": 0.8
+  },
+  "e2d_dmopd": {
+   "retained": 0.9230769230769231,
+   "retained_learned": 0.96875,
+   "acc_retained": 0.9166666666666666,
+   "mean_dnll_excl": 0.17410587462095115,
+   "acc_group": 0.82
+  },
+  "mtl64": {
+   "retained": 0.9230769230769231,
+   "retained_learned": 0.9791666666666666,
+   "acc_retained": 0.9166666666666666,
+   "mean_dnll_excl": -0.5414349333598063,
+   "acc_group": 0.88
+  }
+ },
+ "common": {
+  "items": 150,
+  "learned": 103,
+  "exclusive": 21,
+  "base": {
+   "retained": 0.0,
+   "retained_learned": 0.0,
+   "acc_retained": 0.7,
+   "mean_dnll_excl": 4.588032291049049,
+   "acc_group": 0.6466666666666666
+  },
+  "branch_reading": {
+   "retained": 0.0,
+   "retained_learned": 0.4563106796116505,
+   "acc_retained": 0.75,
+   "mean_dnll_excl": 5.663869812375023,
+   "acc_group": 0.6466666666666666
+  },
+  "branch_knowledge": {
+   "retained": 0.0,
+   "retained_learned": 0.2912621359223301,
+   "acc_retained": 0.8,
+   "mean_dnll_excl": 7.931514263153076,
+   "acc_group": 0.68
+  },
+  "branch_common": {
+   "retained": 1.0,
+   "retained_learned": 1.0,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.0,
+   "acc_group": 0.9
+  },
+  "ta": {
+   "retained": 0.42857142857142855,
+   "retained_learned": 0.8155339805825242,
+   "acc_retained": 0.85,
+   "mean_dnll_excl": 2.028201012384324,
+   "acc_group": 0.8066666666666666
+  },
+  "knots": {
+   "retained": 0.5714285714285714,
+   "retained_learned": 0.7766990291262136,
+   "acc_retained": 0.95,
+   "mean_dnll_excl": 2.2549939382643926,
+   "acc_group": 0.8666666666666667
+  },
+  "e2d_dmopd": {
+   "retained": 0.8095238095238095,
+   "retained_learned": 0.9320388349514563,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 1.1832222484406971,
+   "acc_group": 0.8933333333333333
+  },
+  "mtl64": {
+   "retained": 0.6190476190476191,
+   "retained_learned": 0.8252427184466019,
+   "acc_retained": 1.0,
+   "mean_dnll_excl": 0.567332631065732,
+   "acc_group": 0.9266666666666666
+  }
+ }
+}
