@@ -61,3 +61,6 @@ Week total if both finish: ~6.5 + ~4.1 = ~10.6 of 12.
 Week total: ~10.7 GPU h of 12. No more GPU jobs this week.
 | 2026-12-22 03:00 | e2d12b-ref-m | evaluate.py on 6 reference models (1.7-5B) x 11 tasks, 2 x T4 | frontier comparison (user request) | ~1 (week total ~11.7 of 12) |
 | after Sat Dec 26 reset | e2d12b-ref-l, e2d12b-ref-xl | 7-10B fp16 sharded; 27B/26B-A4B NF4 | frontier comparison | ~2 + ~3 |
+| after Sat Dec 26 reset | e2d12b-xalloc | task_sft --alloc_self 0.5, 3 branches x 1500 steps | Allocation Law test (arXiv 2612.30467) | ~1.7 |
+| after Sat Dec 26 reset | e2d12b-xded | task_sft --group deduction, 1500 steps | modular 4th branch, program-written deduction (arXiv 2612.04365) | ~0.9 |
+Next week plan: ref-l ~2 + ref-xl ~3 + xalloc ~1.7 + xded ~0.9 = ~7.6 of 12.

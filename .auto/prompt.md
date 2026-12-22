@@ -243,3 +243,22 @@ in-distribution tasks (visible split, items 0-499, MMLU 500 random) AND the 5 he
 Results: RESJSON <org__model> lines in each kernel log -> .auto/results/ref_<org__model>.json. Tables: 6-task rows go
 into docs/COMPARISON.md (acc_norm for ARC-C and HellaSwag, as in that table), held-out rows into docs/HELDOUT.md; add a
 params column and sort by params. Note: param counts of 4-bit models come from the HF model card (packed weights).
+
+## Exclusive knowledge and synthetic deduction (Dec 22; user via another session)
+Papers checked against their abstracts (huggingface.co/api/papers): 2612.30467 (MergeWorld: equal averaging keeps
+29-47% of branch-exclusive facts; merged Llama-3-8B loses 33-49% of parent-exclusive items; Allocation Law: splitting
+per-fact exposure equally across branches lifts retention 23-29% -> 69-98%, OLMo-2-1B +28-32 pp; post-hoc TIES does not
+rescue) and 2612.04365 (5-40% program-written deduction in SFT: Qwen2.5-7B ProofWriter depth-3 up to +15, above 14B/32B
+on the same corpus; FOLIO +6.4, BBH multi-step +6.7, GPQA +4.4). The newsletter summaries were accurate.
+1) Audit: scripts/gpu/exclusive_audit.py, kernel e2d12b-audit (CPU, pushed Dec 22 ~03:40): per-item ΔNLL on 150 seen
+   training items per branch; exclusive set = learned by its branch only; retention of base, branches, TA, KnOTS,
+   KnOTS+Depth-MOPD (merge vs distill), multi-task r64. Result line "AUDIT {...}" in the log.
+2) Allocation: task_sft --alloc_self 0.5 (own group 50%, others 25% each, same 1500 steps). GPU kernel e2d12b-xalloc
+   prepared (after the GPU reset). Then KnOTS on SRC=e2d12b-xalloc: light (keep bar vs KnOTS 0.8167), full protocol,
+   and the audit (exclusive retention vs the specialised branches).
+3) Deduction (modular 4th branch): e2d/deduction.py generator, group "deduction"; GPU kernel e2d12b-xded prepared
+   (after the reset). Candidate .auto/candidates/23_knots4_deduction.py (KnOTS over 4 branches, old 3 not retrained).
+   Eval tasks proofwriter (tasksource/proofwriter OWA depth-3, True/False/Unknown) and dedgen (held-out vocabulary,
+   depth 6-8). Baseline kernels prepared, waiting for CPU slots: e2d12b-f-pw-lfm2, pw-e2d, pw-knots, pw-mtl64
+   (--tasks proofwriter,dedgen). After xded: pw-knots4 (23 candidate, SRC e2d12b-xfull,e2d12b-xfull-k,e2d12b-xded,
+   tasks 6 main + proofwriter,dedgen, visible) to check the deduction gain and that the 6 tasks hold.
