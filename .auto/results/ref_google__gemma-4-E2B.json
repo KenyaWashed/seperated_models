@@ -1,0 +1,23 @@
+{
+ "model": "google/gemma-4-E2B",
+ "params": 5104297504,
+ "arc_challenge_acc": 0.474,
+ "arc_challenge_acc_norm": 0.504,
+ "arc_easy_acc": 0.782,
+ "arc_easy_acc_norm": 0.796,
+ "winogrande_acc": 0.672,
+ "boolq_acc": 0.79,
+ "mmlu_acc": 0.558,
+ "hellaswag_acc": 0.516,
+ "hellaswag_acc_norm": 0.642,
+ "race_acc": 0.41,
+ "race_acc_norm": 0.432,
+ "csqa_acc": 0.586,
+ "csqa_acc_norm": 0.58,
+ "siqa_acc": 0.432,
+ "siqa_acc_norm": 0.506,
+ "qasc_acc": 0.626,
+ "qasc_acc_norm": 0.66,
+ "piqa_acc": 0.79,
+ "piqa_acc_norm": 0.806
+}

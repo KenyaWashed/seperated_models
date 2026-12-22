@@ -1,0 +1,23 @@
+{
+ "model": "Qwen/Qwen3.5-4B-Base",
+ "params": 4205751296,
+ "arc_challenge_acc": 0.504,
+ "arc_challenge_acc_norm": 0.538,
+ "arc_easy_acc": 0.81,
+ "arc_easy_acc_norm": 0.786,
+ "winogrande_acc": 0.72,
+ "boolq_acc": 0.85,
+ "mmlu_acc": 0.77,
+ "hellaswag_acc": 0.528,
+ "hellaswag_acc_norm": 0.672,
+ "race_acc": 0.468,
+ "race_acc_norm": 0.522,
+ "csqa_acc": 0.546,
+ "csqa_acc_norm": 0.484,
+ "siqa_acc": 0.476,
+ "siqa_acc_norm": 0.56,
+ "qasc_acc": 0.456,
+ "qasc_acc_norm": 0.472,
+ "piqa_acc": 0.81,
+ "piqa_acc_norm": 0.822
+}

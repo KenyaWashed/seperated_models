@@ -1,0 +1,23 @@
+{
+ "model": "HuggingFaceTB/SmolLM3-3B-Base",
+ "params": 3075098624,
+ "arc_challenge_acc": 0.468,
+ "arc_challenge_acc_norm": 0.506,
+ "arc_easy_acc": 0.778,
+ "arc_easy_acc_norm": 0.772,
+ "winogrande_acc": 0.692,
+ "boolq_acc": 0.794,
+ "mmlu_acc": 0.596,
+ "hellaswag_acc": 0.52,
+ "hellaswag_acc_norm": 0.672,
+ "race_acc": 0.43,
+ "race_acc_norm": 0.47,
+ "csqa_acc": 0.558,
+ "csqa_acc_norm": 0.528,
+ "siqa_acc": 0.45,
+ "siqa_acc_norm": 0.518,
+ "qasc_acc": 0.502,
+ "qasc_acc_norm": 0.534,
+ "piqa_acc": 0.796,
+ "piqa_acc_norm": 0.81
+}

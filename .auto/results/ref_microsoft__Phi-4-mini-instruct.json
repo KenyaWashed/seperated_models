@@ -1,0 +1,23 @@
+{
+ "model": "microsoft/Phi-4-mini-instruct",
+ "params": 3836021760,
+ "arc_challenge_acc": 0.564,
+ "arc_challenge_acc_norm": 0.592,
+ "arc_easy_acc": 0.81,
+ "arc_easy_acc_norm": 0.806,
+ "winogrande_acc": 0.728,
+ "boolq_acc": 0.808,
+ "mmlu_acc": 0.692,
+ "hellaswag_acc": 0.496,
+ "hellaswag_acc_norm": 0.628,
+ "race_acc": 0.476,
+ "race_acc_norm": 0.498,
+ "csqa_acc": 0.658,
+ "csqa_acc_norm": 0.604,
+ "siqa_acc": 0.514,
+ "siqa_acc_norm": 0.598,
+ "qasc_acc": 0.594,
+ "qasc_acc_norm": 0.63,
+ "piqa_acc": 0.778,
+ "piqa_acc_norm": 0.806
+}
