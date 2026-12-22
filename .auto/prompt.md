@@ -231,3 +231,15 @@ waiting for CPU slots (push with: cd .auto/kernels/e2d12b-f-<h> && kaggle kernel
 gen-e2d (E2D-1.2B), gen-mtl64 (multi-task control), gen-knots (KnOTS only), gen-lfm25i (LiquidAI/LFM2.5-1.2B-Instruct),
 gen-qwen15i (Qwen/Qwen2.5-1.5B-Instruct).
 Key question: do the multiple-choice LoRA branches (and the merge) damage LFM2-1.2B's instruction following?
+
+## Frontier reference models up to 30B (Dec 22; user: "thêm vài SLM frontier mới nhất ... dưới 30B")
+Chosen as the strongest open, non-gated model per size class (not to flatter E2D): each is evaluated on the 6
+in-distribution tasks (visible split, items 0-499, MMLU 500 random) AND the 5 held-out tasks, scripts/gpu/evaluate.py.
+- e2d12b-ref-m (GPU, pushed Dec 22 ~03:00): Qwen3-1.7B-Base, SmolLM3-3B-Base, Qwen3.5-4B-Base (GPU0); Qwen3.5-2B-Base,
+  Phi-4-mini-instruct, gemma-4-E2B (GPU1). ~1 GPU h.
+- e2d12b-ref-l (prepared; push after the Kaggle weekly GPU reset, Sat Dec 26): Qwen3.5-9B-Base, Olmo-3-1025-7B,
+  LFM2.5-8B-A1B-Base, gemma-4-E4B (fp16 sharded over 2 T4).
+- e2d12b-ref-xl (prepared; after the reset): Qwen3.6-27B, gemma-4-26B-A4B (NF4 4-bit over 2 T4).
+Results: RESJSON <org__model> lines in each kernel log -> .auto/results/ref_<org__model>.json. Tables: 6-task rows go
+into docs/COMPARISON.md (acc_norm for ARC-C and HellaSwag, as in that table), held-out rows into docs/HELDOUT.md; add a
+params column and sort by params. Note: param counts of 4-bit models come from the HF model card (packed weights).

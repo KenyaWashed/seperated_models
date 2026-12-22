@@ -59,3 +59,5 @@ Week total if both finish: ~6.5 + ~4.1 = ~10.6 of 12.
 | 2026-12-21 05:20 | e2d12b-dist2k (result) | | done: 2000 steps each, ~63 min per T4; final option KL ~0.03-0.04, token KL ~0.03, hidden MSE ~0.020 (from ~0.03 at 600 steps), verified ~0.87; light measures pushed | ~1.2 used |
 | 2026-12-21 06:55 | e2d12b-mtl (result) | | done: 4500 steps; r64 train acc 0.815 (10261 s), r192 0.833 (10644 s); light + full evals pushed | ~3.0 used |
 Week total: ~10.7 GPU h of 12. No more GPU jobs this week.
+| 2026-12-22 03:00 | e2d12b-ref-m | evaluate.py on 6 reference models (1.7-5B) x 11 tasks, 2 x T4 | frontier comparison (user request) | ~1 (week total ~11.7 of 12) |
+| after Sat Dec 26 reset | e2d12b-ref-l, e2d12b-ref-xl | 7-10B fp16 sharded; 27B/26B-A4B NF4 | frontier comparison | ~2 + ~3 |
