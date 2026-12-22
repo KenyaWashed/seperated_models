@@ -109,7 +109,7 @@ if "{a.kind}" == "full":
     from transformers import AutoTokenizer
     m = build(M, ad); m.save_pretrained("/kaggle/working/merged"); AutoTokenizer.from_pretrained(M).save_pretrained("/kaggle/working/merged"); del m
     M = "/kaggle/working/merged"
-if "{a.script}" == "gen_eval.py": sh("pip install -q 'lm_eval[ifeval]' || true")
+if "{a.script}" == "gen_eval.py": sh("pip install -q --no-deps lm_eval==0.4.13 && pip install -q langdetect immutabledict nltk sacrebleu sqlitedict || true")  # --no-deps: lm_eval's pins downgrade huggingface-hub below transformers 5
 for sp, ev in [x for x in (("visible", "--limit {a.limit} --mmlu_n 500"), ("hidden", "--offset {a.limit} --limit {a.limit} --mmlu_n 500")) if x[0] in {a.splits.split(",")!r}]:
     sh(f"python scripts/gpu/{a.script} {{M}} {{ev}} --tasks {T} --out /kaggle/working/{{sp}}.eval.json 2>&1 | grep -v -i warning | tail -n 4")
     try: print("RESJSON", sp, json.dumps(json.load(open(f"/kaggle/working/{{sp}}.eval.json"))), flush=True)

@@ -1,0 +1,16 @@
+{
+ "visible": {
+  "model": "Qwen/Qwen3.5-0.8B-Base",
+  "params": 752393024,
+  "race_acc": 0.39,
+  "race_acc_norm": 0.392,
+  "csqa_acc": 0.416,
+  "csqa_acc_norm": 0.434,
+  "siqa_acc": 0.388,
+  "siqa_acc_norm": 0.454,
+  "qasc_acc": 0.366,
+  "qasc_acc_norm": 0.404,
+  "piqa_acc": 0.71,
+  "piqa_acc_norm": 0.722
+ }
+}

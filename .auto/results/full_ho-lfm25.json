@@ -1,0 +1,16 @@
+{
+ "visible": {
+  "model": "LiquidAI/LFM2.5-1.2B-Base",
+  "params": 1170340608,
+  "race_acc": 0.402,
+  "race_acc_norm": 0.418,
+  "csqa_acc": 0.568,
+  "csqa_acc_norm": 0.562,
+  "siqa_acc": 0.44,
+  "siqa_acc_norm": 0.502,
+  "qasc_acc": 0.558,
+  "qasc_acc_norm": 0.584,
+  "piqa_acc": 0.748,
+  "piqa_acc_norm": 0.744
+ }
+}
