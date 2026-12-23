@@ -7,6 +7,8 @@ cd "$(git rev-parse --show-toplevel)"
 python3 -c "import ast,glob;[ast.parse(open(f).read()) for f in glob.glob('e2d/e2dtrue/*.py')]"
 H=$(cat e2d/e2dtrue/*.py e2d/hf_merge.py scripts/gpu/heal_hf.py | sha1sum | cut -c1-8)
 SLUG=e2d12b-t-$H; RES=.auto/results/true_$H.json; mkdir -p .auto/results
+# alias: a code change that cannot affect this recipe's result reuses the kernel already run (.alias_of_<hash> marker)
+AL=$(ls .auto/kernels/$SLUG/.alias_of_* 2>/dev/null | head -1 | sed 's/.*\.alias_of_//'); [ -n "$AL" ] && SLUG=e2d12b-t-$AL
 line() { python3 -c "import json;d=json.load(open('$1'));print(f\"score={d['score']:.4f} std={d['std']:.4f} time_s={d['time_s']:.0f}\")"; }
 if [ -f "$RES" ]; then line "$RES"; exit 0; fi
 kaggle config set -n proxy -v "$HTTPS_PROXY" >/dev/null 2>&1 || true
