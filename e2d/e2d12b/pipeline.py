@@ -69,8 +69,10 @@ def build(base_id, adapter_dirs, dtype=torch.float32):
         W = sd[k].data.float()
         sd[k].data.copy_(merge(W, [tau(b, k) for b in branches if k in b], k).to(sd[k].dtype))
     import glob
-    hits = glob.glob(f"/kaggle/input/**/{DISTILL}/adapter_config.json", recursive=True)
-    if not hits: raise FileNotFoundError(DISTILL)
+    local = os.environ.get("E2D_DISTILL_ADAPTER", "")   # local runs: path to the distillation adapter directory
+    hits = [os.path.join(local, "adapter_config.json")] if local else \
+        glob.glob(f"/kaggle/input/**/{DISTILL}/adapter_config.json", recursive=True) + glob.glob(f"out/{DISTILL}/adapter_config.json")
+    if not hits or not os.path.exists(hits[0]): raise FileNotFoundError(f"{DISTILL}: set E2D_DISTILL_ADAPTER to the distillation adapter directory")
     d = load_branch(os.path.dirname(hits[0])); sd = dict(m.named_parameters())
     for k in d: sd[k].data.add_(tau(d, k).to(sd[k].dtype))
     print("added distillation adapter", hits[0], len(d), flush=True)

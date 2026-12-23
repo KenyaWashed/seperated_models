@@ -6,7 +6,7 @@ base_model: LiquidAI/LFM2-1.2B
 library_name: transformers
 pipeline_tag: text-generation
 language: [en]
-tags: [e2d, ensemble-to-dense, model-merging, task-arithmetic, lora, lfm2]
+tags: [e2d, ensemble-to-dense, model-merging, knots, ties, distillation, lora, lfm2]
 ---
 
 # E2D-1.2B (DRAFT, not published)
@@ -14,6 +14,19 @@ tags: [e2d, ensemble-to-dense, model-merging, task-arithmetic, lora, lfm2]
 **E2D-1.2B is one dense model built from LiquidAI/LFM2-1.2B with E2D (Ensemble-to-Dense): task branches are trained
 separately as LoRA adapters and composed into a single model of the base's size.** This card is a draft; nothing has
 been uploaded to Hugging Face.
+
+**At a glance** (details below; all numbers zero-shot log-likelihood unless marked):
+
+| | LFM2-1.2B (base) | **E2D-1.2B** |
+|---|---|---|
+| Six trained-on tasks (ARC-C, ARC-E, WG, BoolQ, MMLU, HS), mean acc, visible / hidden | 58.20 / 57.90 | **71.87 / 70.93** |
+| Four unseen tasks (CSQA, SIQA, QASC, PIQA), mean acc / acc_norm | 56.8 / 59.8 | **61.6 / 65.8** |
+| IFEval prompt strict (generation) / GSM8K (generation, CoT) | 57.9 / 65.8 | 59.1 / 65.5 |
+| ProofWriter depth 3 (3-way) | 39.0 | **64.4** |
+| Parameters | 1,170,340,608 | 1,170,340,608 |
+
+On the unseen tasks E2D-1.2B beats Qwen3.5-4B-Base, gemma-4-E2B, SmolLM3-3B, Qwen3.5-2B and Qwen3-1.7B and ties
+Phi-4-mini-instruct (3.8B). It ties a joint multi-task LoRA trained on the same data; its advantage is modularity.
 
 [Code (GitHub)](https://github.com/KenyaWashed/seperated_models/tree/autoresearch/e2d-1.2b) ·
 [E2D paper (PDF)](https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/paper/main.pdf)
@@ -98,34 +111,40 @@ base's parameter count.
   KnOTS-TIES + Depth-MOPD and KnOTS-TIES alone are equal (69.8 / 69.1 vs 69.8 / 69.2). The distillation gain is real
   under the summed log-likelihood it was trained on, not under length normalisation.
 
-Held-out tasks (no branch trained on them; docs/HELDOUT.md): on CommonsenseQA, Social IQa, QASC and PIQA,
-E2D-1.2B beats LFM2-1.2B by +4.8 (acc) / +6.0 (acc_norm) mean points, ties the multi-task control, and the
-distillation step is neutral there.
+## Further evaluations
 
-Against newer reference models (docs/HELDOUT.md): on unseen tasks E2D-1.2B beats Qwen3.5-4B-Base, SmolLM3-3B,
-Qwen3.5-2B, Qwen3-1.7B and gemma-4-E2B and ties Phi-4-mini-instruct (3.8B).
-
-Exclusive knowledge (docs/EXCLUSIVE.md): weight merging alone keeps only 43-57% of what only the commonsense branch
-learned; the Depth-MOPD step restores it to 81% (joint multi-task training: 62%).
-
-Generation (docs/GENERATION.md): E2D-1.2B keeps LFM2-1.2B's instruction following (IFEval prompt strict 59.1 vs 57.9)
-and math (GSM8K 65.5 vs 65.8). Deduction (docs/DEDUCTION.md): ProofWriter depth-3 39.0 -> 64.4 without deduction data.
-
-Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
-arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
-multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.
+- **Unseen tasks** (docs/HELDOUT.md): no branch trained on CommonsenseQA, Social IQa, QASC or PIQA. E2D-1.2B beats
+  LFM2-1.2B by +4.8 (acc) / +6.0 (acc_norm) mean points (QASC +8.6, CSQA +5.8); PIQA is flat. Distillation is neutral
+  here and the multi-task control is equal.
+- **Newer and larger reference models** (docs/HELDOUT.md, same protocol): on the unseen tasks E2D-1.2B (61.6 / 65.8)
+  beats Qwen3.5-4B-Base (57.2 / 58.4), gemma-4-E2B (60.9 / 63.8), SmolLM3-3B (57.7 / 59.8), Qwen3.5-2B and Qwen3-1.7B,
+  and ties Phi-4-mini-instruct (63.6 / 66.0). On the six trained-on tasks it is below Phi-4-mini (71.0) and
+  Qwen3.5-4B-Base (72.7), which lead on MMLU. 7-27B models (Qwen3.5-9B, OLMo-3-7B, LFM2.5-8B-A1B, Gemma 4 E4B and
+  26B-A4B, Qwen3.6-27B) are queued.
+- **Exclusive knowledge** (docs/EXCLUSIVE.md, after arXiv 2612.30467): of the training items only the commonsense
+  branch learned, weight merging keeps 43% (task arithmetic) and 57% (KnOTS-TIES); Depth-MOPD restores 81%; joint
+  multi-task training keeps 62%. Exclusive sets are small (13-24 items per branch).
+- **Generation** (docs/GENERATION.md): IFEval (541 prompts, official scorer) prompt strict 59.1 vs 57.9 for the base,
+  instruction strict 69.1 vs 68.1; GSM8K zero-shot CoT 65.5 vs 65.8. The multiple-choice branches did not damage the
+  base's instruction following or math.
+- **Deduction** (docs/DEDUCTION.md): ProofWriter depth-3 39.0 -> 64.4 and generated depth 6-8 problems 37.4 -> 45.6
+  without any deduction data (likely transfer from the BoolQ reading branch). A modular fourth branch trained on
+  program-written deduction problems (after arXiv 2612.04365) is queued.
+- **Light benchmark** on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items):
+  task arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (7 layers 0.8233; 600 steps 0.8200),
+  multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.
 
 ## Requirements and usage
+
+The full recipe (branches, KnOTS-TIES student, Depth-MOPD distillation, final dense model) with commands is in
+`e2d/e2d12b/variants/README.md`. The composition code is `e2d/e2d12b/pipeline.py` (`build(base_id, adapter_dirs)`;
+set `E2D_DISTILL_ADAPTER` to the distillation adapter directory when running outside Kaggle).
 
 ```bash
 pip install torch "transformers>=5.24" datasets peft
 git clone -b autoresearch/e2d-1.2b https://github.com/KenyaWashed/seperated_models && cd seperated_models
-# train the three branches (GPU), adapters only
-for g in reading knowledge common; do
-  python scripts/gpu/task_sft.py --base LiquidAI/LFM2-1.2B --group $g --steps 1500 --bs 8 --lora 64 --save_adapter --out out/adapter_$g
-done
-# compose with KnOTS-TIES, distil (scripts/gpu/distill_merge.py --depth 4,8,12 --steps 2000), then score (e2d/e2d12b/pipeline.py)
-python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B --adapters out/adapter_reading,out/adapter_knowledge,out/adapter_common --out res.json
+E2D_DISTILL_ADAPTER=out/adapter_distill_d3 python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B \
+  --adapters out/adapter_reading,out/adapter_knowledge,out/adapter_common --out res.json
 ```
 
 ## Limitations
@@ -135,4 +154,5 @@ python -m e2d.e2d12b.light_eval --base LiquidAI/LFM2-1.2B --adapters out/adapter
   tasks is tighter). One training seed per branch.
 - The Depth-MOPD step needs the three branch adapters at merge time (teachers); the shipped model is a single dense
   checkpoint.
-- Multiple-choice scoring only; generation quality, safety and instruction following were not evaluated.
+- Generation was checked on IFEval and GSM8K only; safety, multilingual use and long-form quality were not evaluated.
+- Part of the unseen-task gain may come from familiarity with the multiple-choice format rather than new knowledge.
