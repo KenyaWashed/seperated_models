@@ -1,7 +1,7 @@
 """Program-written multi-hop deduction problems (after arXiv 2612.04365, "Spinning Straw into Gold"): correct by
 construction, no world knowledge. A theory is a set of facts "<Name> is (not) <attr>." and rules
 "If someone is A [and B] then they are (not) C."; forward chaining gives every derivable literal and its depth.
-Question: "<Name> is (not) <attr>." -> True (derivable), False (its negation is derivable) or Unknown (open world),
+Question: "<Name> is (not) <attr>." The answer is True if the literal is derivable, False if its negation is derivable, and Unknown otherwise (open world),
 the ProofWriter answer convention. Items use the evaluation's multiple-choice template:
   (theory + question prompt, [" True", " False", " Unknown"], gold)
   python -c "from e2d.deduction import make; print(make(3, seed=0)[0])" """
@@ -20,7 +20,7 @@ def _lit(name, attr, pos): return f"{name} is {'' if pos else 'not '}{attr}."
 
 def theory(rng, depth, names, attrs, n_names=3, n_attr=8, n_rules=6):
     n_attr = min(len(attrs), max(n_attr, depth + 2)); ns = rng.sample(names, n_names); at = rng.sample(attrs, n_attr)
-    # a guaranteed chain of length `depth` for one entity: a0 -> a1 -> ... -> a_depth
+    # a guaranteed chain of `depth` rules for one entity: a0 implies a1, ..., a_(depth-1) implies a_depth
     chain = rng.sample(at, min(depth + 1, len(at))); who = ns[0]
     facts = {(who, chain[0], True)}; rules = []
     for i in range(len(chain) - 1):
@@ -34,7 +34,7 @@ def theory(rng, depth, names, attrs, n_names=3, n_attr=8, n_rules=6):
 
 
 def closure(facts, rules, names):
-    """forward chaining: literal -> depth at which it is first derived (facts at depth 0)."""
+    """Forward chaining. Returns a map from each derivable literal to the depth at which it is first derived (facts have depth 0)."""
     known = {f: 0 for f in facts}; changed = True
     while changed:
         changed = False

@@ -9,11 +9,11 @@ language: [en]
 tags: [e2d, ensemble-to-dense, model-merging, knots, ties, distillation, lora, lfm2]
 ---
 
-# E2D-1.2B (DRAFT, not published)
+# E2D-1.2B
 
 **E2D-1.2B is one dense model built from LiquidAI/LFM2-1.2B with E2D (Ensemble-to-Dense): task branches are trained
-separately as LoRA adapters and composed into a single model of the base's size.** This card is a draft; nothing has
-been uploaded to Hugging Face.
+separately as LoRA adapters and composed into a single model of the base's size.** This repository holds the model
+card. The weights are not uploaded yet; the GitHub repository has the code that builds them.
 
 **At a glance** (details below; all numbers zero-shot log-likelihood unless marked):
 
@@ -60,9 +60,9 @@ Phi-4-mini-instruct (3.8B). It ties a joint multi-task LoRA trained on the same 
 4. **Healing by verified multi-teacher distillation with intermediate-layer targets (Depth-MOPD,
    arXiv 2612.28238).** The merged model is the student and the branches are the teachers. Each training item comes
    from one branch's own task group and is distilled only from that branch, and only when that branch answers it
-   correctly (about 87% of items). Loss: KL on the answer-option distribution + 0.1 x token KL on the gold answer +
-   normalised hidden-state MSE at layers 4, 8 and 12. 2000 steps x 8 items, LoRA rank 16 on the student, then added
-   to the merged weights (scripts/gpu/distill_merge.py; ~63 min on one T4).
+   correctly (about 87% of items). The loss adds three terms: KL on the answer-option distribution, 0.1 times the token KL on the gold
+   answer, and the normalised hidden-state MSE at layers 4, 8 and 12. Training runs 2000 steps of 8 items with LoRA rank 16 on the student, then adds the adapter
+   to the merged weights (scripts/gpu/distill_merge.py, about 63 minutes on one T4).
    The result has exactly the base's parameter count (1,170,340,608).
 
 Rounds and ablations are logged in `.auto/` on the branch. KnOTS-TIES was the only weight-merging rule that beat task
@@ -127,10 +127,10 @@ base's parameter count.
 - **Generation** (docs/GENERATION.md): IFEval (541 prompts, official scorer) prompt strict 59.1 vs 57.9 for the base,
   instruction strict 69.1 vs 68.1; GSM8K zero-shot CoT 65.5 vs 65.8. The multiple-choice branches did not damage the
   base's instruction following or math.
-- **Deduction** (docs/DEDUCTION.md): ProofWriter depth-3 39.0 -> 64.4 and generated depth 6-8 problems 37.4 -> 45.6
+- **Deduction** (docs/DEDUCTION.md): ProofWriter depth-3 rises from 39.0 to 64.4 and generated depth 6-8 problems from 37.4 to 45.6
   without any deduction data (likely transfer from the BoolQ reading branch). A modular fourth branch trained on
   program-written deduction problems (after arXiv 2612.04365) is queued.
-- **Light benchmark** on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items):
+- **Light benchmark** on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds of 100 items):
   task arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (7 layers 0.8233; 600 steps 0.8200),
   multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.
 

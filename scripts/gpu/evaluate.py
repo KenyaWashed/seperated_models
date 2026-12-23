@@ -256,6 +256,19 @@ def dedgen():  # program-written deduction, held-out names/attributes and longer
     return mc(make(a.limit or 500, seed=777 + a.offset, depths=(6, 7, 8), heldout=True), "dedgen")
 
 
+def mmlu_pro():
+    """MMLU-Pro (TIGER-Lab/MMLU-Pro test, up to 10 options), zero-shot log-likelihood of the answer letter, in the MMLU
+    template. A random sample (seed 0) covers all 14 categories. The official leaderboard uses 5-shot chain of thought,
+    so these numbers compare models under this protocol only."""
+    from datasets import load_dataset
+    D = load_dataset("TIGER-Lab/MMLU-Pro", split="test").shuffle(seed=0)
+    D = D.select(range(min(a.offset, len(D)), min(a.offset + (a.limit or len(D)), len(D))))
+    L = "ABCDEFGHIJ"
+    items = [(f"{ex['question'].strip()}\n" + "".join(f"{L[i]}. {c}\n" for i, c in enumerate(ex["options"])) + "Answer:",
+              [f" {L[i]}" for i in range(len(ex["options"]))], int(ex["answer_index"])) for ex in D]
+    return mc(items, "mmlu_pro", norm=False)
+
+
 res = {"model": a.model, "params": NP}
 for t in a.tasks.split(","):
     ROUTES.clear()
@@ -263,7 +276,8 @@ for t in a.tasks.split(","):
                 "arc_easy": lambda: arc("easy"), "winogrande": winogrande, "boolq": boolq, "mmlu": mmlu,
                 "race": lambda: _try(race, "race"), "csqa": lambda: _try(csqa, "csqa"), "siqa": lambda: _try(siqa, "siqa"),
                 "qasc": lambda: _try(qasc, "qasc"), "piqa": lambda: _try(piqa, "piqa"),
-                "proofwriter": lambda: _try(proofwriter, "proofwriter"), "dedgen": lambda: _try(dedgen, "dedgen")}[t]())
+                "proofwriter": lambda: _try(proofwriter, "proofwriter"), "dedgen": lambda: _try(dedgen, "dedgen"),
+                "mmlu_pro": lambda: _try(mmlu_pro, "mmlu_pro")}[t]())
     if ROUTED and ROUTES: res[f"{t}_route"] = {str(k): ROUTES.count(k) for k in sorted(set(ROUTES))}  # -1 = shared only
     print(json.dumps(res), flush=True)
 out = a.out or (os.path.splitext(a.model)[0] if a.model.endswith(".pt") else "eval_" + a.model.split("/")[-1]) + ".eval.json"
