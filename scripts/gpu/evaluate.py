@@ -14,7 +14,7 @@ from common import GPT, tokenizer, amp_ctx  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("model"); p.add_argument("--limit", type=int, default=None)
 p.add_argument("--tasks", default="hellaswag,lambada,wikitext,arc_challenge,arc_easy,winogrande,boolq,mmlu"); p.add_argument("--out", default=None)
-p.add_argument("--load_4bit", action="store_true", help="bitsandbytes NF4 weights (14-30B models on 2 x T4)"); p.add_argument("--device_map", default="", help="'auto': shard a large fp16 model over the visible GPUs")
+p.add_argument("--bs", type=int, default=16, help="sequences per forward pass (lower it for large-vocabulary models such as Gemma 4)"); p.add_argument("--load_4bit", action="store_true", help="bitsandbytes NF4 weights (14-30B models on 2 x T4)"); p.add_argument("--device_map", default="", help="'auto': shard a large fp16 model over the visible GPUs")
 p.add_argument("--trust_remote_code", action="store_true", help="for models that ship their own modeling code (e.g. LiquidAI/LFM3-1.7B); off by default")
 p.add_argument("--offset", type=int, default=0, help="evaluate examples [offset, offset+limit): offset 500 = the HIDDEN split (configs are chosen on 0-499)")
 p.add_argument("--mmlu_n", type=int, default=0, help="MMLU: random sample (seed 0) of N test items over all 57 subjects instead of the first --limit (which covers only ~4 subjects)")
@@ -83,7 +83,8 @@ if HFM:  # merged members: count the members' weights (diagonal blocks), the con
 
 
 @torch.no_grad()
-def cont_logprobs(pairs, bs=16, want_dist=False):
+def cont_logprobs(pairs, bs=None, want_dist=False):
+    bs = bs or a.bs
     """pairs of (context_ids, continuation_ids) -> list of (sum logprob, all-greedy-correct);
     want_dist=True: the full next-token log-distribution at the first continuation position instead."""
     out = []
