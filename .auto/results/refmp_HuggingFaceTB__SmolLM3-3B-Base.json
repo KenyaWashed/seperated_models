@@ -1,0 +1,5 @@
+{
+ "model": "HuggingFaceTB/SmolLM3-3B-Base",
+ "params": 3075098624,
+ "mmlu_pro_acc": 0.318
+}

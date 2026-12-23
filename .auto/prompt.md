@@ -291,3 +291,7 @@ sessions; a push refused for quota means wait for the reset). Do not wait for Sa
 one of the 2 GPU slots is free, in this order: e2d12b-xded, e2d12b-xalloc, e2d12b-ref-l, e2d12b-ref-xl; then move the
 slow CPU-queued evals to GPU (set "enable_gpu": true in their kernel-metadata.json before pushing): gen-lfm25i,
 gen-qwen15i, gen-mtl64/gen-knots if still not done, mp-lfm2, mp-mtl64, mp-knots.
+Dec 23 04:25: ref-mp collected (refmp_*.json; gemma-4-E2B OOM, re-run queued as e2d12b-ref-mp2 with --bs 2; OLMo-2-1B
+scores 10.5 = chance on 10 options); pw-mtl64 collected (ProofWriter 64.6, dedgen 46.0); xded pushed on GPU.
+ref-l / ref-xl regenerated with per-model --bs; their MMLU-Pro uses the first 500 of the same seed-0 sample (the E2D
+family and ref-mp use 1000). GPU queue after xded and mp-e2d: xalloc, ref-l, ref-xl, ref-mp2, then CPU evals moved to GPU.

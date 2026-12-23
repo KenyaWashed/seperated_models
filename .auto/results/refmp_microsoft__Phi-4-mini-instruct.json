@@ -1,0 +1,5 @@
+{
+ "model": "microsoft/Phi-4-mini-instruct",
+ "params": 3836021760,
+ "mmlu_pro_acc": 0.366
+}

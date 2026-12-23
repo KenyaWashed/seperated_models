@@ -1,0 +1,8 @@
+{
+ "visible": {
+  "model": "/kaggle/working/merged",
+  "params": 1170340608,
+  "proofwriter_acc": 0.646,
+  "dedgen_acc": 0.46
+ }
+}

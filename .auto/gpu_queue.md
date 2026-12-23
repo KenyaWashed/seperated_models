@@ -65,3 +65,5 @@ Week total: ~10.7 GPU h of 12. No more GPU jobs this week.
 | after Sat Dec 26 reset | e2d12b-xded | task_sft --group deduction, 1500 steps | modular 4th branch, program-written deduction (arXiv 2612.04365) | ~0.9 |
 Next week plan: ref-l ~2 + ref-xl ~3 + xalloc ~1.7 + xded ~0.9 = ~7.6 of 12.
 | 2026-12-23 03:40 | e2d12b-ref-mp, e2d12b-f-mp-e2d | MMLU-Pro (1000 items) for 10 reference models and E2D-1.2B | user: "đo mmlu-pro trên gpu đi nếu nó còn trống" | ~0.5 |
+| 2026-12-23 04:25 | e2d12b-ref-mp (result) | | done: MMLU-Pro for 9 reference models; gemma-4-E2B OOM (262k vocabulary x 16 sequences) -> re-run kernel e2d12b-ref-mp2 with --bs 2 | ~0.3 |
+| 2026-12-23 04:25 | e2d12b-xded | task_sft --group deduction 1500 steps | 4th modular branch | ~0.9 |

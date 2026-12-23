@@ -1,0 +1,5 @@
+{
+ "model": "LiquidAI/LFM2.5-1.2B-Base",
+ "params": 1170340608,
+ "mmlu_pro_acc": 0.297
+}

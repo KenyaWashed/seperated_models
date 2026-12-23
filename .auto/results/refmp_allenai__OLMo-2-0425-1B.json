@@ -1,0 +1,5 @@
+{
+ "model": "allenai/OLMo-2-0425-1B",
+ "params": 1484916736,
+ "mmlu_pro_acc": 0.105
+}

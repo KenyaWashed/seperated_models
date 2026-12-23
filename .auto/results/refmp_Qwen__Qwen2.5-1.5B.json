@@ -1,0 +1,5 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B",
+ "params": 1543714304,
+ "mmlu_pro_acc": 0.269
+}
