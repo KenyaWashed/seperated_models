@@ -15,7 +15,7 @@ U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 
 
 def call(fn, *args):
-    for i in range(12):
+    for i in range(4):
         try: return fn(*args)
         except ApiException as e:
             if e.status != 429: raise

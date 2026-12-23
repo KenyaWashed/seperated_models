@@ -26,7 +26,7 @@ from kaggle.rest import ApiException
 slug, res = sys.argv[1:3]; api = KaggleApi(); api.authenticate()
 u = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 def call(fn, *a):
-    for i in range(12):
+    for i in range(4):
         try: return fn(*a)
         except ApiException as e:
             if e.status != 429: raise

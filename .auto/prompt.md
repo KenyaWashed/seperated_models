@@ -346,3 +346,7 @@ Dec 23 10:00: candidates live in .auto/candidates/true_*.py (round 1 = true_r1_c
 cp .auto/candidates/<name>.py e2d/e2dtrue/recipe.py; bash .auto/measure_true.sh; git checkout e2d/e2dtrue/recipe.py.
 To keep a round: copy its candidate over e2d/e2dtrue/recipe.py, commit, log keep. Pushed now: true_merge_tie (GPU).
 Kaggle API 429 is severe (account-wide); single-member reference result not fetched yet.
+Dec 23 12:30: Kaggle's kernel-output (log) endpoint answers 429 for hours (status calls still work), so results cannot
+be fetched; round 1 still running at 12:30 (heal budget 7 h). Fetch retries cut to 4 per call so a tick does not
+hammer the API; just try again next tick. A 60-minute background limit killed one fetch mid-way: always git checkout
+e2d/e2dtrue/recipe.py if a temporary copy is left behind.
