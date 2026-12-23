@@ -295,3 +295,5 @@ Dec 23 04:25: ref-mp collected (refmp_*.json; gemma-4-E2B OOM, re-run queued as 
 scores 10.5 = chance on 10 options); pw-mtl64 collected (ProofWriter 64.6, dedgen 46.0); xded pushed on GPU.
 ref-l / ref-xl regenerated with per-model --bs; their MMLU-Pro uses the first 500 of the same seed-0 sample (the E2D
 family and ref-mp use 1000). GPU queue after xded and mp-e2d: xalloc, ref-l, ref-xl, ref-mp2, then CPU evals moved to GPU.
+Dec 23 04:45 (user: "chạy cái mmlu pro trước"): MMLU-Pro first. mp-lfm2 and mp-knots pushed on CPU; mp-mtl64 switched to
+GPU and goes in the next free GPU slot, then ref-mp2 (gemma-4-E2B), then xalloc, ref-l, ref-xl.
