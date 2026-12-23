@@ -329,3 +329,6 @@ Single-member reference Qwen2.5-0.5B pushed (hash 22fba795; recipe edit MEMBERS=
 MMLU-Pro E2D-1.2B 30.2 (docs/MMLU_PRO.md). xded done (deduction branch, train acc 0.968); pw-knots4 eval generated,
 waiting for a CPU slot (push .auto/kernels/e2d12b-f-pw-knots4). Deep research on growth/composition/fusion running ->
 reports/Ghép mô hình nhỏ thành lớn.md; use its recommendations for the next rounds.
+Dec 23 07:20: healing tools committed (heal_hf --target minCE, --distill_decay, --layers; hf_merge star pattern and
+layer subset; recipe keys target, distill_decay, layers). Aliases: round-1 recipe now hashes to 118db70a (alias of fa3ccd85),
+single-member recipe to 7d7a4f5f (alias of 22fba795); markers in .auto/kernels/e2d12b-t-<hash>/.alias_of_<old>.
