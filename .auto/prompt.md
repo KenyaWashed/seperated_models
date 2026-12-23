@@ -323,3 +323,9 @@ instead of 871ade8a. Its result does not depend on that change (tie is off). Whe
 once (python3 scripts/kaggle/fetch_results.py is not enough: write .auto/results/true_a3a39815.json with score/std/time_s from
 its RESULT line, e.g. by temporarily running measure_true.sh logic on slug e2d12b-t-871ade8a) and do NOT push a3a39815.
 Single-member reference: recompute its hash with the current files before pushing.
+Session 4 progress (Dec 23 06:45): baseline exact merge K=3 = 51.78 +- 0.68 (run 23, keep; dense Qwen2.5-1.5B 59.98).
+Round 1 pushed: cross r64 + self-distillation, 1500 steps, bs 2 x accum 8, T 512 (hash fa3ccd85, kernel e2d12b-t-fa3ccd85).
+Single-member reference Qwen2.5-0.5B pushed (hash 22fba795; recipe edit MEMBERS=["Qwen/Qwen2.5-0.5B"], steps 0).
+MMLU-Pro E2D-1.2B 30.2 (docs/MMLU_PRO.md). xded done (deduction branch, train acc 0.968); pw-knots4 eval generated,
+waiting for a CPU slot (push .auto/kernels/e2d12b-f-pw-knots4). Deep research on growth/composition/fusion running ->
+reports/Ghép mô hình nhỏ thành lớn.md; use its recommendations for the next rounds.
