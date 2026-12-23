@@ -65,24 +65,30 @@ def _bd(ws):  # block-diagonal of a list of 2D weights
 
 
 @torch.no_grad()
-def merge_hf(models, dtype=torch.float32):
-    """Exact width merge of K HF causal LMs (LLaMA/Qwen2 family). Returns a new HF model of the same class."""
+def merge_hf(models, dtype=torch.float32, tie=False):
+    """Exact width merge of K HF causal LMs (LLaMA/Qwen2 family). Returns a new HF model of the same class.
+    tie=True (members with tied embeddings only): the merged LM head shares the concatenated embedding and the 1/K of
+    the mean is folded into the final per-member RMSNorm, which keeps the merge exact and saves a K*V*D head matrix."""
     K = len(models); c0 = models[0].config; cfg = c0.__class__.from_dict(c0.to_dict())
     D, H, KV = c0.hidden_size, c0.num_attention_heads, c0.num_key_value_heads
     hd = getattr(c0, "head_dim", None) or D // H
     cfg.hidden_size, cfg.num_attention_heads, cfg.num_key_value_heads = K * D, K * H, K * KV
-    cfg.intermediate_size = K * c0.intermediate_size; cfg.head_dim = hd; cfg.tie_word_embeddings = False
+    cfg.intermediate_size = K * c0.intermediate_size; cfg.head_dim = hd
+    if tie: assert all(getattr(m.config, "tie_word_embeddings", False) for m in models), "tie needs tied members"
+    cfg.tie_word_embeddings = bool(tie)
     prev = torch.get_default_dtype(); torch.set_default_dtype(dtype)  # build directly in the target dtype (fp16 halves CPU RAM)
     try: big = models[0].__class__(cfg)
     finally: torch.set_default_dtype(prev)
     sd = [m.state_dict() for m in models]; heads = {}
     big_sd = big.state_dict(); assert set(big_sd) == set(big_sd), "keys"
     for k, v in big_sd.items():  # write each merged tensor straight into the new model (no second full copy in RAM)
+        if tie and k == "lm_head.weight": continue   # shares the embedding
         src = [s[k] if k in s else (s["model.embed_tokens.weight"] if k == "lm_head.weight" else None) for s in sd]
         if any(t is None for t in src): raise KeyError(k)
         if k == "model.embed_tokens.weight": t = torch.cat(src, 1)
         elif k == "lm_head.weight": t = torch.cat(src, 1) / K
         elif k.endswith("q_norm.weight") or k.endswith("k_norm.weight"): heads[k[:-7]] = torch.stack(src); continue
+        elif k == "model.norm.weight" and tie: t = torch.cat(src, 0) / K   # the mean's 1/K, folded into the final norm
         elif k.endswith("norm.weight"): t = torch.cat(src, 0)
         elif v.dim() == 2: t = _bd(src)
         elif v.dim() == 1: t = torch.cat(src, 0)  # q/k/v biases
@@ -121,6 +127,6 @@ def add_connectors(big, r=16, kind="cross", where=LINEARS):
 def load_merged(ck, dtype=torch.float32, device="cpu"):
     """Rebuild a healed merge from heal_hf.py's checkpoint dict (members are re-downloaded, connectors loaded)."""
     from transformers import AutoModelForCausalLM
-    big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in ck["members"]], dtype=dtype).to(device)
+    big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in ck["members"]], dtype=dtype, tie=ck.get("tie", False)).to(device)
     add_connectors(big, r=ck["r"], kind=ck["kind"]); big.load_state_dict(ck["state"], strict=False)
     return big

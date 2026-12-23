@@ -27,7 +27,7 @@ else:
     h = R.HEAL; ck = os.path.join(a.out, "merged")
     sh(f"python scripts/gpu/heal_hf.py --members {','.join(R.MEMBERS)} --kind {h['kind']} --r {h['r']} --steps {h['steps']} "
        f"--distill {h['distill']} --lr {h['lr']} --bs {h['bs']} --T {h['T']} --accum {h['accum']} --data {h['data']} "
-       f"--hours {h['hours']} --device {DEV} --out {ck} 2>&1 | grep -v -i warning | tail -n 25")
+       f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --out {ck} 2>&1 | grep -v -i warning | tail -n 25")
     model = ck + ".pt"
 ev = os.path.join(a.out, "eval.json")
 sh(f"python scripts/gpu/evaluate.py {model} --limit {a.limit} --mmlu_n {a.limit} --tasks {TASKS} --out {ev} 2>&1 | grep -v -i warning | tail -n 3")

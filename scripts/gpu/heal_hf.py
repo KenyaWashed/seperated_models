@@ -15,13 +15,13 @@ p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--out", defaul
 p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT"); p.add_argument("--hours", type=float, default=8.5)
 p.add_argument("--mix", type=float, default=0.0, help="fraction of documents from the suite's TRAIN splits (e2d/bench_mix.py)")
 p.add_argument("--distill", type=float, default=0.0, help="weight of KL(ensemble || merged): the exact merge with connectors OFF is the teacher")
-p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
+p.add_argument("--tie", action="store_true", help="tie the merged LM head to the embedding (exact; ~K*V*D fewer parameters)"); p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
 dev = a.device; torch.manual_seed(0); names = a.members.split(",")
 tok = AutoTokenizer.from_pretrained(names[0])
 half = torch.float16 if dev == "cuda" else torch.float32
-big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=half) for n in names], dtype=half)  # fp16 merge on GPU runs
+big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=half) for n in names], dtype=half, tie=a.tie)  # fp16 merge on GPU runs
 big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind)
 for q in params: q.data = q.data.float()
 n_eff = sum((m.B.numel() if m.bus else m.M.sum().item() * m.dout * m.r) + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))
@@ -90,6 +90,6 @@ for step in range(a.steps):
         v = val(); res["hist"].append((step + 1, v)); print(f"step {step+1} train {loss.item()*a.accum:.4f} val {v:.4f} ({time.time()-t0:.0f}s)", flush=True)
 res["val"] = val() if a.steps else res["val0"]; res["steps_done"] = step + 1 if a.steps else 0
 state = {k: v.cpu() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
-torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "state": state}, a.out + ".pt")
+torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "state": state}, a.out + ".pt")
 json.dump(res, open(a.out + ".json", "w"), indent=1); print("RESULT", json.dumps({k: v for k, v in res.items() if k != "hist"}), flush=True)
 sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads at interpreter exit
