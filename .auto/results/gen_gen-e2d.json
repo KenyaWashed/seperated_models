@@ -1,0 +1,12 @@
+{
+ "model": "/kaggle/working/merged",
+ "params": 1170340608,
+ "chat_template": true,
+ "ifeval_n": 541,
+ "ifeval_prompt_strict": 0.5914972273567468,
+ "ifeval_prompt_loose": 0.6062846580406654,
+ "ifeval_inst_strict": 0.6906474820143885,
+ "ifeval_inst_loose": 0.7062350119904077,
+ "gsm8k_n": 200,
+ "gsm8k_acc": 0.655
+}

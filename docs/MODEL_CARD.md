@@ -108,6 +108,9 @@ Qwen3.5-2B, Qwen3-1.7B and gemma-4-E2B and ties Phi-4-mini-instruct (3.8B).
 Exclusive knowledge (docs/EXCLUSIVE.md): weight merging alone keeps only 43-57% of what only the commonsense branch
 learned; the Depth-MOPD step restores it to 81% (joint multi-task training: 62%).
 
+Generation (docs/GENERATION.md): E2D-1.2B keeps LFM2-1.2B's instruction following (IFEval prompt strict 59.1 vs 57.9)
+and math (GSM8K 65.5 vs 65.8). Deduction (docs/DEDUCTION.md): ProofWriter depth-3 39.0 -> 64.4 without deduction data.
+
 Light benchmark on the full-budget branches (BoolQ / ARC-Easy / WinoGrande validation, 3 seeds x 100 items): task
 arithmetic 0.7989, KnOTS-TIES 0.8167, KnOTS-TIES + Depth-MOPD 0.8267 (3 layers; 7 layers 0.8233; 600 steps 0.8200),
 multi-task LoRA r64 0.8222, r192 0.8122; single-branch per-task ceiling 0.831.

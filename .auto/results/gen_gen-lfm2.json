@@ -1,0 +1,12 @@
+{
+ "model": "LiquidAI/LFM2-1.2B",
+ "params": 1170340608,
+ "chat_template": true,
+ "ifeval_n": 541,
+ "ifeval_prompt_strict": 0.5785582255083179,
+ "ifeval_prompt_loose": 0.6062846580406654,
+ "ifeval_inst_strict": 0.6810551558752997,
+ "ifeval_inst_loose": 0.7038369304556354,
+ "gsm8k_n": 73,
+ "gsm8k_acc": 0.6575342465753424
+}
