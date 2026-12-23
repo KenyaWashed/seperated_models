@@ -282,3 +282,5 @@ gen-mtl64, gen-knots; gen-lfm25i and gen-qwen15i wait for CPU slots.
   seed 0; not comparable to the 5-shot CoT leaderboard). CPU kernels prepared, waiting for slots: e2d12b-f-mp-e2d,
   mp-lfm2, mp-mtl64, mp-knots. GPU (after the reset): e2d12b-ref-mp (10 reference models <=5B, MMLU-Pro only),
   mmlu_pro also added to e2d12b-ref-l and e2d12b-ref-xl.
+Dec 23 03:40: GPU had room, so MMLU-Pro runs on GPU now: e2d12b-ref-mp (10 reference models) and e2d12b-f-mp-e2d (E2D-1.2B,
+kernel switched to enable_gpu). mp-lfm2, mp-mtl64, mp-knots stay in the CPU queue. GPU this week ~11.7 + ~0.5 h.
