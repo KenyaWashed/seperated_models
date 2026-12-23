@@ -15,11 +15,11 @@ U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 
 
 def call(fn, *args):
-    for _ in range(6):
+    for i in range(12):
         try: return fn(*args)
         except ApiException as e:
             if e.status != 429: raise
-            w = int((e.headers or {}).get("Retry-After", 60)) + 10; print("429, waiting", w, flush=True); time.sleep(w)
+            w = int((e.headers or {}).get("Retry-After", 60)) + 15 * (i + 1); print("429, waiting", w, flush=True); time.sleep(w)
     raise RuntimeError("rate limited")
 
 

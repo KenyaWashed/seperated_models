@@ -26,11 +26,11 @@ from kaggle.rest import ApiException
 slug, res = sys.argv[1:3]; api = KaggleApi(); api.authenticate()
 u = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 def call(fn, *a):
-    for _ in range(6):
+    for i in range(12):
         try: return fn(*a)
         except ApiException as e:
             if e.status != 429: raise
-            time.sleep(int((e.headers or {}).get("Retry-After", 60)) + 10)
+            time.sleep(int((e.headers or {}).get("Retry-After", 60)) + 15 * (i + 1))
     raise RuntimeError("rate limited")
 st = call(api.kernels_status, f"{u}/{slug}"); st = st.get("status") if isinstance(st, dict) else st
 if str(st) in ("error", "cancelAcknowledged"): sys.stderr.write(f"ERROR kernel {slug} status {st}\n"); sys.exit(4)
