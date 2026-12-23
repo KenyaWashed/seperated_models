@@ -332,3 +332,13 @@ reports/Ghép mô hình nhỏ thành lớn.md; use its recommendations for the n
 Dec 23 07:20: healing tools committed (heal_hf --target minCE, --distill_decay, --layers; hf_merge star pattern and
 layer subset; recipe keys target, distill_decay, layers). Aliases: round-1 recipe now hashes to 118db70a (alias of fa3ccd85),
 single-member recipe to 7d7a4f5f (alias of 22fba795); markers in .auto/kernels/e2d12b-t-<hash>/.alias_of_<old>.
+Dec 23 07:40: deep-research report done: reports/Ghép mô hình nhỏ thành lớn.md (plan table, section "Kế hoạch thí nghiệm").
+Prepared recipe files (copy over e2d/e2dtrue/recipe.py, run bash .auto/measure_true.sh, then git checkout the file
+unless it is the round's committed candidate):
+- references, not rounds (plan item 0): true_ref_instruct, true_ref_coder, true_ref_qwen2 (single members);
+- rounds: true_merge_tie (exact K=3, tied, 1.48B), true_merge_qwen2 (Coder replaced by independently pretrained
+  Qwen2-0.5B: same shape, same BPE model and token ids as Qwen2.5, only extra special tokens differ), true_merge_k4,
+  true_r2_mince (minCE + decay healing), true_r3_star_tie (star, 4 layers, minCE, tied).
+Order once round 1 is logged: exact-merge variants first (cheap, ~0.3 GPU h): true_merge_tie, true_merge_qwen2,
+true_merge_k4 + the three single references; then healing on the best member set: true_r2_mince, true_r3_star_tie.
+Gap-closure ratio to report: (score - best single member) / (59.98 - best single member).
