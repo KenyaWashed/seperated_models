@@ -45,3 +45,14 @@ All ideas below are data-free merges or a short distillation, testable on the li
     student by distilling intermediate layers as well as outputs; closes ~90% of the base-to-expert gap at 1.5B-7B.
     Both a competitor (fusion by distillation instead of weight merging) and an idea to borrow: here the student is the
     KnOTS merge and the teachers are the branches (round 17, scripts/gpu/distill_merge.py --depth 4,8,12).
+
+## Session 4 ideas (E2D on tiny pretrained models)
+- Cross connectors + self-distillation healing on FineWeb-Edu (research-branch v5 recipe), the first healing round.
+- Tie the merged embedding and LM head (lm_head = E / K, absorbed into the final per-member norm): exact, cuts ~0.4B
+  parameters so the merge matches the dense model's size (~1.48B vs 1.54B).
+- Member choice: add Qwen2.5-Coder-0.5B-Instruct (K=4) or swap members; more diverse members raise the ensemble gain.
+- Star topology (Instruct as the hub) instead of all-to-all connectors (arrangement research: star wins per parameter).
+- Bus connectors (one shared rank-r channel, cost linear in K).
+- Unfreeze members at a small learning rate, or LoRA on members plus connectors.
+- Depth-MOPD-style healing: per-member hidden-state targets so connectors do not overwrite member features.
+- Router-weighted logit combination per token (learned mixture instead of the plain mean head).

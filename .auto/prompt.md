@@ -297,3 +297,24 @@ ref-l / ref-xl regenerated with per-model --bs; their MMLU-Pro uses the first 50
 family and ref-mp use 1000). GPU queue after xded and mp-e2d: xalloc, ref-l, ref-xl, ref-mp2, then CPU evals moved to GPU.
 Dec 23 04:45 (user: "chạy cái mmlu pro trước"): MMLU-Pro first. mp-lfm2 and mp-knots pushed on CPU; mp-mtl64 switched to
 GPU and goes in the next free GPU slot, then ref-mp2 (gemma-4-E2B), then xalloc, ref-l, ref-xl.
+
+# Session 4: E2D in its original spirit (Dec 23; user: "quay lại tinh thần ensembles to dense")
+Objective: compose several TINY pretrained models into ONE wider dense model (exact width merge, then healing) that
+competes with a dense model of the same size. E2D-1.2B (branches on one base, merged) stays as the merging result; this
+session is the Ensemble-to-Dense result.
+- Members: Qwen/Qwen2.5-0.5B, Qwen2.5-0.5B-Instruct, Qwen2.5-Coder-0.5B (identical shapes: D 896, 24 layers, 14 heads,
+  2 KV heads, 151936 vocab). Exact merge = one model of width 2688 whose logits equal the members' mean at init.
+- Target dense model: Qwen/Qwen2.5-1.5B (1.54B), same family. Its ten-task score on this protocol is 59.98
+  (docs/COMPARISON.md six tasks + docs/HELDOUT.md four held-out tasks).
+- Metric (higher is better): mean % over ten zero-shot tasks, 500 items each: ARC-C acc_norm, ARC-E, WinoGrande, BoolQ,
+  MMLU (500 random), HellaSwag acc_norm, CSQA, SIQA, QASC, PIQA. std = standard error of that mean (about 0.7).
+  Keep rule: score - best > 2 x max(std, best std).
+- Command: bash .auto/measure_true.sh (Kaggle GPU kernel e2d12b-t-<hash>: e2d/e2dtrue/run.py runs heal_hf.py when the
+  recipe asks for healing, then evaluate.py; result cached in .auto/results/true_<hash>.json).
+- Files in scope: e2d/e2dtrue/recipe.py (the candidate), e2d/hf_merge.py, scripts/gpu/heal_hf.py; new methods go there.
+- Constraints: no benchmark training data in healing (generic web text only), so the comparison with dense base models
+  is fair; GPU up to Kaggle's 30 h/week; never touch other branches.
+Prior evidence (research branch, read-only): the exact Qwen2.5-0.5B + Instruct merge was >= the best member on 4/6
+tasks with no training; narrow-domain healing caused forgetting, self-distillation (KL to the ensemble) fixed most of it
+but healing did not beat the exact merge; at small scale a compute-optimal single model beats compositions, and E2D's
+clear advantage is parallel, communication-free training.
