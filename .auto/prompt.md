@@ -342,3 +342,7 @@ unless it is the round's committed candidate):
 Order once round 1 is logged: exact-merge variants first (cheap, ~0.3 GPU h): true_merge_tie, true_merge_qwen2,
 true_merge_k4 + the three single references; then healing on the best member set: true_r2_mince, true_r3_star_tie.
 Gap-closure ratio to report: (score - best single member) / (59.98 - best single member).
+Dec 23 10:00: candidates live in .auto/candidates/true_*.py (round 1 = true_r1_cross.py). To fetch any result:
+cp .auto/candidates/<name>.py e2d/e2dtrue/recipe.py; bash .auto/measure_true.sh; git checkout e2d/e2dtrue/recipe.py.
+To keep a round: copy its candidate over e2d/e2dtrue/recipe.py, commit, log keep. Pushed now: true_merge_tie (GPU).
+Kaggle API 429 is severe (account-wide); single-member reference result not fetched yet.
