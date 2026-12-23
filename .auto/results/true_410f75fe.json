@@ -1,0 +1,46 @@
+{
+ "score": 51.8,
+ "std": 0.6829,
+ "time_s": 989.0,
+ "slug": "e2d12b-t-410f75fe",
+ "detail": {
+  "model": "/kaggle/working/merged.pt",
+  "params": 1645986432,
+  "arc_challenge_acc": 0.27,
+  "arc_challenge_acc_norm": 0.31,
+  "arc_easy_acc": 0.618,
+  "arc_easy_acc_norm": 0.582,
+  "winogrande_acc": 0.596,
+  "boolq_acc": 0.678,
+  "mmlu_acc": 0.514,
+  "hellaswag_acc": 0.418,
+  "hellaswag_acc_norm": 0.516,
+  "csqa_acc": 0.452,
+  "csqa_acc_norm": 0.434,
+  "siqa_acc": 0.44,
+  "siqa_acc_norm": 0.494,
+  "qasc_acc": 0.342,
+  "qasc_acc_norm": 0.37,
+  "piqa_acc": 0.714,
+  "piqa_acc_norm": 0.706,
+  "method": "exact_merge_k3_qwen2_tied  # Coder replaced by the independently pretrained Qwen2-0.5B",
+  "members": [
+   "Qwen/Qwen2.5-0.5B",
+   "Qwen/Qwen2.5-0.5B-Instruct",
+   "Qwen/Qwen2-0.5B"
+  ],
+  "heal": {
+   "steps": 0,
+   "kind": "cross",
+   "r": 64,
+   "distill": 1.0,
+   "lr": 0.001,
+   "bs": 2,
+   "T": 512,
+   "accum": 8,
+   "data": "HuggingFaceFW/fineweb-edu:sample-10BT",
+   "hours": 7.0,
+   "tie": true
+  }
+ }
+}
