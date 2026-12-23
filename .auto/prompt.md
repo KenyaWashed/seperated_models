@@ -271,3 +271,5 @@ Fetch results with scripts/kaggle/fetch_results.py (waits on 429), e.g.
   python3 scripts/kaggle/fetch_results.py e2d12b-f-ho-qwen15=.auto/results/full_ho-qwen15.json:split e2d12b-f-ho-olmo=.auto/results/full_ho-olmo.json:split e2d12b-audit=.auto/results/audit_full.json:audit e2d12b-f-gen-lfm2=.auto/results/gen_gen-lfm2.json:gen
 Dec 22 11:40: audit, ho-qwen15, ho-olmo, pw-lfm2 collected (docs/EXCLUSIVE.md written; HELDOUT rows added). ProofWriter
 baseline LFM2-1.2B: proofwriter 39.0, dedgen 37.4 (3-way, chance 33.3). pw-e2d and pw-knots pushed; pw-mtl64 waits.
+Dec 23 02:45: gen-lfm2, gen-e2d, pw-e2d, pw-knots collected -> docs/GENERATION.md, docs/DEDUCTION.md. Pushed pw-mtl64,
+gen-mtl64, gen-knots; gen-lfm25i and gen-qwen15i wait for CPU slots.
