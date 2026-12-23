@@ -28,6 +28,7 @@ card. The weights are not uploaded yet; the GitHub repository has the code that 
 On the unseen tasks E2D-1.2B beats Qwen3.5-4B-Base, gemma-4-E2B, SmolLM3-3B, Qwen3.5-2B and Qwen3-1.7B and ties
 Phi-4-mini-instruct (3.8B). It ties a joint multi-task LoRA trained on the same data; its advantage is modularity.
 
+[Model card on Hugging Face](https://huggingface.co/KenyaWashed/E2D-1.2B) ·
 [Code (GitHub)](https://github.com/KenyaWashed/seperated_models/tree/autoresearch/e2d-1.2b) ·
 [E2D paper (PDF)](https://github.com/KenyaWashed/seperated_models/blob/ccr-930d032e-oleun3/paper/main.pdf)
 
@@ -152,7 +153,7 @@ E2D_DISTILL_ADAPTER=out/adapter_distill_d3 python -m e2d.e2d12b.light_eval --bas
 - The branches were trained on the training splits of the evaluated benchmarks.
 - 500 items per task per split; a single-task difference under about 4 points is within noise (the mean over six
   tasks is tighter). One training seed per branch.
-- The Depth-MOPD step needs the three branch adapters at merge time (teachers); the shipped model is a single dense
-  checkpoint.
+- The Depth-MOPD step needs the three branch adapters at merge time (teachers); the final model is a single dense
+  checkpoint of the base's size.
 - Generation was checked on IFEval and GSM8K only; safety, multilingual use and long-form quality were not evaluated.
 - Part of the unseen-task gain may come from familiarity with the multiple-choice format rather than new knowledge.

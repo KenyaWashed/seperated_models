@@ -273,3 +273,12 @@ Dec 22 11:40: audit, ho-qwen15, ho-olmo, pw-lfm2 collected (docs/EXCLUSIVE.md wr
 baseline LFM2-1.2B: proofwriter 39.0, dedgen 37.4 (3-way, chance 33.3). pw-e2d and pw-knots pushed; pw-mtl64 waits.
 Dec 23 02:45: gen-lfm2, gen-e2d, pw-e2d, pw-knots collected -> docs/GENERATION.md, docs/DEDUCTION.md. Pushed pw-mtl64,
 gen-mtl64, gen-knots; gen-lfm25i and gen-qwen15i wait for CPU slots.
+
+## Dec 23: model card on Hugging Face, MMLU-Pro (user: "đẩy model card lên Hugging Face ... đo MMLU-Pro ... unslop")
+- https://huggingface.co/KenyaWashed/E2D-1.2B (public, card only, no weights): README.md = docs/MODEL_CARD.md with
+  repo paths turned into GitHub links (commit c96fa905 on HF). Update it with mcp Hugging_Face hf_fs_write put when the
+  card changes.
+- MMLU-Pro task in evaluate.py (TIGER-Lab/MMLU-Pro test, 10 options, zero-shot letter log-likelihood, 1000 random items
+  seed 0; not comparable to the 5-shot CoT leaderboard). CPU kernels prepared, waiting for slots: e2d12b-f-mp-e2d,
+  mp-lfm2, mp-mtl64, mp-knots. GPU (after the reset): e2d12b-ref-mp (10 reference models <=5B, MMLU-Pro only),
+  mmlu_pro also added to e2d12b-ref-l and e2d12b-ref-xl.
