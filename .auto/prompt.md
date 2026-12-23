@@ -318,3 +318,8 @@ Prior evidence (research branch, read-only): the exact Qwen2.5-0.5B + Instruct m
 tasks with no training; narrow-domain healing caused forgetting, self-distillation (KL to the ensemble) fixed most of it
 but healing did not beat the exact merge; at small scale a compute-optimal single model beats compositions, and E2D's
 clear advantage is parallel, communication-free training.
+Note (Dec 23 05:15): the tied-head commit changed hf_merge.py / heal_hf.py, so the exact-merge recipe now hashes to a3a39815
+instead of 871ade8a. Its result does not depend on that change (tie is off). When e2d12b-t-871ade8a completes, fetch it
+once (python3 scripts/kaggle/fetch_results.py is not enough: write .auto/results/true_a3a39815.json with score/std/time_s from
+its RESULT line, e.g. by temporarily running measure_true.sh logic on slug e2d12b-t-871ade8a) and do NOT push a3a39815.
+Single-member reference: recompute its hash with the current files before pushing.
