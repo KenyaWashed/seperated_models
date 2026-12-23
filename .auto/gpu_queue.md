@@ -1,4 +1,4 @@
-# GPU queue and log (relaxed policy: see .auto/prompt.md; cap 12 GPU h / week)
+# GPU queue and log (since Dec 23: no self-imposed cap, Kaggle's 30 GPU h/week account limit only; see .auto/prompt.md)
 
 Format: order, command, why, expected outcome. Commands assume a Kaggle 2xT4 kernel cloned at branch
 autoresearch/e2d-1.2b.

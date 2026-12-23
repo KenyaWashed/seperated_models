@@ -284,3 +284,10 @@ gen-mtl64, gen-knots; gen-lfm25i and gen-qwen15i wait for CPU slots.
   mmlu_pro also added to e2d12b-ref-l and e2d12b-ref-xl.
 Dec 23 03:40: GPU had room, so MMLU-Pro runs on GPU now: e2d12b-ref-mp (10 reference models) and e2d12b-f-mp-e2d (E2D-1.2B,
 kernel switched to enable_gpu). mp-lfm2, mp-mtl64, mp-knots stay in the CPU queue. GPU this week ~11.7 + ~0.5 h.
+
+## GPU policy change (Dec 23, user: "cho chạy hết 30 tiếng luôn á, ko đặt trần")
+No self-imposed weekly cap any more: use GPU up to the Kaggle account limit (30 h/week, shared with the user's other
+sessions; a push refused for quota means wait for the reset). Do not wait for Sat Dec 26: push GPU kernels as soon as
+one of the 2 GPU slots is free, in this order: e2d12b-xded, e2d12b-xalloc, e2d12b-ref-l, e2d12b-ref-xl; then move the
+slow CPU-queued evals to GPU (set "enable_gpu": true in their kernel-metadata.json before pushing): gen-lfm25i,
+gen-qwen15i, gen-mtl64/gen-knots if still not done, mp-lfm2, mp-mtl64, mp-knots.
