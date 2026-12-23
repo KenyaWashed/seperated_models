@@ -350,3 +350,8 @@ Dec 23 12:30: Kaggle's kernel-output (log) endpoint answers 429 for hours (statu
 be fetched; round 1 still running at 12:30 (heal budget 7 h). Fetch retries cut to 4 per call so a tick does not
 hammer the API; just try again next tick. A 60-minute background limit killed one fetch mid-way: always git checkout
 e2d/e2dtrue/recipe.py if a temporary copy is left behind.
+Dec 23 16:45: true_merge_qwen2 = 51.80 (discard; Qwen2-0.5B helps HellaSwag/QASC/BoolQ, hurts ARC-E/PIQA). Round 1 still
+running after ~10 h (1500 steps with teacher + student passes on a 1.9B model exceed the 7 h heal budget, and the
+connector model evaluates slowly), so it may hit Kaggle's 12 h session limit. Healing candidates cut to 800 steps,
+4 h budget. A duplicate single-member reference kernel was pushed by mistake (e2d12b-t-8cd4b744, same model): its
+result is the single-member reference.

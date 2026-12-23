@@ -6,5 +6,5 @@ members' heads, so the merged model starts as the logit ensemble), then optional
 members read each other, trained on generic web text with self-distillation to the ensemble (scripts/gpu/heal_hf.py).
 The goal is a composed model that matches or beats a dense model of the same size (Qwen2.5-1.5B)."""
 MEMBERS = ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen2.5-Coder-0.5B"]
-HEAL = dict(steps=1500, kind="star", r=64, layers="0,6,12,18", distill=1.0, target="minCE", distill_decay=True, tie=True, lr=1e-3, bs=2, T=512, accum=8, data="HuggingFaceFW/fineweb-edu:sample-10BT", hours=7.0)
+HEAL = dict(steps=800, kind="star", r=64, layers="0,6,12,18", distill=1.0, target="minCE", distill_decay=True, tie=True, lr=1e-3, bs=2, T=512, accum=8, data="HuggingFaceFW/fineweb-edu:sample-10BT", hours=4.0)
 METHOD = "k3_star_4layers_minCE_tied  # base as hub, connectors at 4 layer positions (BTS-like), 1.48B"
