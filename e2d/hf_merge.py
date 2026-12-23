@@ -110,14 +110,19 @@ LINEARS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down
 
 def pattern(kind, K):
     if kind == "bus": return "bus"
+    if kind == "star":  # member 0 (the base model) is the hub: it reads every member and every member reads it
+        return [[1 if i != j and (i == 0 or j == 0) else 0 for j in range(K)] for i in range(K)]
     return [[1 if (i != j if kind == "cross" else i == j if kind == "diag" else True) else 0 for j in range(K)] for i in range(K)]
 
 
-def add_connectors(big, r=16, kind="cross", where=LINEARS):
-    """Freeze the merged model and add trainable connectors (returns the list of trainable parameters)."""
+def add_connectors(big, r=16, kind="cross", where=LINEARS, layers=None):
+    """Freeze the merged model and add trainable connectors (returns the list of trainable parameters).
+    layers: optional list of decoder-layer indices that get connectors (default: every layer)."""
     K = big.e2d_K; M = pattern(kind, K)
+    keep = None if layers is None else {f"layers.{i}." for i in layers}
     for q in big.parameters(): q.requires_grad_(False)
-    for mod in list(big.modules()):
+    for name, mod in list(big.named_modules()):
+        if keep is not None and not any(k in name + "." for k in keep): continue
         for cn, ch in list(mod.named_children()):
             if cn in where and isinstance(ch, nn.Linear):
                 setattr(mod, cn, CrossLinear(ch, K, r, M).to(ch.weight.device))
@@ -128,5 +133,5 @@ def load_merged(ck, dtype=torch.float32, device="cpu"):
     """Rebuild a healed merge from heal_hf.py's checkpoint dict (members are re-downloaded, connectors loaded)."""
     from transformers import AutoModelForCausalLM
     big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in ck["members"]], dtype=dtype, tie=ck.get("tie", False)).to(device)
-    add_connectors(big, r=ck["r"], kind=ck["kind"]); big.load_state_dict(ck["state"], strict=False)
+    add_connectors(big, r=ck["r"], kind=ck["kind"], layers=ck.get("layers")); big.load_state_dict(ck["state"], strict=False)
     return big

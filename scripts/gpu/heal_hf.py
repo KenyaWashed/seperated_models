@@ -15,6 +15,9 @@ p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--out", defaul
 p.add_argument("--data", default="HuggingFaceFW/fineweb-edu:sample-10BT"); p.add_argument("--hours", type=float, default=8.5)
 p.add_argument("--mix", type=float, default=0.0, help="fraction of documents from the suite's TRAIN splits (e2d/bench_mix.py)")
 p.add_argument("--distill", type=float, default=0.0, help="weight of KL(ensemble || merged): the exact merge with connectors OFF is the teacher")
+p.add_argument("--target", default="ensemble", choices=["ensemble", "minCE"], help="distillation target: the ensemble (connectors off) or, per token, the member that gives the gold token the highest probability (MinCE, FuseLLM arXiv 2401.10491)")
+p.add_argument("--distill_decay", action="store_true", help="anneal the distillation weight linearly to 0 over the run")
+p.add_argument("--layers", default="", help="decoder layers that get connectors, e.g. 0,6,12,18 (default all)")
 p.add_argument("--tie", action="store_true", help="tie the merged LM head to the embedding (exact; ~K*V*D fewer parameters)"); p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
@@ -22,7 +25,8 @@ dev = a.device; torch.manual_seed(0); names = a.members.split(",")
 tok = AutoTokenizer.from_pretrained(names[0])
 half = torch.float16 if dev == "cuda" else torch.float32
 big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=half) for n in names], dtype=half, tie=a.tie)  # fp16 merge on GPU runs
-big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind)
+LAYERS = [int(v) for v in a.layers.split(",") if v] or None
+big = big.to(half).to(dev); params = add_connectors(big, r=a.r, kind=a.kind, layers=LAYERS)
 for q in params: q.data = q.data.float()
 n_eff = sum((m.B.numel() if m.bus else m.M.sum().item() * m.dout * m.r) + m.K * m.r * m.din for m in big.modules() if hasattr(m, "M"))
 print(f"merged {len(names)} members; connector params (effective) {n_eff/1e6:.2f}M", flush=True)
@@ -62,6 +66,24 @@ def stream():
             t = torch.tensor(buf[:need]).view(a.bs, a.T + 1); buf = buf[need:]; yield t[:, :-1], t[:, 1:]
 
 
+@torch.no_grad()
+def teacher_minCE(x, y):
+    """Per token, the probabilities of the member that gives the gold token the highest probability (connectors off).
+    Member k's logits are K * h_k U_k^T: the merged head is the mean of the members' heads (or the tied embedding with
+    the 1/K folded into the final norm), so each member's own logits come from its slice of the final hidden state."""
+    h = big.model(input_ids=x).last_hidden_state.float().view(-1, big.config.hidden_size)
+    W = big.lm_head.weight; K = big.e2d_K; D = big.config.hidden_size // K; yy = y.reshape(-1, 1)
+    best, best_s = None, None
+    for k in range(K):
+        lg = K * (h[:, k * D:(k + 1) * D] @ W[:, k * D:(k + 1) * D].float().t())
+        lp = lg.log_softmax(-1); s_ = lp.gather(1, yy).squeeze(1)
+        if best is None: best, best_s = lp.exp(), s_
+        else:
+            m = s_ > best_s; best[m] = lp[m].exp(); best_s = torch.where(m, s_, best_s)
+        del lg, lp
+    return best
+
+
 res = {"members": names, "kind": a.kind, "r": a.r, "connector_params": n_eff, "val0": val(), "hist": []}
 print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True)
 opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0)
@@ -76,12 +98,13 @@ for step in range(a.steps):
             if a.distill > 0:  # self-distillation: keep the ensemble's knowledge while the connectors adapt.
                 # CE(y) + lam*KL(p_t || p) = (1+lam) * CE_soft(q) + const, q = (onehot(y) + lam*p_t)/(1+lam): ONE soft-target
                 # cross-entropy, teacher probabilities built in place (151k-vocab logits OOM otherwise)
+                lam = a.distill * (1 - step / a.steps if a.distill_decay else 1.0)
                 CrossLinear.off = True
                 with torch.no_grad():
-                    q = big(x).logits.float().view(-1, big.config.vocab_size).softmax(-1).mul_(a.distill)
-                    q.scatter_add_(1, y.reshape(-1, 1), torch.ones_like(y.reshape(-1, 1), dtype=q.dtype)).div_(1 + a.distill)
+                    q = (teacher_minCE(x, y) if a.target == "minCE" else big(x).logits.float().view(-1, big.config.vocab_size).softmax(-1)).mul_(lam)
+                    q.scatter_add_(1, y.reshape(-1, 1), torch.ones_like(y.reshape(-1, 1), dtype=q.dtype)).div_(1 + lam)
                 CrossLinear.off = False
-                loss = (1 + a.distill) * F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), q); del q
+                loss = (1 + lam) * F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), q); del q
             else: loss = F.cross_entropy(big(x).logits.float().view(-1, big.config.vocab_size), y.reshape(-1))
             loss = loss / a.accum
         scaler.scale(loss).backward()
@@ -90,6 +113,6 @@ for step in range(a.steps):
         v = val(); res["hist"].append((step + 1, v)); print(f"step {step+1} train {loss.item()*a.accum:.4f} val {v:.4f} ({time.time()-t0:.0f}s)", flush=True)
 res["val"] = val() if a.steps else res["val0"]; res["steps_done"] = step + 1 if a.steps else 0
 state = {k: v.cpu() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
-torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "state": state}, a.out + ".pt")
+torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state}, a.out + ".pt")
 json.dump(res, open(a.out + ".json", "w"), indent=1); print("RESULT", json.dumps({k: v for k, v in res.items() if k != "hist"}), flush=True)
 sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads at interpreter exit
