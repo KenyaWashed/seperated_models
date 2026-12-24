@@ -368,3 +368,7 @@ Dec 24 03:00: pushed with the fixed healing code: true_r2_mince = e2d12b-t-95133
 (both GPU, 800 steps, 4 h budget). Logs now stream: an early fetch shows "step 1/10/50 ... (Ns)" timings; if no step
 line appears within ~45 min of start, the data path is still stuck. Next GPU pushes: true_merge_k4, true_ref_instruct,
 true_ref_coder, true_ref_qwen2.
+Dec 24 03:20: new side track "Merge or MOPD at 2B" in .auto/ideas.md (last section). MOPD-Bench teachers are released
+(mopdEvaluation/Qwen3.5-2B-GRPO-*). Order: M0 reference evals, then M1 merges (TA, TIES, KnOTS; GTA only after its
+abstract is verified), then M2 ALFWorld. Uses GPU only when a slot is free of Session 4 work; never stop Session 4
+kernels for it.

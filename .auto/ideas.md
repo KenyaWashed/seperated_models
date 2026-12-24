@@ -56,3 +56,45 @@ All ideas below are data-free merges or a short distillation, testable on the li
 - Unfreeze members at a small learning rate, or LoRA on members plus connectors.
 - Depth-MOPD-style healing: per-member hidden-state targets so connectors do not overwrite member features.
 - Router-weighted logit combination per token (learned mixture instead of the plain mean head).
+
+## Track: "Merge or MOPD at 2B" (MOPD-Bench teachers; added Dec 24 from the morning brief)
+Question: when does training-free merging of domain teachers come close enough to multi-teacher on-policy
+distillation (MOPD) that the distillation is not worth its cost? Measured on single-turn AND multi-turn agent tasks.
+
+Checked Dec 24 (HF Papers API and the Hub; arxiv.org is blocked here):
+- MOPD-Bench, arXiv 2612.36522 (HF Papers, published Dec 22): 10 methods (standard OPD baselines, single-teacher OPD
+  methods applied to MOPD, dedicated MOPD methods), six domains, three model sizes, 14 benchmarks, 450 checkpoint
+  evaluations, 12,915 TPU-hours. Findings: basic MOPD with standard OPD objectives already approaches the teacher
+  composite reference; similar final scores hide differences in convergence, stability and compute; near-identical
+  single-turn scores contrast with sharp divergence and severe degradation on multi-turn agentic tasks.
+- Teachers ARE released (org mopdEvaluation, 18 models = 6 domains x 2B/4B/9B): Qwen3.5-{2B,4B,9B}-GRPO-{math, code,
+  instruction_following, ALFWorld, WebShop, SearchQA}. Base Qwen/Qwen3.5-2B, architecture
+  Qwen3_5ForConditionalGeneration (vision tower included), one 4.57 GB safetensors file per 2B teacher, Apache-2.0.
+  Math teacher: GRPO on Rethinking-OPD DAPO Math (17,917 problems), in-domain GSM8K, MATH500, AIME24/25, HMMT25.
+  Data and environments: dataset mopdEvaluation/mopd-data (data/raw single-turn sets, data/evalplus, data/alfworld,
+  data/webshop, data/searchR1 with the Wikipedia-18 corpus and an E5 Flat FAISS index). Code: github
+  aim-uofa/MOPD-Bench (not readable from this session without add_repo; README says it automates download and
+  checks). MOPD student checkpoints are not released, so MOPD numbers come from the paper's tables.
+- Gated Task Arithmetic, arXiv 2612.30663: NOT verifiable here (not on HF Papers; arxiv.org and Semantic Scholar are
+  blocked). Its method details and the model size of its LLM experiments are unconfirmed; implement GTA only after
+  reading the abstract (ask the user to paste it, or wait until HF indexes it).
+
+Plan (runs beside Session 4; Session 4 rounds keep GPU priority, never stop its kernels):
+M0 (GPU, ~1.5 h): reproduce the reference row with OUR pipeline: Qwen3.5-2B base and each 2B teacher on its own
+   single-turn domain (GSM8K + MATH500 for math, HumanEval+/MBPP+ for code, IFEval). If our teacher numbers match the
+   paper within ~1-2 points, the paper's MOPD rows are a fair comparison for our merges; if not, compare only within
+   our pipeline (merges vs teachers vs base) and say so.
+M1 (one GPU kernel per method, ~1-2 h each): merge the six 2B task vectors (teacher - base, language-model weights
+   only; vision tower kept from the base) and evaluate in the same kernel (no 4.6 GB model upload): Task Arithmetic
+   (lambda tuned on a small dev split, e.g. 0.3/0.5/1.0), TIES (top-20% + sign election), KnOTS-TIES (SVD alignment;
+   full-rank GRPO deltas, so per-matrix SVD on GPU), later GTA. Merge tensor by tensor with safetensors safe_open
+   (mmap) so RAM stays < 30 GB; the six teachers + base take ~32 GB of the kernel's disk.
+   Hypothesis: GRPO task vectors are small and sparse (RL updates), so interference is low and plain TA lands close
+   to the teacher composite on single-turn tasks; the open question is multi-turn.
+M2 (multi-turn): ALFWorld first (text environment, assets in mopd-data/data/alfworld, CPU env + GPU policy; check
+   rollout time of a 2B hybrid-attention model on T4 with a 20-game pilot). WebShop only with the small catalog;
+   Search-QA needs the E5 Flat index of Wikipedia-18 (~tens of GB) and is likely out of reach on Kaggle (note it).
+   Interesting outcome either way: if merges keep agent skills that MOPD loses (the paper's multi-turn degradation),
+   merging is the better consolidation for agents at zero training cost.
+Deliverable: table base / six teachers (composite) / TA / TIES / KnOTS / (GTA) / paper MOPD, single-turn and multi-turn,
+with GPU-hours for merges vs the paper's TPU-hours for MOPD; docs/MOPD_MERGE.md. Push improvements to GitHub as usual.
