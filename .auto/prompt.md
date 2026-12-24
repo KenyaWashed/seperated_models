@@ -397,3 +397,7 @@ weaker (Coder, Qwen2) pulls the mean down (UniTE); CSQA shows it most (Instruct 
 K=4 merge on CPU: killed (RAM, dense fp32 block-diagonal intermediate) -> crash #29.
 Consequences: the bar is 52.62, not 51.36. Next: K=2 {Instruct, Base} exact merge (CPU), then validation-fitted
 member weights (z = sum_k w_k z_k, w fitted on held-out web text, training-free), and healing with Instruct as hub.
+Dec 24 16:30: training-free weighted ensemble: HEAL fit_weights=True grid-searches member logit weights (simplex, step
+0.1) on 16k held-out wikitext tokens, then sets them exactly (hf_merge.set_member_weights scales the tied norm slices or
+untied head columns by K*w_k; tiny test 5e-6, tied and untied). Not combinable with MinCE healing. Candidates
+true_wmerge_k3 (Instruct, Base, Coder) and true_wmerge_k2 (Instruct, Base), pushed on CPU. Alias: k2 29979248 -> new hash.

@@ -6,7 +6,7 @@ Writes <out>.pt (connector weights + recipe); evaluate it with  python scripts/g
 import argparse, json, math, os, sys, time
 import torch, torch.nn.functional as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-from e2d.hf_merge import merge_hf, add_connectors, CrossLinear  # noqa: E402
+from e2d.hf_merge import merge_hf, add_connectors, CrossLinear, set_member_weights  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument("--members", required=True); p.add_argument("--kind", default="cross")
 p.add_argument("--r", type=int, default=64); p.add_argument("--steps", type=int, default=2000)
@@ -18,7 +18,7 @@ p.add_argument("--distill", type=float, default=0.0, help="weight of KL(ensemble
 p.add_argument("--target", default="ensemble", choices=["ensemble", "minCE"], help="distillation target: the ensemble (connectors off) or, per token, the member that gives the gold token the highest probability (MinCE, FuseLLM arXiv 2401.10491)")
 p.add_argument("--distill_decay", action="store_true", help="anneal the distillation weight linearly to 0 over the run")
 p.add_argument("--layers", default="", help="decoder layers that get connectors, e.g. 0,6,12,18 (default all)")
-p.add_argument("--tie", action="store_true", help="tie the merged LM head to the embedding (exact; ~K*V*D fewer parameters)"); p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
+p.add_argument("--fit_weights", action="store_true", help="training-free: grid-search member logit weights on held-out wikitext before healing"); p.add_argument("--tie", action="store_true", help="tie the merged LM head to the embedding (exact; ~K*V*D fewer parameters)"); p.add_argument("--device", default="cuda"); p.add_argument("--val_tokens", type=int, default=65 * 1024); a = p.parse_args()
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
 dev = a.device; torch.manual_seed(0); names = a.members.split(",")
@@ -100,9 +100,34 @@ def teacher_minCE(x, y):
     return torch.cat(out)
 
 
+@torch.no_grad()
+def fit_weights(n_tok=16384, step=0.1):
+    """Grid over the simplex (step 0.1) of member weights minimising held-out next-token loss of sum_k w_k z_k."""
+    import itertools
+    K = big.e2d_K; D = big.config.hidden_size // K; W = big.lm_head.weight; g = round(1 / step)
+    grid = [c for c in itertools.product(range(g + 1), repeat=K) if sum(c) == g]
+    tot = torch.zeros(len(grid)); n = 0; CrossLinear.off = True; big.eval()
+    for i in range(min(n_tok, len(vt) - 1) // a.T):
+        x, y = vt[i * a.T:(i + 1) * a.T][None].to(dev), vt[i * a.T + 1:(i + 1) * a.T + 1].to(dev)
+        h = big.model(input_ids=x).last_hidden_state.float()[0]
+        Z = torch.stack([K * (h[:, k * D:(k + 1) * D] @ W[:, k * D:(k + 1) * D].float().t()) for k in range(K)])  # K,T,V
+        for j, c in enumerate(grid):
+            z = sum(ci * step * Z[k] for k, ci in enumerate(c))
+            tot[j] += F.cross_entropy(z, y, reduction="sum").item()
+        n += len(y); del Z
+    CrossLinear.off = False; big.train()
+    spread = torch.tensor([sum((ci - g / K) ** 2 for ci in c) for c in grid]); j = int((tot + 1e-6 * spread).argmin())  # ties -> most uniform
+    w = [ci * step for ci in grid[j]]; eq = tot[[i for i, c in enumerate(grid) if len(set(c)) == 1] or [j]].min() / n
+    print(f"fitted member weights {w}: held-out loss {tot[j]/n:.4f} (equal weights {eq:.4f})", flush=True)
+    return w
+
+
+WEIGHTS = None
+
+
 def save():
     state = {k: v.detach().cpu().clone() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
-    torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state, "steps_done": DONE}, a.out + ".pt")
+    torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state, "steps_done": DONE, "weights": WEIGHTS}, a.out + ".pt")
 
 
 def watchdog():  # a stalled data source blocks next(it), so the per-step time check never runs: stop from outside
@@ -110,6 +135,8 @@ def watchdog():  # a stalled data source blocks next(it), so the per-step time c
     print("watchdog: time budget exceeded by 15 min, exiting with the last saved checkpoint", flush=True); os._exit(3)
 
 
+assert not (a.fit_weights and a.target == "minCE"), "MinCE reads unweighted member logits"
+if a.fit_weights: WEIGHTS = fit_weights(); set_member_weights(big, WEIGHTS)
 import threading; T_START = time.time(); DONE = 0; threading.Thread(target=watchdog, daemon=True).start()
 res = {"members": names, "kind": a.kind, "r": a.r, "connector_params": n_eff, "val0": val(), "hist": []}
 print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True); save()

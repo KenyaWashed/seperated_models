@@ -27,7 +27,7 @@ else:
     h = R.HEAL; ck = os.path.join(a.out, "merged")
     sh(f"python scripts/gpu/heal_hf.py --members {','.join(R.MEMBERS)} --kind {h['kind']} --r {h['r']} --steps {h['steps']} "
        f"--distill {h['distill']} --lr {h['lr']} --bs {h['bs']} --T {h['T']} --accum {h['accum']} --data {h['data']} "
-       f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --target {h.get('target', 'ensemble')} {'--distill_decay' if h.get('distill_decay') else ''} {('--layers ' + h['layers']) if h.get('layers') else ''} --out {ck} 2>&1 | grep --line-buffered -v -i warning")
+       f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --target {h.get('target', 'ensemble')} {'--distill_decay' if h.get('distill_decay') else ''} {('--layers ' + h['layers']) if h.get('layers') else ''} {'--fit_weights' if h.get('fit_weights') else ''} --out {ck} 2>&1 | grep --line-buffered -v -i warning")
     model = ck + ".pt"
     if h["steps"]:  # a healing crash leaves the init checkpoint: never score it as if it were healed
         import torch as _t; done = _t.load(model, map_location="cpu", weights_only=False).get("steps_done", 0)

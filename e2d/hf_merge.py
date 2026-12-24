@@ -115,6 +115,18 @@ def pattern(kind, K):
     return [[1 if (i != j if kind == "cross" else i == j if kind == "diag" else True) else 0 for j in range(K)] for i in range(K)]
 
 
+@torch.no_grad()
+def set_member_weights(big, w):
+    """Weighted logit ensemble z = sum_k w_k z_k (sum w = 1) instead of the plain mean, still exact: scale member k's
+    slice of the tied final norm (or of the untied head) by K * w_k."""
+    K = big.e2d_K; D = big.config.hidden_size // K
+    t = big.model.norm.weight if big.config.tie_word_embeddings else big.lm_head.weight
+    for k in range(K):
+        if t.dim() == 1: t[k * D:(k + 1) * D] *= K * w[k]
+        else: t[:, k * D:(k + 1) * D] *= K * w[k]
+    big.e2d_w = list(w)
+
+
 def add_connectors(big, r=16, kind="cross", where=LINEARS, layers=None):
     """Freeze the merged model and add trainable connectors (returns the list of trainable parameters).
     layers: optional list of decoder-layer indices that get connectors (default: every layer)."""
@@ -133,5 +145,6 @@ def load_merged(ck, dtype=torch.float32, device="cpu"):
     """Rebuild a healed merge from heal_hf.py's checkpoint dict (members are re-downloaded, connectors loaded)."""
     from transformers import AutoModelForCausalLM
     big = merge_hf([AutoModelForCausalLM.from_pretrained(n, dtype=dtype) for n in ck["members"]], dtype=dtype, tie=ck.get("tie", False)).to(device)
+    if ck.get("weights"): set_member_weights(big, ck["weights"])
     add_connectors(big, r=ck["r"], kind=ck["kind"], layers=ck.get("layers")); big.load_state_dict(ck["state"], strict=False)
     return big
