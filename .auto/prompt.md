@@ -388,3 +388,4 @@ candidates use bs=1, accum=16 (same 8k tokens per step). Tiny-model checks: exac
 linears carry connectors for layers=[0], MinCE heal runs, steps_done 3 / 0 as expected, checkpoint reloads exactly.
 Alias markers added for the pushed CPU kernels (k4 98a022d2, ref_instruct ab146b97, ref_coder ceb2a474).
 Dec 24 06:40: measure without touching the tracked recipe: E2D_RECIPE=.auto/candidates/<name>.py [E2D_CPU=1] bash .auto/measure_true.sh (same hash as copying the candidate over recipe.py). Qwen2 reference pushed on CPU: e2d12b-t-7953a370.
+Dec 24 11:40: Kaggle status endpoint works again, but the log endpoint (kernel output) still answers 429 for every call since ~05:00; all four CPU kernels (k4, ref_instruct, ref_coder, ref_qwen2) are complete but unread. Retry each tick with 60 s spacing.
