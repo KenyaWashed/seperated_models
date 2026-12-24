@@ -4,8 +4,11 @@
 # Otherwise pushes (once) or polls the kernel, prints PENDING/ERROR to stderr and exits 3 / 4.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-python3 -c "import ast,glob;[ast.parse(open(f).read()) for f in glob.glob('e2d/e2dtrue/*.py')]"
-H=$(cat e2d/e2dtrue/*.py e2d/hf_merge.py scripts/gpu/heal_hf.py | sha1sum | cut -c1-8)
+# Optional E2D_RECIPE=<candidate .py>: measure that candidate in place of e2d/e2dtrue/recipe.py without touching the
+# tracked file (same hash as copying it over recipe.py)
+REC=${E2D_RECIPE:-e2d/e2dtrue/recipe.py}
+python3 -c "import ast,glob,sys;[ast.parse(open(f).read()) for f in glob.glob('e2d/e2dtrue/*.py')+[sys.argv[1]]]" "$REC"
+H=$(cat e2d/e2dtrue/__init__.py "$REC" e2d/e2dtrue/run.py e2d/hf_merge.py scripts/gpu/heal_hf.py | sha1sum | cut -c1-8)
 SLUG=e2d12b-t-$H; RES=.auto/results/true_$H.json; mkdir -p .auto/results
 # alias: a code change that cannot affect this recipe's result reuses the kernel already run (.alias_of_<hash> marker)
 AL=$( (ls .auto/kernels/$SLUG/.alias_of_* 2>/dev/null || true) | head -1 | sed "s/.*\.alias_of_//"); [ -n "$AL" ] && SLUG=e2d12b-t-$AL
@@ -13,7 +16,7 @@ line() { python3 -c "import json;d=json.load(open('$1'));print(f\"score={d['scor
 if [ -f "$RES" ]; then line "$RES"; exit 0; fi
 kaggle config set -n proxy -v "$HTTPS_PROXY" >/dev/null 2>&1 || true
 if [ ! -f ".auto/kernels/$SLUG/.pushed" ]; then
-  python3 scripts/kaggle/make_e2d12b_kernel.py true --hash "$H" ${E2D_CPU:+--cpu} >/dev/null  # E2D_CPU=1: CPU session
+  python3 scripts/kaggle/make_e2d12b_kernel.py true --hash "$H" --recipe "$REC" ${E2D_CPU:+--cpu} >/dev/null  # E2D_CPU=1: CPU session
   OUT=$(cd ".auto/kernels/$SLUG" && timeout 60 kaggle kernels push -p . 2>&1 | grep -v Warning || true)
   if echo "$OUT" | grep -q "successfully pushed"; then touch ".auto/kernels/$SLUG/.pushed"; echo "PENDING pushed $SLUG" >&2
   else echo "PENDING not pushed ($SLUG): $OUT" >&2; fi

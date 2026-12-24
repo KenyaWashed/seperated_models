@@ -7,7 +7,7 @@ import argparse, base64, glob, json, os
 p = argparse.ArgumentParser(); p.add_argument("mode", choices=["experts", "experts_cpu", "measure", "distill", "mtl", "evalgpu", "audit", "true"]); p.add_argument("--hash", default="")
 p.add_argument("--kind", default="pipeline", choices=["pipeline", "base", "full", "fullbase"]); p.add_argument("--src", default="e2d12b-x"); p.add_argument("--steps", type=int, default=150)
 p.add_argument("--lora", type=int, default=16); p.add_argument("--extra", default=""); p.add_argument("--bs", type=int, default=4); p.add_argument("--slug", default="e2d12b-x"); p.add_argument("--groups", default="reading,knowledge,common"); p.add_argument("--variants", default="out:;depth:4,8,12", help="distill: kind:layers;kind:layers (one per GPU)"); p.add_argument("--ranks", default="64,192", help="mtl: LoRA ranks, one per GPU"); p.add_argument("--models", default="", help="evalgpu: id[|flags],id;id,... one group per GPU (a single group gets both GPUs)")
-p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--cpu", action="store_true", help="true mode: run on a CPU session (exact merges and single members; no healing)"); p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); p.add_argument("--splits", default="visible,hidden"); p.add_argument("--script", default="evaluate.py", choices=["evaluate.py", "gen_eval.py"]); p.add_argument("--limit", type=int, default=500); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
+p.add_argument("--branch", default="autoresearch/e2d-1.2b"); p.add_argument("--recipe", default="", help="true mode: embed this file as e2d/e2dtrue/recipe.py"); p.add_argument("--cpu", action="store_true", help="true mode: run on a CPU session (exact merges and single members; no healing)"); p.add_argument("--tasks", default="arc_challenge,arc_easy,winogrande,boolq,mmlu,hellaswag"); p.add_argument("--splits", default="visible,hidden"); p.add_argument("--script", default="evaluate.py", choices=["evaluate.py", "gen_eval.py"]); p.add_argument("--limit", type=int, default=500); p.add_argument("--base", default="LiquidAI/LFM2-1.2B")
 a = p.parse_args()
 U = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -87,6 +87,7 @@ print("AUDIT_DONE", flush=True)
 ''', a.src.split(","))
 elif a.mode == "true":  # E2D on tiny pretrained models (e2d/e2dtrue): merge + optional healing + ten-task score, Kaggle GPU
     files = {os.path.relpath(f, R): base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(os.path.join(R, "e2d/e2dtrue/*.py")))}
+    if a.recipe: files["e2d/e2dtrue/recipe.py"] = base64.b64encode(open(a.recipe, "rb").read()).decode()
     write(f"e2d12b-t-{a.hash}", HEAD + f'''FILES = {files!r}
 sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
