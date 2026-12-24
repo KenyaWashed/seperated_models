@@ -13,7 +13,7 @@ line() { python3 -c "import json;d=json.load(open('$1'));print(f\"score={d['scor
 if [ -f "$RES" ]; then line "$RES"; exit 0; fi
 kaggle config set -n proxy -v "$HTTPS_PROXY" >/dev/null 2>&1 || true
 if [ ! -f ".auto/kernels/$SLUG/.pushed" ]; then
-  python3 scripts/kaggle/make_e2d12b_kernel.py true --hash "$H" >/dev/null
+  python3 scripts/kaggle/make_e2d12b_kernel.py true --hash "$H" ${E2D_CPU:+--cpu} >/dev/null  # E2D_CPU=1: CPU session
   OUT=$(cd ".auto/kernels/$SLUG" && timeout 60 kaggle kernels push -p . 2>&1 | grep -v Warning || true)
   if echo "$OUT" | grep -q "successfully pushed"; then touch ".auto/kernels/$SLUG/.pushed"; echo "PENDING pushed $SLUG" >&2
   else echo "PENDING not pushed ($SLUG): $OUT" >&2; fi

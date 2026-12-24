@@ -372,3 +372,11 @@ Dec 24 03:20: new side track "Merge or MOPD at 2B" in .auto/ideas.md (last secti
 (mopdEvaluation/Qwen3.5-2B-GRPO-*). Order: M0 reference evals, then M1 merges (TA, TIES, KnOTS; GTA only after its
 abstract is verified), then M2 ALFWorld. Uses GPU only when a slot is free of Session 4 work; never stop Session 4
 kernels for it.
+Dec 24 04:10: true_r2_mince (95133e6d) and true_r3_star_tie (4736b07e) both OOM'd at healing step 1 (T4 16 GB; fp32
+151936-vocab tensors at bs=2 x T=512 plus MinCE per-member log-probs); evaluation then scored the init checkpoint
+(= exact merge) -> logged as crash #27/#28. Weekly Kaggle GPU quota (30 h) is EXHAUSTED (round 1's 12 h hang).
+Until the weekly reset, only CPU sessions: E2D_CPU=1 bash .auto/measure_true.sh pushes a CPU kernel. Pushed on CPU:
+true_merge_k4 = e2d12b-t-98a022d2, true_ref_instruct = e2d12b-t-ab146b97, true_ref_coder = e2d12b-t-ceb2a474.
+TODO before any new healing push: bs=1 accum=16, MinCE teacher in token chunks, run.py must abort when zero healing
+steps finished (do not score the init checkpoint), and check why the star+layers checkpoint reports 3.29B params
+(cross all-layers reports 1.65B = 1.48B + 0.16B connectors, as expected).
