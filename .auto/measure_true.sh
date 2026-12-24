@@ -29,7 +29,7 @@ from kaggle.rest import ApiException
 slug, res = sys.argv[1:3]; api = KaggleApi(); api.authenticate()
 u = json.load(open(os.path.expanduser("~/.kaggle/kaggle.json")))["username"]
 def call(fn, *a):
-    for i in range(4):
+    for i in range(int(os.environ.get("E2D_TRIES", 4))):  # E2D_TRIES=1 while the log endpoint is throttled
         try: return fn(*a)
         except ApiException as e:
             if e.status != 429: raise
