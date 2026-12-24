@@ -85,22 +85,24 @@ def teacher_minCE(x, y):
     """Per token, the probabilities of the member that gives the gold token the highest probability (connectors off).
     Member k's logits are K * h_k U_k^T: the merged head is the mean of the members' heads (or the tied embedding with
     the 1/K folded into the final norm), so each member's own logits come from its slice of the final hidden state."""
-    h = big.model(input_ids=x).last_hidden_state.float().view(-1, big.config.hidden_size)
-    W = big.lm_head.weight; K = big.e2d_K; D = big.config.hidden_size // K; yy = y.reshape(-1, 1)
-    best, best_s = None, None
-    for k in range(K):
-        lg = K * (h[:, k * D:(k + 1) * D] @ W[:, k * D:(k + 1) * D].float().t())
-        lp = lg.log_softmax(-1); s_ = lp.gather(1, yy).squeeze(1)
-        if best is None: best, best_s = lp.exp(), s_
-        else:
-            m = s_ > best_s; best[m] = lp[m].exp(); best_s = torch.where(m, s_, best_s)
-        del lg, lp
-    return best
+    H = big.model(input_ids=x).last_hidden_state.float().view(-1, big.config.hidden_size)
+    W = big.lm_head.weight; K = big.e2d_K; D = big.config.hidden_size // K; Y = y.reshape(-1, 1)
+    out = []
+    for c in range(0, H.shape[0], 128):  # token chunks: a full-vocab fp32 tensor per member at once OOMs a 16 GB T4
+        h, yy = H[c:c + 128], Y[c:c + 128]; best, best_s = None, None
+        for k in range(K):
+            lp = (K * (h[:, k * D:(k + 1) * D] @ W[:, k * D:(k + 1) * D].float().t())).log_softmax(-1); s_ = lp.gather(1, yy).squeeze(1)
+            if best is None: best, best_s = lp.exp(), s_
+            else:
+                m = s_ > best_s; best[m] = lp[m].exp(); best_s = torch.where(m, s_, best_s)
+            del lp
+        out.append(best)
+    return torch.cat(out)
 
 
 def save():
     state = {k: v.detach().cpu().clone() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
-    torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state}, a.out + ".pt")
+    torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state, "steps_done": DONE}, a.out + ".pt")
 
 
 def watchdog():  # a stalled data source blocks next(it), so the per-step time check never runs: stop from outside
@@ -108,7 +110,7 @@ def watchdog():  # a stalled data source blocks next(it), so the per-step time c
     print("watchdog: time budget exceeded by 15 min, exiting with the last saved checkpoint", flush=True); os._exit(3)
 
 
-import threading; T_START = time.time(); threading.Thread(target=watchdog, daemon=True).start()
+import threading; T_START = time.time(); DONE = 0; threading.Thread(target=watchdog, daemon=True).start()
 res = {"members": names, "kind": a.kind, "r": a.r, "connector_params": n_eff, "val0": val(), "hist": []}
 print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True); save()
 opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0)
@@ -134,6 +136,7 @@ for step in range(a.steps):
             loss = loss / a.accum
         scaler.scale(loss).backward()
     scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
+    DONE = step + 1
     if step + 1 in (1, 10, 50): print(f"step {step+1} train {loss.item()*a.accum:.4f} ({time.time()-t0:.0f}s)", flush=True)
     if (step + 1) % 100 == 0 or step + 1 == a.steps:
         v = val(); res["hist"].append((step + 1, v)); print(f"step {step+1} train {loss.item()*a.accum:.4f} val {v:.4f} ({time.time()-t0:.0f}s)", flush=True)

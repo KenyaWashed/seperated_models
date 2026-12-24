@@ -380,3 +380,10 @@ true_merge_k4 = e2d12b-t-98a022d2, true_ref_instruct = e2d12b-t-ab146b97, true_r
 TODO before any new healing push: bs=1 accum=16, MinCE teacher in token chunks, run.py must abort when zero healing
 steps finished (do not score the init checkpoint), and check why the star+layers checkpoint reports 3.29B params
 (cross all-layers reports 1.65B = 1.48B + 0.16B connectors, as expected).
+Dec 24 06:25: healing fixes committed: (1) add_connectors with a layer subset now gives the layers without connectors
+r=0 CrossLinears (diagonal blocks only); before, those layers kept the DENSE block-diagonal matrices with zero blocks
+(K x memory and compute; the 3.29B params of the star run), (2) MinCE teacher in 128-token chunks, (3) checkpoint
+records steps_done and run.py stops with HEAL_FAILED (no RESULT line) when no healing step finished, (4) healing
+candidates use bs=1, accum=16 (same 8k tokens per step). Tiny-model checks: exact with connectors off (4e-6), 7 of 14
+linears carry connectors for layers=[0], MinCE heal runs, steps_done 3 / 0 as expected, checkpoint reloads exactly.
+Alias markers added for the pushed CPU kernels (k4 98a022d2, ref_instruct ab146b97, ref_coder ceb2a474).

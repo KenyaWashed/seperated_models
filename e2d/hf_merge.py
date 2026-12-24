@@ -122,11 +122,11 @@ def add_connectors(big, r=16, kind="cross", where=LINEARS, layers=None):
     keep = None if layers is None else {f"layers.{i}." for i in layers}
     for q in big.parameters(): q.requires_grad_(False)
     for name, mod in list(big.named_modules()):
-        if keep is not None and not any(k in name + "." for k in keep): continue
-        for cn, ch in list(mod.named_children()):
-            if cn in where and isinstance(ch, nn.Linear):
-                setattr(mod, cn, CrossLinear(ch, K, r, M).to(ch.weight.device))
-    return [q for q in big.parameters() if q.requires_grad]
+        on = keep is None or any(k in name + "." for k in keep)  # layers without connectors still keep only the K
+        for cn, ch in list(mod.named_children()):                # diagonal blocks (r=0), never the dense zeros
+            if cn in where and isinstance(ch, nn.Linear) and (on or ".layers." in "." + name + "."):
+                setattr(mod, cn, CrossLinear(ch, K, r if on else 0, M).to(ch.weight.device))
+    return [q for q in big.parameters() if q.requires_grad and q.numel()]
 
 
 def load_merged(ck, dtype=torch.float32, device="cpu"):

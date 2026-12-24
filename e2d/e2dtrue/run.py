@@ -29,6 +29,10 @@ else:
        f"--distill {h['distill']} --lr {h['lr']} --bs {h['bs']} --T {h['T']} --accum {h['accum']} --data {h['data']} "
        f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --target {h.get('target', 'ensemble')} {'--distill_decay' if h.get('distill_decay') else ''} {('--layers ' + h['layers']) if h.get('layers') else ''} --out {ck} 2>&1 | grep --line-buffered -v -i warning")
     model = ck + ".pt"
+    if h["steps"]:  # a healing crash leaves the init checkpoint: never score it as if it were healed
+        import torch as _t; done = _t.load(model, map_location="cpu", weights_only=False).get("steps_done", 0)
+        print(f"healing steps done: {done} / {h['steps']}", flush=True)
+        if not done: print("HEAL_FAILED: no healing step finished", flush=True); sys.exit(1)
 ev = os.path.join(a.out, "eval.json")
 sh(f"python scripts/gpu/evaluate.py {model} --limit {a.limit} --mmlu_n {a.limit} --tasks {TASKS} --out {ev} 2>&1 | grep --line-buffered -v -i warning | tail -n 3")
 d = json.load(open(ev)); acc = [d[k] for k in KEYS]
