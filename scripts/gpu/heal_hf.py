@@ -45,12 +45,26 @@ def val():
     big.train(); return tot / n
 
 
+def parquet_docs(repo, path, buffer=2000):
+    """Documents of one dataset parquet file, shuffled through a buffer; downloads the file once."""
+    import random as _r, pyarrow.parquet as pq
+    from huggingface_hub import hf_hub_download
+    f = pq.ParquetFile(hf_hub_download(repo, path, repo_type="dataset")); rng = _r.Random(0); buf = []
+    for _ in range(100):  # epochs
+        for b in f.iter_batches(batch_size=1000, columns=["text"]):
+            for t in b.column(0).to_pylist():
+                buf.append(t)
+                if len(buf) >= buffer: yield {"text": buf.pop(rng.randrange(len(buf)))}
+
+
 def stream():
     if a.data == "wikitext103":  # light: 2 small parquet files loaded once (FineWeb streaming can hold GBs of row groups)
         import random as _r
         ds = load_dataset("Salesforce/wikitext", data_files={"train": "wikitext-103-raw-v1/train-*.parquet"}, split="train")
         txt = ds["text"]; blocks = ["".join(txt[i:i + 200]) for i in range(0, len(txt), 200)]; _r.Random(0).shuffle(blocks)
         ds = ({"text": b} for _ in range(1000) for b in blocks)
+    elif a.data.startswith("HuggingFaceFW/fineweb-edu"):  # one 2.15 GB shard read with pyarrow: no datasets streaming,
+        ds = parquet_docs("HuggingFaceFW/fineweb-edu", "sample/10BT/000_00000.parquet")  # which hung on Kaggle (hub 2.x)
     else:
         name, cfg = (a.data.split(":") + [None])[:2]
         ds = load_dataset(name, name=cfg, split="train", streaming=True).shuffle(seed=0, buffer_size=1000)
@@ -84,8 +98,19 @@ def teacher_minCE(x, y):
     return best
 
 
+def save():
+    state = {k: v.detach().cpu().clone() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
+    torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state}, a.out + ".pt")
+
+
+def watchdog():  # a stalled data source blocks next(it), so the per-step time check never runs: stop from outside
+    while time.time() - T_START < a.hours * 3600 + 900: time.sleep(30)
+    print("watchdog: time budget exceeded by 15 min, exiting with the last saved checkpoint", flush=True); os._exit(3)
+
+
+import threading; T_START = time.time(); threading.Thread(target=watchdog, daemon=True).start()
 res = {"members": names, "kind": a.kind, "r": a.r, "connector_params": n_eff, "val0": val(), "hist": []}
-print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True)
+print(f"val loss at init (= ensemble) {res['val0']:.4f}", flush=True); save()
 opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0)
 scaler = torch.amp.GradScaler(enabled=dev == "cuda"); it = stream(); t0 = time.time(); step = 0
 for step in range(a.steps):
@@ -109,10 +134,11 @@ for step in range(a.steps):
             loss = loss / a.accum
         scaler.scale(loss).backward()
     scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
+    if step + 1 in (1, 10, 50): print(f"step {step+1} train {loss.item()*a.accum:.4f} ({time.time()-t0:.0f}s)", flush=True)
     if (step + 1) % 100 == 0 or step + 1 == a.steps:
         v = val(); res["hist"].append((step + 1, v)); print(f"step {step+1} train {loss.item()*a.accum:.4f} val {v:.4f} ({time.time()-t0:.0f}s)", flush=True)
+        save()
 res["val"] = val() if a.steps else res["val0"]; res["steps_done"] = step + 1 if a.steps else 0
-state = {k: v.cpu() for k, v in big.state_dict().items() if k.endswith(".A") or k.endswith(".B")}
-torch.save({"e2d_hf": True, "members": names, "kind": a.kind, "r": a.r, "tie": a.tie, "layers": LAYERS, "state": state}, a.out + ".pt")
+save()
 json.dump(res, open(a.out + ".json", "w"), indent=1); print("RESULT", json.dumps({k: v for k, v in res.items() if k != "hist"}), flush=True)
 sys.stdout.flush(); os._exit(0)  # do not wait for streaming-data threads at interpreter exit

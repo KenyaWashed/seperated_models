@@ -27,10 +27,10 @@ else:
     h = R.HEAL; ck = os.path.join(a.out, "merged")
     sh(f"python scripts/gpu/heal_hf.py --members {','.join(R.MEMBERS)} --kind {h['kind']} --r {h['r']} --steps {h['steps']} "
        f"--distill {h['distill']} --lr {h['lr']} --bs {h['bs']} --T {h['T']} --accum {h['accum']} --data {h['data']} "
-       f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --target {h.get('target', 'ensemble')} {'--distill_decay' if h.get('distill_decay') else ''} {('--layers ' + h['layers']) if h.get('layers') else ''} --out {ck} 2>&1 | grep -v -i warning | tail -n 25")
+       f"--hours {h['hours']} --device {DEV} {'--tie' if h.get('tie') else ''} --target {h.get('target', 'ensemble')} {'--distill_decay' if h.get('distill_decay') else ''} {('--layers ' + h['layers']) if h.get('layers') else ''} --out {ck} 2>&1 | grep --line-buffered -v -i warning")
     model = ck + ".pt"
 ev = os.path.join(a.out, "eval.json")
-sh(f"python scripts/gpu/evaluate.py {model} --limit {a.limit} --mmlu_n {a.limit} --tasks {TASKS} --out {ev} 2>&1 | grep -v -i warning | tail -n 3")
+sh(f"python scripts/gpu/evaluate.py {model} --limit {a.limit} --mmlu_n {a.limit} --tasks {TASKS} --out {ev} 2>&1 | grep --line-buffered -v -i warning | tail -n 3")
 d = json.load(open(ev)); acc = [d[k] for k in KEYS]
 mu = 100 * sum(acc) / len(acc); se = 100 * math.sqrt(sum(x * (1 - x) / a.limit for x in acc)) / len(acc)
 print("RESJSON", json.dumps({**d, "method": R.METHOD, "members": R.MEMBERS, "heal": R.HEAL}), flush=True)

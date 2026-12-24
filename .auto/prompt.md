@@ -355,3 +355,12 @@ running after ~10 h (1500 steps with teacher + student passes on a 1.9B model ex
 connector model evaluates slowly), so it may hit Kaggle's 12 h session limit. Healing candidates cut to 800 steps,
 4 h budget. A duplicate single-member reference kernel was pushed by mistake (e2d12b-t-8cd4b744, same model): its
 result is the single-member reference.
+Dec 24 02:50: reference single member Qwen2.5-0.5B (kernel e2d12b-t-8cd4b744) = 51.36 +- 0.68 (165 s). Exact K=3 tied
+merge 51.72: +0.36 over Base (not significant); gap closure vs Base (51.72-51.36)/(59.98-51.36) = 4%. Instruct/Coder
+references still needed (true_ref_instruct, true_ref_coder) to know the best single member.
+Round 1 (e2d12b-t-fa3ccd85) was CANCELLED by Kaggle at 12 h with no output: the kernel piped everything through
+tail -n 40, so nothing was printed. Likely cause: datasets streaming of FineWeb-Edu hung (pip upgrades huggingface-hub
+to 2.8, which datasets 4.8.5 does not support), and a blocked next(it) never reaches the per-step time check.
+Fixes (heal_hf.py, run.py, kernel generator): FineWeb-Edu read from one parquet shard with pyarrow (no datasets
+streaming); watchdog thread exits 15 min past the budget; checkpoint saved at init and every 100 steps, so evaluation
+still runs on the last checkpoint; logs stream line by line (no tail).

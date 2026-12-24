@@ -1,0 +1,43 @@
+{
+ "score": 51.36,
+ "std": 0.6837,
+ "time_s": 165.0,
+ "slug": "e2d12b-t-8cd4b744",
+ "detail": {
+  "model": "Qwen/Qwen2.5-0.5B",
+  "params": 494032768,
+  "arc_challenge_acc": 0.27,
+  "arc_challenge_acc_norm": 0.324,
+  "arc_easy_acc": 0.636,
+  "arc_easy_acc_norm": 0.588,
+  "winogrande_acc": 0.57,
+  "boolq_acc": 0.652,
+  "mmlu_acc": 0.52,
+  "hellaswag_acc": 0.412,
+  "hellaswag_acc_norm": 0.508,
+  "csqa_acc": 0.43,
+  "csqa_acc_norm": 0.436,
+  "siqa_acc": 0.43,
+  "siqa_acc_norm": 0.48,
+  "qasc_acc": 0.342,
+  "qasc_acc_norm": 0.35,
+  "piqa_acc": 0.724,
+  "piqa_acc_norm": 0.71,
+  "method": "single_member_reference",
+  "members": [
+   "Qwen/Qwen2.5-0.5B"
+  ],
+  "heal": {
+   "steps": 0,
+   "kind": "cross",
+   "r": 64,
+   "distill": 1.0,
+   "lr": 0.001,
+   "bs": 2,
+   "T": 512,
+   "accum": 8,
+   "data": "HuggingFaceFW/fineweb-edu:sample-10BT",
+   "hours": 7.0
+  }
+ }
+}

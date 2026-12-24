@@ -91,7 +91,7 @@ elif a.mode == "true":  # E2D on tiny pretrained models (e2d/e2dtrue): merge + o
 sh("git clone -q --depth 1 -b {a.branch} https://github.com/KenyaWashed/seperated_models /kaggle/tmp_e2d || true")
 os.chdir("/kaggle/tmp_e2d")
 for rel, b in FILES.items(): os.makedirs(os.path.dirname(rel), exist_ok=True); open(rel, "wb").write(base64.b64decode(b))
-sh("python -m e2d.e2dtrue.run --out /kaggle/working 2>&1 | grep -v -i warning | tail -n 40")
+sh("python -u -m e2d.e2dtrue.run --out /kaggle/working 2>&1 | grep --line-buffered -v -i warning")
 print("TRUE_DONE", flush=True)
 ''', [], gpu=True)
 elif a.mode == "experts_cpu":
