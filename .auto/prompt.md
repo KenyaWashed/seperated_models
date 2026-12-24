@@ -364,3 +364,7 @@ to 2.8, which datasets 4.8.5 does not support), and a blocked next(it) never rea
 Fixes (heal_hf.py, run.py, kernel generator): FineWeb-Edu read from one parquet shard with pyarrow (no datasets
 streaming); watchdog thread exits 15 min past the budget; checkpoint saved at init and every 100 steps, so evaluation
 still runs on the last checkpoint; logs stream line by line (no tail).
+Dec 24 03:00: pushed with the fixed healing code: true_r2_mince = e2d12b-t-95133e6d, true_r3_star_tie = e2d12b-t-4736b07e
+(both GPU, 800 steps, 4 h budget). Logs now stream: an early fetch shows "step 1/10/50 ... (Ns)" timings; if no step
+line appears within ~45 min of start, the data path is still stuck. Next GPU pushes: true_merge_k4, true_ref_instruct,
+true_ref_coder, true_ref_qwen2.
