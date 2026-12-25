@@ -401,3 +401,8 @@ Dec 24 16:30: training-free weighted ensemble: HEAL fit_weights=True grid-search
 0.1) on 16k held-out wikitext tokens, then sets them exactly (hf_merge.set_member_weights scales the tied norm slices or
 untied head columns by K*w_k; tiny test 5e-6, tied and untied). Not combinable with MinCE healing. Candidates
 true_wmerge_k3 (Instruct, Base, Coder) and true_wmerge_k2 (Instruct, Base), pushed on CPU. Alias: k2 29979248 -> new hash.
+Dec 25 01:20: true_merge_k2 (Instruct+Base, equal) = 52.48 (discard vs best 51.72 under the 2-sigma rule; -0.14 vs
+Instruct alone, gap closure -0.02). true_wmerge_k2 = 51.34: the held-out wikitext fit chose w=[0,1] (Base only) ->
+LM loss on web text is the wrong proxy for member weights (it favours the pretraining-objective member; tasks favour
+Instruct). true_wmerge_k3 still running (expect the same failure mode). Conclusion for exact ensembles: none beats the
+best single member (52.62); only healing (connectors trained with real CE / MinCE) or per-token routing can.
