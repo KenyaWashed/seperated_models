@@ -1,0 +1,45 @@
+{
+ "score": 52.48,
+ "std": 0.6833,
+ "time_s": 16921.0,
+ "slug": "e2d12b-t-29979248",
+ "detail": {
+  "model": "/kaggle/working/merged.pt",
+  "params": 1058395904,
+  "arc_challenge_acc": 0.28,
+  "arc_challenge_acc_norm": 0.334,
+  "arc_easy_acc": 0.642,
+  "arc_easy_acc_norm": 0.596,
+  "winogrande_acc": 0.564,
+  "boolq_acc": 0.684,
+  "mmlu_acc": 0.53,
+  "hellaswag_acc": 0.422,
+  "hellaswag_acc_norm": 0.524,
+  "csqa_acc": 0.466,
+  "csqa_acc_norm": 0.448,
+  "siqa_acc": 0.428,
+  "siqa_acc_norm": 0.48,
+  "qasc_acc": 0.352,
+  "qasc_acc_norm": 0.368,
+  "piqa_acc": 0.724,
+  "piqa_acc_norm": 0.72,
+  "method": "exact_merge_k2_instruct_base_tied  # the best single member (Instruct 52.62) plus Base (51.36)",
+  "members": [
+   "Qwen/Qwen2.5-0.5B-Instruct",
+   "Qwen/Qwen2.5-0.5B"
+  ],
+  "heal": {
+   "steps": 0,
+   "kind": "cross",
+   "r": 64,
+   "distill": 1.0,
+   "lr": 0.001,
+   "bs": 2,
+   "T": 512,
+   "accum": 8,
+   "data": "HuggingFaceFW/fineweb-edu:sample-10BT",
+   "hours": 7.0,
+   "tie": true
+  }
+ }
+}
