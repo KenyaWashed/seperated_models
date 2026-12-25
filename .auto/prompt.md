@@ -406,3 +406,4 @@ Instruct alone, gap closure -0.02). true_wmerge_k2 = 51.34: the held-out wikitex
 LM loss on web text is the wrong proxy for member weights (it favours the pretraining-objective member; tasks favour
 Instruct). true_wmerge_k3 still running (expect the same failure mode). Conclusion for exact ensembles: none beats the
 best single member (52.62); only healing (connectors trained with real CE / MinCE) or per-token routing can.
+Dec 25 03:35: healing candidates true_r2_mince / true_r3_star_tie now use MEMBERS = [Instruct, Base] (K=2, Instruct first = star hub); push on GPU after the weekly reset. true_wmerge_k3 still running.
