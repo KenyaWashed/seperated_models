@@ -98,3 +98,18 @@ M2 (multi-turn): ALFWorld first (text environment, assets in mopd-data/data/alfw
    merging is the better consolidation for agents at zero training cost.
 Deliverable: table base / six teachers (composite) / TA / TIES / KnOTS / (GTA) / paper MOPD, single-turn and multi-turn,
 with GPU-hours for merges vs the paper's TPU-hours for MOPD; docs/MOPD_MERGE.md. Push improvements to GitHub as usual.
+
+## References added Dec 25 (from the morning brief; reference only, no new runs requested)
+- "Did Your LLM Really Forget? Measuring Factual Recall During LLM Post-Training", arXiv 2612.38888 (abstract checked on
+  HF Papers; code github.com/tdemin16/Measuring-Factual-Knowledge-Forgetting). Per-fact recall probabilities fluctuate
+  across checkpoints; sampling variability alone explains many "forgotten then recovered" facts, so earlier methods
+  overstate persistent loss; the paper derives a certified lower bound on knowledge loss in bits.
+  Use for E2D: replace the exclusive-knowledge audit's thresholded counts (13-24 items per branch, docs/EXCLUSIVE.md)
+  with per-item recall probabilities and the certified bits-lost bound, so "merge drops / distillation restores" is
+  measured with error control. Our audit is deterministic log-likelihood (no sampling), so the fluctuation part
+  applies less; the bound and per-item probabilities still apply. Prerequisite for any paper built on the audit.
+- "Mix Merge" (Ant Group), arXiv 2612.34421: NOT verifiable here (not on HF Papers; arxiv blocked). Brief's summary:
+  averaging checkpoints of several pretraining runs with slightly different data mixtures gives +0.61 over 35
+  benchmarks for a 124B MoE but only +0.20 for 7.9B, with math lower; checkpoints selected on the same benchmarks.
+  Use for E2D: consistent with our small-model results (merging data-varied branches gains little at <=1B: exact
+  ensembles of 0.5B members never beat the best member). Treat the numbers as unverified.
