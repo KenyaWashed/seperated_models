@@ -417,3 +417,4 @@ member (Instruct 52.62) or the exact K=2 merge (52.48). Diagnosis: FineWeb web-t
 signal for zero-shot reasoning tasks; MinCE on web text prefers Base. Next candidates (GPU): (a) heal on an
 instruction/QA-style general mix (no benchmark train splits), (b) per-token learned router over member logits (cheap
 control), (c) star at top layers only (16-23), (d) LoRA-on-Instruct control with the same trainable params and tokens.
+Dec 26 04:05: pushed GPU true_r4_star_top (star, Instruct hub, layers 16/18/20/22) and true_ctl_lora (LoRA r21 on Instruct alone, ~11.5M params, CE only, same tokens).
