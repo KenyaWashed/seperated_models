@@ -1,0 +1,48 @@
+{
+ "score": 51.36,
+ "std": 0.6835,
+ "time_s": 8095.0,
+ "slug": "e2d12b-t-9bf50729",
+ "detail": {
+  "model": "/kaggle/working/merged.pt",
+  "params": 999741184,
+  "arc_challenge_acc": 0.278,
+  "arc_challenge_acc_norm": 0.326,
+  "arc_easy_acc": 0.626,
+  "arc_easy_acc_norm": 0.596,
+  "winogrande_acc": 0.564,
+  "boolq_acc": 0.666,
+  "mmlu_acc": 0.532,
+  "hellaswag_acc": 0.418,
+  "hellaswag_acc_norm": 0.498,
+  "csqa_acc": 0.43,
+  "csqa_acc_norm": 0.442,
+  "siqa_acc": 0.428,
+  "siqa_acc_norm": 0.492,
+  "qasc_acc": 0.342,
+  "qasc_acc_norm": 0.352,
+  "piqa_acc": 0.724,
+  "piqa_acc_norm": 0.71,
+  "method": "k2_instruct_hub_star_top4layers_minCE_tied  # connectors only at the top layers (toy-scale: strong members only need top links)",
+  "members": [
+   "Qwen/Qwen2.5-0.5B-Instruct",
+   "Qwen/Qwen2.5-0.5B"
+  ],
+  "heal": {
+   "steps": 800,
+   "kind": "star",
+   "r": 64,
+   "layers": "16,18,20,22",
+   "distill": 1.0,
+   "target": "minCE",
+   "distill_decay": true,
+   "tie": true,
+   "lr": 0.001,
+   "bs": 1,
+   "T": 512,
+   "accum": 16,
+   "data": "HuggingFaceFW/fineweb-edu:sample-10BT",
+   "hours": 4.0
+  }
+ }
+}
