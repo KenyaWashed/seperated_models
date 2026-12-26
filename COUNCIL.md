@@ -1,4 +1,4 @@
-# COUNCIL — E2D: toàn cảnh nghiên cứu (cập nhật 24/12/2026)
+# COUNCIL — E2D: toàn cảnh nghiên cứu (cập nhật 26/12/2026)
 
 > Tóm tắt cho chủ dự án: nhánh này làm gì, toàn dự án đã làm gì, kiến trúc và công thức, bằng chứng, kế hoạch và ý
 > tưởng tiếp theo. Bản đầy đủ và mới nhất nằm ở nhánh `autoresearch/e2d-1.2b`.
@@ -8,8 +8,10 @@
   `docs/*.md`: HELDOUT, MMLU_PRO, GENERATION, DEDUCTION, EXCLUSIVE, PUBLISHABILITY.
 - **Session 4:** `e2d/e2dtrue`, `scripts/gpu/heal_hf.py`, `.auto/measure_true.sh`; ứng viên ở
   `.auto/candidates/true_*.py`; nhật ký ở `.auto/prompt.md` và `.auto/log.jsonl`.
-  - Tốt nhất hiện tại: ghép chính xác K=3, tied, **51,72**.
-  - Đang chờ: ghép K=4 và mốc Instruct, Coder, Qwen2 (chạy trên CPU); healing MinCE và star chờ quota GPU.
+  - Mốc phải vượt: **Qwen2.5-0.5B-Instruct một mình, 52,62**. Chưa bản ghép hay healing nào vượt được.
+  - Healing trên văn bản web đã chạy được (26/12) và đã thua (52,18 và 52,58). Hướng này coi như cụt; chẩn đoán và
+    hướng mới ở mục 3 và 5, thí nghiệm kèm theo ở `research_notes/healing_2026-12-26/`.
+  - Đang chạy: star ở lớp trên cùng (#35) và đối chứng LoRA trên Instruct (#36), cả hai vẫn trên web text.
 - **Track MOPD:** ghi ở `.auto/ideas.md` (mục cuối). **Prompt cho council:** `docs/prompts/gemini_council_prompt.md`.
 - Lịch tự động: một lần kiểm tra mỗi khoảng 90 phút, tự lấy kết quả, ghi log và gửi vòng tiếp theo.
 
@@ -83,12 +85,58 @@
 
   | Mô hình | Điểm |
   |---|---|
-  | Một thành viên Qwen2.5-0.5B | 51,36 |
-  | Ghép chính xác K=3 | 51,78 (tied 51,72) |
+  | Một thành viên Qwen2.5-0.5B (Base) | 51,36 |
+  | Một thành viên Qwen2.5-0.5B-Instruct | **52,62** (thành viên tốt nhất) |
+  | Một thành viên Qwen2.5-Coder-0.5B / Qwen2-0.5B | 47,44 / 47,76 |
+  | Ghép chính xác K=3 (Base, Instruct, Coder) | 51,78 (tied 51,72) |
   | Thay Coder bằng Qwen2-0.5B | 51,80 |
+  | Ghép chính xác K=2 (Instruct, Base) | 52,48 |
+  | K=2 có trọng số fit trên wikitext (chọn hẳn Base) | 51,34 |
+  | K=2 healing all-to-all r64, MinCE, FineWeb-Edu 800 bước (#33) | 52,18 (loss kiểm tra tăng) |
+  | K=2 healing star (Instruct làm tâm), lớp 0/6/12/18, MinCE (#34) | 52,58 |
   | Dense Qwen2.5-1.5B | 59,98 |
 
-- Healing: 3 lần đều crash vì hạ tầng (treo khi stream dữ liệu, OOM), đã sửa.
+- Healing: 3 lần đầu crash vì hạ tầng (treo khi stream dữ liệu, OOM), đã sửa; hai lần chạy được (#33, #34) đều không
+  vượt Instruct. Lần 5–6/12 trên main (`docs/HRM_TEXT.md`, cross r64 trên WikiText-103, kể cả bản v5 có
+  self-distillation) cũng không vượt bản ghép thuần.
+
+**Chẩn đoán healing (26/12, phiên Claude Duet)**
+1. **Hai thành viên gần như là một.** Instruct chỉ là Base cộng một lớp SFT mỏng, nên ensemble gain Δ (Prop 3 trong
+   `docs/THEORY.md`) rất nhỏ: K=2 thấp hơn Instruct 0,14. Thành viên khác hẳn (Coder, Qwen2) lại yếu hơn 5 điểm.
+2. **Healing quá nhỏ so với pretrain.** 6,6 triệu token so với khoảng 18 nghìn tỷ token. Bước train thứ hai bão hòa với
+   model pretrain kỹ (arXiv 2510.06548). Ở quy mô đồ chơi healing thắng vì thành viên còn non và healing chạy trên đúng
+   dữ liệu của chúng.
+3. **Tín hiệu sai.** Loss trên web ưa Base, còn 10 task ưa Instruct (lần #31 chọn hẳn Base). MinCE trên web cũng nghiêng
+   về Base.
+4. **Khoảng cách 7,4 điểm tới Qwen2.5-1.5B** là kiến thức của 18 nghìn tỷ token ở 3 lần tham số; không lượng connector
+   nào học lại được trong vài trăm bước.
+
+**Thí nghiệm kiểm tra chẩn đoán (model đồ chơi, CPU, 2 seed; `research_notes/healing_2026-12-26/`)**
+- Model byte-level d=128, 4 lớp. "Web" = python 40% + C++ 40% + văn xuôi 20%; "task" = bpb trên văn xuôi test.
+  Base train trên web; "Instruct" = Base + 400 bước trên văn xuôi; thầy = model rộng gấp đôi, train kỹ hơn.
+- Hai mức: thành viên train kỹ (3000 bước, giống model thật) và train ít (400 bước, giống quy mô đồ chơi cũ).
+  Healing 200 bước. Bảng dưới là mức train kỹ, bpb thấp là tốt.
+
+  | Cách | task bpb | so với Instruct (seed 0 / 1) | so với đối chứng cùng mục tiêu (seed 0 / 1) |
+  |---|---|---|---|
+  | Instruct một mình | 2,404 | 0 | |
+  | Ghép thuần | 2,448 | +0,047 / +0,042 | |
+  | Connector, CE trên web (giống #33) | 2,502 | +0,105 / +0,093 | |
+  | Connector, chưng cất từ thầy trên web | 2,433 | +0,030 / +0,028 | +0,018 / +0,012 |
+  | Gate theo token, dữ liệu kiểu task | 2,404 | 0,000 / 0,000 | |
+  | Connector, CE trên dữ liệu kiểu task | 2,372 | −0,035 / −0,029 | −0,010 / −0,008 |
+  | Connector, chưng cất từ thầy trên dữ liệu kiểu task | 2,373 | −0,041 / −0,021 | −0,016 / +0,001 |
+  | Đối chứng: fine-tune Instruct một mình trên dữ liệu kiểu task | 2,381 | −0,025 / −0,021 | 0 |
+
+- Đọc kết quả:
+  - Model đồ chơi lặp lại đúng thất bại thật: healing trên web làm task tệ hơn cả Instruct lẫn bản ghép thuần.
+  - Gate theo token với hai thành viên giống nhau chỉ học chọn Instruct.
+  - Chưng cất từ thầy mạnh trên web không giúp task.
+  - Chỉ đổi dữ liệu healing sang kiểu task mới thắng Instruct. Phần lợi của việc ghép so với fine-tune Instruct một mình
+    chỉ khoảng 0,01 bpb khi thành viên đã train kỹ, so với 0,065 khi thành viên còn non: lợi thế co lại khoảng 7 lần.
+- Giới hạn: model 0,8 triệu tham số trên byte, không phải Qwen. "Task" cùng phân phối với dữ liệu healing (khác file),
+  dễ hơn trường hợp thật. Connector có nhiều tham số train hơn đối chứng khoảng 2 lần. Kết quả cho biết hướng của hiệu
+  ứng, không cho biết điểm trên 10 task thật.
 - Báo cáo deep research: `reports/Ghép mô hình nhỏ thành lớn.md`.
 - Prompt cho council: `docs/prompts/gemini_council_prompt.md`.
 
@@ -106,16 +154,28 @@
 
 ## 5. Kế hoạch tiếp theo (theo thứ tự)
 
-1. **Session 4, đo nền:**
-   - mốc Instruct, Coder, Qwen2 riêng; ghép K=4 (đang chạy trên CPU);
-   - tính G so với thành viên tốt nhất;
-   - tỷ lệ bất đồng giữa các thành viên và trần oracle-of-members.
-2. **Session 4, healing (chờ quota GPU):**
-   - MinCE kèm λ decay, tied, bs=1;
-   - star với Base làm tâm, đặt ở các lớp 0/6/12/18;
-   - đối chứng bắt buộc: LoRA trên thành viên tốt nhất với cùng số tham số và cùng token.
-3. **Chuyển luật topology từ quy mô đồ chơi sang mô hình pretrain:** connector chỉ ở lớp cao, so ring và star, bậc
-   cố định. Đây là thí nghiệm rẻ để kiểm tra "chuyên gia mạnh chỉ cần nối lớp cao".
+Đã xong (24–26/12): đo nền các thành viên, K=2, MinCE và star trên web (xem mục 3). Không thêm vòng nào chỉ đổi
+topology, rank hay lớp đặt connector trên web text; #35 và #36 đã đẩy thì đọc kết quả bình thường.
+
+1. **Hướng A, đổi tín hiệu healing (khoảng 5 GPU giờ Kaggle, ước theo thời gian vòng #34):**
+   - Dữ liệu instruction/QA tổng quát, công khai. Loại mọi bộ có nguồn từ FLAN hoặc train split của 10 task, kiểm tra
+     trùng 13-gram với item đánh giá và bỏ phần trùng.
+   - Luật "chỉ web text" đổi thành "dữ liệu tổng quát, không có benchmark, đã khử trùng". So sánh công bằng là với đối
+     chứng LoRA trên Instruct train trên cùng dữ liệu.
+   - A1: star (Instruct làm tâm), cùng bước, token và tham số như #34, CE trên dữ liệu mới.
+   - A2 (bắt buộc): LoRA trên Instruct một mình, cùng số tham số, cùng dữ liệu và token.
+   - Giữ A1 chỉ khi thắng cả Instruct 52,62 lẫn A2. Báo A1 − A2: đó mới là phần lợi của việc ghép.
+   - A3 (tùy chọn, chỉ khi A1 > A2): như A1 nhưng chưng cất từ Qwen2.5-1.5B-Instruct (cùng tokenizer), thầy ở T4 thứ hai.
+2. **Hướng B, đổi thành viên để có cái mà ghép (khoảng 2–3 GPU giờ):**
+   - Gate hay ghép chỉ có lợi khi thành viên khác nhau và mạnh ngang nhau. DLLG (arXiv 2606.04378) dùng
+     Qwen2.5-0.5B-Instruct, Qwen2.5-Coder-0.5B-Instruct, Dolphin3.0-Qwen2.5-0.5B với gate theo token trên logit, hơn
+     expert tốt nhất khoảng 2,3 điểm (gate train trên dữ liệu task).
+   - Bước 1: mốc từng model và ghép chính xác K=3 của bộ ba (kiểm tra shape, tokenizer trước khi tải).
+   - Bước 2: gate theo token (hidden cuối của các thành viên vào, K trọng số ra, khởi tạo 0 = bản ghép thuần), thành
+     viên đóng băng, train trên dữ liệu của hướng A.
+3. **Hướng C, đổi câu hỏi (chỉ phác thảo, cần chủ dự án duyệt, ước 10+ GPU giờ):** healing không bù được kiến thức
+   18 nghìn tỷ token của Qwen2.5-1.5B. Điểm mạnh thật của E2D là train song song không cần giao tiếp, so ở cùng compute:
+   K thành viên nhỏ train từ đầu song song trên FineWeb-Edu, ghép rồi heal, so với dense cùng tổng FLOPs.
 4. **Track "Merge hay MOPD ở 2B":**
    - dùng 6 teacher GRPO của MOPD-Bench (Qwen3.5-2B, đã công bố);
    - gộp bằng TA, TIES, KnOTS (GTA sau khi xác minh được abstract);
@@ -127,10 +187,12 @@
 
 ## 6. Ý tưởng mới đang định áp dụng
 
-- **Healing chỉ ở lớp cao, kiểu "top-star":** connector hình sao chỉ ở khoảng 1/4 số lớp trên cùng, Base làm tâm.
-  - Lý do: ở quy mô đồ chơi, chuyên gia mạnh lấy được 96% lợi ích chỉ với lớp cao, và bậc cố định là đủ.
-- **Router logit theo token:** z = Σ_k g_k(h) z_k, với g = softmax của một linear nhỏ trên h. Không cần healing trọng số;
-  đây là đối chứng "ghép đơn giản" bắt buộc.
+- **Healing chỉ ở lớp cao, kiểu "top-star":** đang chạy (#35), Instruct làm tâm, lớp 16/18/20/22, vẫn trên web text.
+  Theo chẩn đoán 26/12, dự kiến cũng chỉ ngang Instruct.
+- **Router logit theo token:** z = Σ_k g_k(h) z_k, với g = softmax của một linear nhỏ trên h. Thử ở model đồ chơi
+  (26/12): với hai thành viên giống nhau, gate chỉ học chọn thành viên tốt nhất. Chỉ đáng thử với thành viên đa dạng
+  (hướng B).
+- **Healing trên dữ liệu kiểu task, có đối chứng LoRA cùng dữ liệu:** hướng A ở mục 5.
 - **Mục tiêu ngoại suy (ExOPD):** z_T = z_base + β(z_inst − z_base) + γ(z_coder − z_base), dùng thay cho ensemble làm
   teacher. Rủi ro công bằng thấp vì không dùng mô hình lớn hơn.
 - **Thành viên đa dạng thật sự:** khác họ hoặc khác dữ liệu pretrain (Qwen2 kết hợp Qwen2.5 chưa đủ khác). Có thể thử
@@ -148,5 +210,9 @@
   câu chuyện "module", không phải "chính xác hơn".
 - Session 4: ghép chính xác chỉ hơn thành viên tốt nhất +0,36. Các thành viên chung một lần pretrain thì ensemble gần
   như không thêm gì, khớp văn liệu (ensemble +1–3 điểm). Đa dạng và healing là bắt buộc.
+- Healing 26/12: #33 và #34 không vượt Instruct; model đồ chơi với thành viên train kỹ lặp lại đúng điều đó, và chỉ
+  dữ liệu kiểu task mới thắng thành viên tốt nhất (mục 3).
+- Reusing Overtrained Language Models Saturates Scaling (arXiv 2510.06548): model pretrain càng kỹ thì CPT hoặc growth
+  càng ít tác dụng.
 - Văn liệu: BTS và CALM (composition với connector thưa), FuseLLM (MinCE), MOPD-Bench (MOPD suy giảm trên agent nhiều
   lượt), HyperCloning và G_stack (growth).

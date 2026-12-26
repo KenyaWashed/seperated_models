@@ -1,0 +1,113 @@
+{
+ "seed": 1,
+ "pre": 3000,
+ "heal_steps": 200,
+ "base": {
+  "task": 2.5611,
+  "web": 1.9172,
+  "python": 1.8646,
+  "cpp": 1.3259,
+  "prose": 2.5611
+ },
+ "instr": {
+  "task": 2.4085,
+  "web": 2.0017,
+  "python": 1.9914,
+  "cpp": 1.6053,
+  "prose": 2.4085
+ },
+ "teacher": {
+  "task": 2.2171,
+  "web": 1.791,
+  "python": 1.8003,
+  "cpp": 1.3554,
+  "prose": 2.2171
+ },
+ "merge": {
+  "task": 2.4508,
+  "web": 1.9022,
+  "python": 1.8812,
+  "cpp": 1.3747,
+  "prose": 2.4508
+ },
+ "conn_web": {
+  "task": 2.5011,
+  "web": 1.8884,
+  "python": 1.8555,
+  "cpp": 1.3085,
+  "prose": 2.5011,
+  "time_s": 153
+ },
+ "conn_task": {
+  "task": 2.3791,
+  "web": 2.0667,
+  "python": 2.0572,
+  "cpp": 1.7636,
+  "prose": 2.3791,
+  "time_s": 154
+ },
+ "conn_kd_web": {
+  "task": 2.4363,
+  "web": 1.957,
+  "python": 1.9533,
+  "cpp": 1.4813,
+  "prose": 2.4363,
+  "time_s": 198
+ },
+ "gate_task": {
+  "task": 2.4082,
+  "web": 1.9969,
+  "python": 1.99,
+  "cpp": 1.5925,
+  "prose": 2.4082,
+  "time_s": 42
+ },
+ "gate_kd_web": {
+  "task": 2.4163,
+  "web": 1.9384,
+  "python": 1.939,
+  "cpp": 1.4598,
+  "prose": 2.4163,
+  "time_s": 89
+ },
+ "ctl_ft_task": {
+  "task": 2.3872,
+  "web": 2.0302,
+  "python": 2.0186,
+  "cpp": 1.6848,
+  "prose": 2.3872,
+  "time_s": 56
+ },
+ "ctl_kd_web": {
+  "task": 2.4245,
+  "web": 1.9548,
+  "python": 1.9545,
+  "cpp": 1.4853,
+  "prose": 2.4245,
+  "time_s": 105
+ },
+ "conn_kd_task": {
+  "task": 2.3878,
+  "web": 2.1219,
+  "python": 2.0776,
+  "cpp": 1.9003,
+  "prose": 2.3878,
+  "time_s": 205
+ },
+ "gate_kd_task": {
+  "task": 2.4084,
+  "web": 1.9912,
+  "python": 1.9869,
+  "cpp": 1.5783,
+  "prose": 2.4084,
+  "time_s": 89
+ },
+ "ctl_kd_task": {
+  "task": 2.3966,
+  "web": 2.0812,
+  "python": 2.0459,
+  "cpp": 1.8012,
+  "prose": 2.3966,
+  "time_s": 100
+ }
+}

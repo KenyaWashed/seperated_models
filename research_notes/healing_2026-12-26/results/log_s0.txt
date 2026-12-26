@@ -1,0 +1,21 @@
+built base_s0_pre3000 in 735s
+built instr_s0_pre3000 in 75s
+built teacher_s0_t3000 in 2477s
+s0_pre3000 base 2.561 instr 2.3989 merge 2.4457 teacher 2.1349
+s0_pre3000 conn_web {'task': 2.5034, 'web': 1.8765, 'python': 1.8326, 'cpp': 1.2935, 'prose': 2.5034, 'time_s': 153}
+s0_pre3000 conn_task {'task': 2.3641, 'web': 2.0562, 'python': 2.0552, 'cpp': 1.7494, 'prose': 2.3641, 'time_s': 154}
+s0_pre3000 conn_kd_web {'task': 2.4291, 'web': 1.9348, 'python': 1.9202, 'cpp': 1.455, 'prose': 2.4291, 'time_s': 203}
+s0_pre3000 gate_task {'task': 2.3988, 'web': 1.978, 'python': 1.9853, 'cpp': 1.5498, 'prose': 2.3988, 'time_s': 41}
+s0_pre3000 gate_kd_web {'task': 2.4122, 'web': 1.9184, 'python': 1.9132, 'cpp': 1.4298, 'prose': 2.4122, 'time_s': 88}
+s0_pre3000 ctl_ft_task {'task': 2.374, 'web': 2.0054, 'python': 2.013, 'cpp': 1.6293, 'prose': 2.374, 'time_s': 56}
+s0_pre3000 ctl_kd_web {'task': 2.4119, 'web': 1.9281, 'python': 1.9174, 'cpp': 1.455, 'prose': 2.4119, 'time_s': 104}
+built base_s0_pre400 in 101s
+built instr_s0_pre400 in 108s
+s0_pre400 base 4.0167 instr 3.4248 merge 3.5945 teacher 2.1349
+s0_pre400 conn_web {'task': 3.5014, 'web': 2.9244, 'python': 2.7553, 'cpp': 2.5164, 'prose': 3.5014, 'time_s': 156}
+s0_pre400 conn_task {'task': 3.2427, 'web': 3.3031, 'python': 3.1156, 'cpp': 3.551, 'prose': 3.2427, 'time_s': 151}
+s0_pre400 conn_kd_web {'task': 3.3979, 'web': 2.8969, 'python': 2.759, 'cpp': 2.5339, 'prose': 3.3979, 'time_s': 204}
+s0_pre400 gate_task {'task': 3.4249, 'web': 3.3805, 'python': 3.1921, 'cpp': 3.5244, 'prose': 3.4249, 'time_s': 41}
+s0_pre400 gate_kd_web {'task': 3.4722, 'web': 3.1714, 'python': 3.0205, 'cpp': 3.0215, 'prose': 3.4722, 'time_s': 86}
+s0_pre400 ctl_ft_task {'task': 3.3077, 'web': 3.3394, 'python': 3.1444, 'cpp': 3.5663, 'prose': 3.3077, 'time_s': 58}
+s0_pre400 ctl_kd_web {'task': 3.4647, 'web': 3.0379, 'python': 2.8746, 'cpp': 2.7745, 'prose': 3.4647, 'time_s': 106}

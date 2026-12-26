@@ -1,0 +1,8 @@
+s1_pre3000 base 2.5611 instr 2.4085 merge 2.4508 teacher 2.2171
+s1_pre3000 conn_kd_task {'task': 2.3878, 'web': 2.1219, 'python': 2.0776, 'cpp': 1.9003, 'prose': 2.3878, 'time_s': 205}
+s1_pre3000 gate_kd_task {'task': 2.4084, 'web': 1.9912, 'python': 1.9869, 'cpp': 1.5783, 'prose': 2.4084, 'time_s': 89}
+s1_pre3000 ctl_kd_task {'task': 2.3966, 'web': 2.0812, 'python': 2.0459, 'cpp': 1.8012, 'prose': 2.3966, 'time_s': 100}
+s1_pre400 base 4.0343 instr 3.3976 merge 3.5813 teacher 2.2171
+s1_pre400 conn_kd_task {'task': 3.1399, 'web': 3.2406, 'python': 3.0607, 'cpp': 3.5211, 'prose': 3.1399, 'time_s': 203}
+s1_pre400 gate_kd_task {'task': 3.3977, 'web': 3.3607, 'python': 3.1698, 'cpp': 3.5146, 'prose': 3.3977, 'time_s': 86}
+s1_pre400 ctl_kd_task {'task': 3.2325, 'web': 3.3219, 'python': 3.1333, 'cpp': 3.6, 'prose': 3.2325, 'time_s': 93}
