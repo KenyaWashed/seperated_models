@@ -408,3 +408,4 @@ Instruct). true_wmerge_k3 still running (expect the same failure mode). Conclusi
 best single member (52.62); only healing (connectors trained with real CE / MinCE) or per-token routing can.
 Dec 25 03:35: healing candidates true_r2_mince / true_r3_star_tie now use MEMBERS = [Instruct, Base] (K=2, Instruct first = star hub); push on GPU after the weekly reset. true_wmerge_k3 still running.
 Dec 25 06:35: true_wmerge_k3 cancelled at the 12 h CPU limit -> crash #32 (moot, not re-run). No CPU kernels pending; next action: GPU healing pushes after the weekly reset (Sat 00:00 UTC).
+Dec 26 00:25: GPU quota back. Pushed on GPU: true_r2_mince = e2d12b-t-477ab804, true_r3_star_tie = e2d12b-t-8b620f8c (K=2 Instruct+Base, MinCE+decay, tied, 800 steps, bs=1 accum=16). Check the streamed log after ~45 min for 'step 1/10/50' timings.
