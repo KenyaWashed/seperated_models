@@ -1,0 +1,47 @@
+{
+ "score": 52.18,
+ "std": 0.6868,
+ "time_s": 8848.0,
+ "slug": "e2d12b-t-477ab804",
+ "detail": {
+  "model": "/kaggle/working/merged.pt",
+  "params": 1058395904,
+  "arc_challenge_acc": 0.286,
+  "arc_challenge_acc_norm": 0.318,
+  "arc_easy_acc": 0.638,
+  "arc_easy_acc_norm": 0.622,
+  "winogrande_acc": 0.596,
+  "boolq_acc": 0.646,
+  "mmlu_acc": 0.5,
+  "hellaswag_acc": 0.404,
+  "hellaswag_acc_norm": 0.5,
+  "csqa_acc": 0.458,
+  "csqa_acc_norm": 0.486,
+  "siqa_acc": 0.424,
+  "siqa_acc_norm": 0.486,
+  "qasc_acc": 0.424,
+  "qasc_acc_norm": 0.446,
+  "piqa_acc": 0.714,
+  "piqa_acc_norm": 0.708,
+  "method": "k2_instruct_base_cross_minCE_decay_800  # per-token best-member target, distillation annealed to 0",
+  "members": [
+   "Qwen/Qwen2.5-0.5B-Instruct",
+   "Qwen/Qwen2.5-0.5B"
+  ],
+  "heal": {
+   "steps": 800,
+   "kind": "cross",
+   "r": 64,
+   "distill": 1.0,
+   "target": "minCE",
+   "distill_decay": true,
+   "tie": true,
+   "lr": 0.001,
+   "bs": 1,
+   "T": 512,
+   "accum": 16,
+   "data": "HuggingFaceFW/fineweb-edu:sample-10BT",
+   "hours": 4.0
+  }
+ }
+}
