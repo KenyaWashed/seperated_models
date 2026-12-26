@@ -418,3 +418,8 @@ signal for zero-shot reasoning tasks; MinCE on web text prefers Base. Next candi
 instruction/QA-style general mix (no benchmark train splits), (b) per-token learned router over member logits (cheap
 control), (c) star at top layers only (16-23), (d) LoRA-on-Instruct control with the same trainable params and tokens.
 Dec 26 04:05: pushed GPU true_r4_star_top (star, Instruct hub, layers 16/18/20/22) and true_ctl_lora (LoRA r21 on Instruct alone, ~11.5M params, CE only, same tokens).
+Dec 26 17:10: star at top layers 16-22 = 51.36 (discard #35); LoRA r21 control on Instruct alone, same tokens = 51.80
+(discard #36). Web-text (FineWeb) training lowers the Instruct model by 0.8: the healing DATA is the bottleneck.
+Spread star merge 52.58 vs the equal-training control 51.80: +0.78 (z~0.8, not significant). Top-only links are worse
+than spread links (toy-scale "top layers suffice" does not transfer). Next: heal on general instruction data
+(chat-formatted, no benchmark train splits) for both the star merge and the LoRA control, same tokens.
