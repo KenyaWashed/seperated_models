@@ -409,3 +409,11 @@ best single member (52.62); only healing (connectors trained with real CE / MinC
 Dec 25 03:35: healing candidates true_r2_mince / true_r3_star_tie now use MEMBERS = [Instruct, Base] (K=2, Instruct first = star hub); push on GPU after the weekly reset. true_wmerge_k3 still running.
 Dec 25 06:35: true_wmerge_k3 cancelled at the 12 h CPU limit -> crash #32 (moot, not re-run). No CPU kernels pending; next action: GPU healing pushes after the weekly reset (Sat 00:00 UTC).
 Dec 26 00:25: GPU quota back. Pushed on GPU: true_r2_mince = e2d12b-t-477ab804, true_r3_star_tie = e2d12b-t-8b620f8c (K=2 Instruct+Base, MinCE+decay, tied, 800 steps, bs=1 accum=16). Check the streamed log after ~45 min for 'step 1/10/50' timings.
+Dec 26 03:50: healing finally runs (8.6-9 s/step on a T4, 800 steps ~2.3 h + eval). K=2 Instruct+Base:
+  all-to-all r64 + MinCE + decay: 52.18 (wikitext val 2.721 -> 2.770, worse)   [discard #33]
+  star (Instruct hub) at layers 0/6/12/18 + MinCE + decay: 52.58 (val 2.716)  [discard #34]
+Sparse star > all-to-all (+0.40 with 1/6 of the params), matching the toy-scale law, but neither beats the best single
+member (Instruct 52.62) or the exact K=2 merge (52.48). Diagnosis: FineWeb web-text healing (6.6M tokens) is the wrong
+signal for zero-shot reasoning tasks; MinCE on web text prefers Base. Next candidates (GPU): (a) heal on an
+instruction/QA-style general mix (no benchmark train splits), (b) per-token learned router over member logits (cheap
+control), (c) star at top layers only (16-23), (d) LoRA-on-Instruct control with the same trainable params and tokens.
