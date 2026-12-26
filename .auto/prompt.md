@@ -423,3 +423,4 @@ Dec 26 17:10: star at top layers 16-22 = 51.36 (discard #35); LoRA r21 control o
 Spread star merge 52.58 vs the equal-training control 51.80: +0.78 (z~0.8, not significant). Top-only links are worse
 than spread links (toy-scale "top layers suffice" does not transfer). Next: heal on general instruction data
 (chat-formatted, no benchmark train splits) for both the star merge and the LoRA control, same tokens.
+Dec 26 17:40: direction B (DLLG member set, all same shape/vocab as Qwen2.5-0.5B): pushed on CPU (GPU slots taken by another session) true_ref_dolphin, true_ref_coderinst, true_merge_dllg (exact K=3 tied; CPU RAM risk like K=4). Direction A (decontaminated instruction-data healing + equal-data LoRA control) per COUNCIL.md section 5 is next on GPU.
